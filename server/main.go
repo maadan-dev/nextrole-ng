@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/dslipak/pdf"
@@ -126,142 +125,55 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription strin
 		return resp, nil
 	}
 
-	// Setup concurrency
-	var wg sync.WaitGroup
-	var extractionResult ExtractionResult
-	var analysisResult AnalysisResponse
-	var extractErr error
-	var analysisErr error
-
-	// 1. PHASE 1: Combined Extraction (CV Facts + JD Keywords)
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		extractionPrompt := fmt.Sprintf(
-			"Extract ALL sections from the CV and key technical terms from the JD.\n\n"+
-				"Return ONLY raw JSON:\n"+
-				"{\n"+
-				"  \"contact\": {\n"+
-				"    \"name\": \"string\", \"title\": \"string\", \"location\": \"string\", \"phone\": \"string\", \"email\": \"string\", \"portfolio\": \"string\", \"linkedin\": \"string\"\n"+
-				"  },\n"+
-				"  \"roles\": [\n"+
-				"    {\"title\": \"string\", \"company\": \"string\", \"duration\": \"string\", \"original_bullets\": [\"string\"]}\n"+
-				"  ],\n"+
-				"  \"education\": [\n"+
-				"    {\n"+
-				"      \"institution\": \"string\", \n"+
-				"      \"degree\": \"string\", \n"+
-				"      \"start_date\": \"string\", \n"+
-				"      \"end_date\": \"string\", \n"+
-				"      \"grade\": \"string (Exact classification, e.g. 'Second Class Upper' or '3.50/5.00' - return empty string if not found, NEVER null)\",\n"+
-				"      \"coursework\": [\"string\"]\n"+
-				"    }\n"+
-				"  ],\n"+
-				"  \"certifications\": [\"string\"],\n"+
-				"  \"projects\": [\n"+
-				"    {\"name\": \"string\", \"description\": \"string\", \"tech_stack\": [\"string\"], \"link\": \"string\"}\n"+
-				"  ],\n"+
-				"  \"achievements\": [only results that have numbers attached in the CV],\n"+
-				"  \"tools\": [only tools/software explicitly named in the CV],\n"+
-				"  \"numbers\": [every number mentioned and what it refers to in the CV],\n"+
-				"  \"top_keywords\": \"comma-separated list of top 5 critical technical keywords from the JD\"\n"+
-				"}\n\n"+
-				"--- CV ---\n%s\n\n--- JD ---\n%s",
-			extractedText, jobDescription,
-		)
-
-		modelExtraction := setupModel(GeminiModel, true)
-		respExtraction, err := generateWithRetry(modelExtraction, extractionPrompt)
-		if err != nil {
-			extractErr = fmt.Errorf("extraction phase API error: %w", err)
-			return
-		}
-
-		if len(respExtraction.Candidates) > 0 {
-			var extractionRaw string
-			for _, part := range respExtraction.Candidates[0].Content.Parts {
-				if text, ok := part.(genai.Text); ok {
-					extractionRaw += string(text)
-				}
-			}
-			if err := json.Unmarshal([]byte(extractionRaw), &extractionResult); err != nil {
-				extractErr = fmt.Errorf("failed to parse Extraction JSON: %w", err)
-			}
-		} else {
-			extractErr = fmt.Errorf("no candidates returned from extraction")
-		}
-	}()
-
-	// 2. PHASE 2: Core Analysis
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		analysisPrompt := fmt.Sprintf(
-			"Analyze the CV against the JD.\n\n"+
-				"OUTPUT ONLY A RAW JSON OBJECT. DO NOT INCLUDE ANY CHAT OR MARKDOWN BACKTICKS.\n"+
-				"{\n"+
-				"  \"is_cv\": bool,\n"+
-				"  \"match_score\": int (0-100),\n"+
-				"  \"ats_readability_score\": int (0-100),\n"+
-				"  \"matched_keywords\": [string],\n"+
-				"  \"missing_keywords\": [string],\n"+
-				"  \"gaps_analysis\": string,\n"+
-				"  \"skills_to_add\": [string],\n"+
-				"  \"honest_advice\": string\n"+
-				"}\n\n"+
-				"CRITICAL CONSTRAINT - THIS OVERRIDES ALL OTHER INSTRUCTIONS:\n\n"+
-				"You are FORBIDDEN from introducing any tool, system, skill, or activity \n"+
-				"that does not explicitly appear in the CV text below.\n\n"+
-				"If the CV does not mention CRM — you cannot write CRM.\n"+
-				"If the CV does not mention calls — you cannot write call handling.\n"+
-				"If the CV does not mention sales — you cannot write lead generation.\n\n"+
-				"When the CV lacks evidence for a JD requirement, write the bullet around \n"+
-				"what IS in the CV that is most transferable. Do not label it with the JD's \n"+
-				"terminology unless the CV uses that terminology.\n\n"+
-				"Violating this rule produces a CV that will get the candidate caught in \n"+
-				"an interview and blacklisted. That outcome is worse than a lower match score.\n\n"+
-				"BEFORE writing each bullet, ask yourself: \"Is this activity literally in the CV?\" \n"+
-				"If no — rewrite without it.\n\n"+
-				"--- CV ---\n%s\n\n--- JD ---\n%s\n",
-			extractedText, jobDescription,
-		)
-
-		modelAnalysis := setupModel(GeminiModel, true)
-		respAnalysis, err := generateWithRetry(modelAnalysis, analysisPrompt)
-		if err != nil {
-			analysisErr = fmt.Errorf("analysis phase API error: %w", err)
-			return
-		}
-
-		var analysisRaw string
-		if len(respAnalysis.Candidates) > 0 {
-			for _, part := range respAnalysis.Candidates[0].Content.Parts {
-				if text, ok := part.(genai.Text); ok {
-					analysisRaw += string(text)
-				}
-			}
-		}
-		analysisRaw = strings.TrimSpace(analysisRaw)
-
-		if err := json.Unmarshal([]byte(analysisRaw), &analysisResult); err != nil {
-			analysisErr = fmt.Errorf("failed to parse analysis JSON. Raw: %s Error: %w", analysisRaw, err)
-		}
-	}()
-
-	// Wait for both phases to complete
-	wg.Wait()
-
-	if extractErr != nil {
-		log.Printf("Extraction failed: %v", extractErr)
-	}
-	if analysisErr != nil {
-		return finalAnalysis, fmt.Errorf("analysis failed: %v", analysisErr)
+	// Combine Phase 1 & 2 into a single Intelligence Phase to save time
+	type IntelligenceResult struct {
+		ExtractionResult
+		AnalysisResponse
 	}
 
-	// Transfer results
-	finalAnalysis = analysisResult
-	cvFacts := extractionResult.CVFacts
-	keywordsRaw := extractionResult.TopKeywords
+	var intelResult IntelligenceResult
+	intelPrompt := fmt.Sprintf(
+		"Perform a complete CV intelligence scan.\n\n"+
+			"OUTPUT ONLY RAW JSON:\n"+
+			"{\n"+
+			"  \"contact\": {\"name\": \"\", \"title\": \"\", \"location\": \"\", \"phone\": \"\", \"email\": \"\", \"portfolio\": \"\", \"linkedin\": \"\"},\n"+
+			"  \"roles\": [{\"title\": \"\", \"company\": \"\", \"duration\": \"\", \"original_bullets\": [\"\"]}],\n"+
+			"  \"education\": [{\"institution\": \"\", \"degree\": \"\", \"start_date\": \"\", \"end_date\": \"\", \"grade\": \"\", \"coursework\": [\"\"]}],\n"+
+			"  \"certifications\": [\"\"],\n"+
+			"  \"projects\": [{\"name\": \"\", \"description\": \"\", \"tech_stack\": [\"\"], \"link\": \"\"}],\n"+
+			"  \"achievements\": [], \"tools\": [], \"numbers\": [], \n"+
+			"  \"top_keywords\": \"comma-separated list of top 5 critical technical keywords from the JD\",\n"+
+			"  \"is_cv\": bool,\n"+
+			"  \"match_score\": int, \"ats_readability_score\": int,\n"+
+			"  \"matched_keywords\": [], \"missing_keywords\": [],\n"+
+			"  \"gaps_analysis\": \"\", \"skills_to_add\": [], \"honest_advice\": \"\"\n"+
+			"}\n\n"+
+			"--- CV ---\n%s\n\n--- JD ---\n%s",
+		extractedText, jobDescription,
+	)
+
+	modelIntel := setupModel(GeminiModel, true)
+	respIntel, err := generateWithRetry(modelIntel, intelPrompt)
+	if err != nil {
+		return finalAnalysis, fmt.Errorf("intelligence phase failed: %w", err)
+	}
+
+	if len(respIntel.Candidates) > 0 {
+		var intelRaw string
+		for _, part := range respIntel.Candidates[0].Content.Parts {
+			if text, ok := part.(genai.Text); ok {
+				intelRaw += string(text)
+			}
+		}
+		if err := json.Unmarshal([]byte(intelRaw), &intelResult); err != nil {
+			return finalAnalysis, fmt.Errorf("failed to parse Intelligence JSON: %w", err)
+		}
+	}
+
+	// Unpack phase 1/2 results
+	finalAnalysis = intelResult.AnalysisResponse
+	cvFacts := intelResult.ExtractionResult.CVFacts
+	keywordsRaw := intelResult.ExtractionResult.TopKeywords
 	if keywordsRaw == "" {
 		keywordsRaw = "Customer Service, Communication, Mathematics, Problem Solving, CRM" // Fallback
 	}
