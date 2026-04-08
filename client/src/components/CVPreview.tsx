@@ -1,38 +1,10 @@
-interface CVRole {
-  title: string;
-  company: string;
-  duration: string;
-  original_bullets: string[];
-}
-
-interface Education {
-  institution: string;
-  degree: string;
-  year: string;
-  grade: string;
-}
-
-interface Project {
-  name: string;
-  description: string;
-  tech_stack: string[];
-  link: string;
-}
-
-interface CVFacts {
-  roles: CVRole[];
-  achievements: string[];
-  tools: string[];
-  numbers: string[];
-  education: Education[];
-  certifications: string[];
-  projects: Project[];
-}
-
-interface ImprovedBullet {
-  role: string;
-  bullet: string;
-}
+import { PDFDownloadLink } from '@react-pdf/renderer';
+import CVDocument from './CVDocument';
+import type { 
+  CVRole, 
+  CVFacts, 
+  ImprovedBullet 
+} from './AnalysisResult';
 
 interface CVPreviewProps {
   cvFacts: CVFacts;
@@ -41,6 +13,10 @@ interface CVPreviewProps {
 }
 
 const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps) => {
+  const fileName = cvFacts.contact.name 
+    ? `${cvFacts.contact.name.replace(/\s+/g, '-').toLowerCase()}-optimized-cv.pdf`
+    : 'optimized-cv.pdf';
+
   // Helper to get bullets for a role
   const getBulletsForRole = (role: CVRole) => {
     const roleKey = `${role.title} @ ${role.company}`;
@@ -51,42 +27,107 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
     return role.original_bullets;
   };
 
-  return (
-    <div className="bg-white p-12 shadow-2xl border border-slate-200 mx-auto max-w-[850px] font-serif text-slate-900 leading-relaxed min-h-[1100px]">
-      {/* Header Placeholder */}
-      <div className="text-center mb-8 border-b-2 border-slate-900 pb-6">
-        <h1 className="text-4xl font-black uppercase tracking-tighter mb-2">Targeted Professional Profile</h1>
-        <div className="flex justify-center gap-4 text-xs font-bold font-sans uppercase tracking-widest text-slate-500">
-          <span>Lagos, Nigeria</span>
-          <span>•</span>
-          <span>Confidential Profile</span>
-          <span>•</span>
-          <span>ATS-Optimized</span>
-        </div>
-      </div>
+  const contactText = [
+    cvFacts.contact.location,
+    cvFacts.contact.phone,
+    cvFacts.contact.email,
+    cvFacts.contact.portfolio,
+    cvFacts.contact.linkedin
+  ].filter(Boolean).join(" | ");
 
-      {/* Summary */}
-      <section className="mb-10 text-left">
-        <h2 className="text-sm font-black uppercase tracking-[0.3em] border-b border-slate-200 pb-2 mb-4 text-slate-900 font-sans">Professional Summary</h2>
-        <p className="text-base italic leading-relaxed text-slate-800">
+  return (
+    <div className="flex flex-col items-center">
+      <div className="w-full flex justify-end mb-8">
+        <PDFDownloadLink
+          document={
+            <CVDocument 
+              cvFacts={cvFacts} 
+              improvedBullets={improvedBullets} 
+              tailoredSummary={tailoredSummary} 
+            />
+          }
+          fileName={fileName}
+          className="btn-primary flex items-center gap-3 py-3 px-8 text-sm shadow-brand-600/40"
+        >
+          {({ loading }) => (
+            <>
+              <span className={`material-symbols-outlined text-xl ${loading ? 'animate-spin' : ''}`}>
+                {loading ? 'sync' : 'download'}
+              </span>
+              {loading ? 'Architecting PDF...' : `Download ${cvFacts.contact.name || 'CV'}`}
+            </>
+          )}
+        </PDFDownloadLink>
+      </div>
+      
+      {/* Paper Prototyping Container */}
+      <div className="relative group perspective-1000">
+        <div className="absolute inset-x-0 -bottom-10 h-20 bg-black/40 blur-3xl opacity-20 -z-10 group-hover:opacity-40 transition-opacity"></div>
+        <div 
+          className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200 text-slate-900 text-left transition-transform duration-500 origin-top group-hover:-rotate-x-1"
+          style={{
+            width: '210mm',
+            minHeight: '297mm',
+            padding: '24mm',
+            fontFamily: "'Inter', 'Calibri', 'Segoe UI', sans-serif"
+          }}
+        >
+      {/* Header */}
+      <header className="text-center mb-8">
+        <h1 className="font-bold leading-tight" style={{ fontSize: '22pt' }}>
+          {cvFacts.contact.name || "Candidate Name"}
+        </h1>
+        {cvFacts.contact.title && (
+          <p className="font-bold mt-1" style={{ fontSize: '11pt' }}>
+            {cvFacts.contact.title}
+          </p>
+        )}
+        <p className="mt-2 text-slate-700" style={{ fontSize: '10.5pt' }}>
+          {contactText}
+        </p>
+      </header>
+
+      {/* Professional Summary */}
+      <section className="mb-6">
+        <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+          Professional Summary
+        </h2>
+        <p className="mt-2 text-justify" style={{ fontSize: '10.5pt', lineHeight: '1.4' }}>
           {tailoredSummary}
         </p>
       </section>
 
-      {/* Experience */}
-      <section className="mb-10 text-left">
-        <h2 className="text-sm font-black uppercase tracking-[0.3em] border-b border-slate-200 pb-2 mb-6 text-slate-900 font-sans">Professional Experience</h2>
-        <div className="space-y-8">
+      {/* Core Technical Skills */}
+      {cvFacts.tools && cvFacts.tools.length > 0 && (
+        <section className="mb-6">
+          <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+            Core Technical Skills
+          </h2>
+          <p className="mt-2" style={{ fontSize: '10.5pt' }}>
+            {cvFacts.tools.join(", ")}
+          </p>
+        </section>
+      )}
+
+      {/* Professional Experience */}
+      <section className="mb-6">
+        <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+          Professional Experience
+        </h2>
+        <div className="mt-3 space-y-5">
           {cvFacts.roles.map((role, idx) => (
             <div key={idx}>
-              <div className="flex justify-between items-baseline mb-2 text-left">
-                <h3 className="text-lg font-bold text-slate-900">{role.title}</h3>
-                <span className="text-sm font-bold text-slate-500 font-sans">{role.duration}</span>
+              <div className="flex justify-between items-baseline underline-offset-4">
+                <h3 className="font-bold text-slate-900" style={{ fontSize: '11pt' }}>{role.title}</h3>
+                <span className="font-bold text-slate-600" style={{ fontSize: '10pt' }}>{role.duration}</span>
               </div>
-              <p className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 font-sans text-left">{role.company}</p>
-              <ul className="list-disc ml-5 space-y-2 text-[15px] text-left">
+              <p className="font-bold italic text-slate-700 mt-0.5" style={{ fontSize: '10.5pt' }}>{role.company}</p>
+              <ul className="mt-2 space-y-1">
                 {getBulletsForRole(role).map((bullet, bIdx) => (
-                  <li key={bIdx} className="pl-1">{bullet}</li>
+                  <li key={bIdx} className="flex gap-2 text-slate-800" style={{ fontSize: '10pt' }}>
+                    <span className="flex-shrink-0">—</span>
+                    <span>{bullet}</span>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -94,51 +135,22 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </div>
       </section>
 
-      {/* Education */}
-      {cvFacts.education && cvFacts.education.length > 0 && (
-        <section className="mb-10 text-left">
-          <h2 className="text-sm font-black uppercase tracking-[0.3em] border-b border-slate-200 pb-2 mb-4 text-slate-900 font-sans">Education</h2>
-          <div className="space-y-4">
-            {cvFacts.education.map((edu, idx) => (
-              <div key={idx} className="flex justify-between items-baseline text-left">
-                <div>
-                  <h3 className="text-base font-bold text-slate-800 text-left">{edu.degree}</h3>
-                  <p className="text-sm text-slate-600 italic text-left">{edu.institution}</p>
-                </div>
-                <div className="text-right">
-                  <span className="text-sm font-bold text-slate-500 font-sans">{edu.year}</span>
-                  {edu.grade && <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-widest">{edu.grade}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Skills & Tools */}
-      {cvFacts.tools && cvFacts.tools.length > 0 && (
-        <section className="mb-10 text-left">
-          <h2 className="text-sm font-black uppercase tracking-[0.3em] border-b border-slate-200 pb-2 mb-4 text-slate-900 font-sans">Technical Skills & Tools</h2>
-          <p className="text-base text-slate-700 leading-relaxed text-left">
-            {cvFacts.tools.join(" • ")}
-          </p>
-        </section>
-      )}
-
-      {/* Projects */}
+      {/* Key Projects */}
       {cvFacts.projects && cvFacts.projects.length > 0 && (
-        <section className="mb-10 text-left">
-          <h2 className="text-sm font-black uppercase tracking-[0.3em] border-b border-slate-200 pb-2 mb-4 text-slate-900 font-sans">Key Projects</h2>
-          <div className="space-y-5">
+        <section className="mb-6">
+          <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+            Key Projects
+          </h2>
+          <div className="mt-3 space-y-4">
             {cvFacts.projects.map((proj, idx) => (
-              <div key={idx} className="text-left">
-                <div className="flex justify-between items-baseline mb-1">
-                  <h3 className="text-base font-bold text-slate-800">{proj.name}</h3>
-                  {proj.link && <span className="text-[10px] text-blue-500 underline font-sans">{proj.link}</span>}
+              <div key={idx}>
+                <div className="flex justify-between items-baseline">
+                  <h3 className="font-bold" style={{ fontSize: '11pt' }}>{proj.name}</h3>
+                  {proj.link && <span className="text-blue-700 underline" style={{ fontSize: '9pt' }}>{proj.link}</span>}
                 </div>
-                <p className="text-sm text-slate-700 leading-relaxed">{proj.description}</p>
+                <p style={{ fontSize: '10.5pt' }}>{proj.description}</p>
                 {proj.tech_stack && proj.tech_stack.length > 0 && (
-                  <p className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <p className="mt-1 font-bold text-slate-500" style={{ fontSize: '9pt' }}>
                     Stack: {proj.tech_stack.join(", ")}
                   </p>
                 )}
@@ -148,21 +160,50 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </section>
       )}
 
+      {/* Education */}
+      {cvFacts.education && cvFacts.education.length > 0 && (
+        <section className="mb-6">
+          <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+            Education
+          </h2>
+          <div className="mt-3 space-y-3">
+            {cvFacts.education.map((edu, idx) => (
+              <div key={idx} className="flex justify-between items-baseline">
+                <div>
+                  <h3 className="font-bold" style={{ fontSize: '11pt' }}>{edu.degree}</h3>
+                  <p style={{ fontSize: '10.5pt' }}>
+                    <span className="italic text-slate-600 font-medium">{edu.institution}</span>
+                    {edu.grade && <span className="italic text-slate-500 ml-2"> — {edu.grade}</span>}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-slate-600" style={{ fontSize: '10pt' }}>
+                    {edu.start_date} {edu.start_date && edu.end_date ? "–" : ""} {edu.end_date}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Certifications */}
       {cvFacts.certifications && cvFacts.certifications.length > 0 && (
-        <section className="mb-10 text-left">
-          <h2 className="text-sm font-black uppercase tracking-[0.3em] border-b border-slate-200 pb-2 mb-4 text-slate-900 font-sans">Certifications</h2>
-          <ul className="list-disc ml-5 space-y-1 text-sm text-slate-700 text-left">
+        <section className="mb-6">
+          <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+            Certifications
+          </h2>
+          <ul className="mt-2 space-y-1">
             {cvFacts.certifications.map((cert, idx) => (
-              <li key={idx}>{cert}</li>
+              <li key={idx} className="flex gap-2" style={{ fontSize: '10.5pt' }}>
+                <span className="flex-shrink-0">—</span>
+                <span>{cert}</span>
+              </li>
             ))}
           </ul>
         </section>
       )}
-
-      {/* Footer */}
-      <div className="mt-auto pt-10 text-center border-t border-slate-100 italic text-[10px] text-slate-400 font-sans">
-        This document is an AI-enhanced career profile tailored for precision impact.
+        </div>
       </div>
     </div>
   );
