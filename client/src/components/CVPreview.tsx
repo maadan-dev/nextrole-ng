@@ -61,14 +61,11 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
       </div>
       
       {/* Paper Prototyping Container */}
-      <div className="relative group perspective-1000">
+      <div className="relative group w-full flex justify-center px-4 lg:px-0">
         <div className="absolute inset-x-0 -bottom-10 h-20 bg-black/40 blur-3xl opacity-20 -z-10 group-hover:opacity-40 transition-opacity"></div>
         <div 
-          className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200 text-slate-900 text-left transition-transform duration-500 origin-top group-hover:-rotate-x-1"
+          className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200 text-slate-900 text-left transition-all duration-500 origin-top w-full max-w-[210mm] min-h-[297mm] p-6 lg:p-[24mm]"
           style={{
-            width: '210mm',
-            minHeight: '297mm',
-            padding: '24mm',
             fontFamily: "'Inter', 'Calibri', 'Segoe UI', sans-serif"
           }}
         >
