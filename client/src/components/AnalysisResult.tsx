@@ -119,10 +119,10 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
 
           {/* Core Metrics & Summary */}
           <div className="minimal-card p-12 border-2 border-gray-200 shadow-xl overflow-hidden relative">
-            <div className="flex flex-col lg:flex-row items-center gap-16">
+            <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-16">
               {/* Circular Progress */}
-              <div className="relative flex items-center justify-center">
-                <svg className="w-48 h-48 transform -rotate-90">
+              <div className="relative flex items-center justify-center flex-shrink-0">
+                <svg className="w-40 h-40 lg:w-48 lg:h-48 transform -rotate-90">
                   <circle
                     className="text-gray-200"
                     strokeWidth="14"
@@ -146,17 +146,17 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
-                  <span className="text-5xl font-black text-brand-950 leading-none">{data.match_score}%</span>
-                  <span className="text-xs font-black text-brand-600 uppercase tracking-widest mt-2">Match Rating</span>
+                  <span className="text-4xl lg:text-5xl font-black text-brand-950 leading-none">{data.match_score}%</span>
+                  <span className="text-[10px] lg:text-xs font-black text-brand-600 uppercase tracking-widest mt-2">Match Rating</span>
                 </div>
               </div>
               
-              <div className="flex-1 text-center lg:text-left space-y-6">
-                <div className="inline-flex px-4 py-1.5 bg-brand-50 border-2 border-brand-200 rounded-full text-xs font-black text-brand-700 uppercase tracking-widest">
+              <div className="flex-1 text-center lg:text-left space-y-4 lg:space-y-6">
+                <div className="inline-flex px-3 py-1 bg-brand-50 border-2 border-brand-200 rounded-full text-[10px] lg:text-xs font-black text-brand-700 uppercase tracking-widest">
                   Strategic Profile Alignment
                 </div>
-                <h3 className="text-3xl font-black text-brand-950 leading-tight">Executive Summary</h3>
-                <p className="text-xl text-gray-800 leading-relaxed font-bold bg-gray-50 border-l-8 border-brand-500 p-6 rounded-r-2xl italic shadow-inner">
+                <h3 className="text-2xl lg:text-3xl font-black text-brand-950 leading-tight">Executive Summary</h3>
+                <p className="text-base lg:text-xl text-gray-800 leading-relaxed font-bold bg-white lg:bg-gray-50 border-l-4 lg:border-l-8 border-brand-500 p-4 lg:p-6 rounded-r-2xl italic shadow-sm lg:shadow-inner">
                   "{data.tailored_summary}"
                 </p>
               </div>
@@ -228,25 +228,24 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 </div>
               </div>
 
-              {/* Success: Honest Advice */}
-              <div className="minimal-card p-12 bg-[#0C111D] border-none text-white shadow-2xl relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-brand-600/10 rounded-full -mr-32 -mt-32 blur-3xl"></div>
-                <div className="flex flex-col lg:flex-row gap-12 relative z-10">
-                  <div className="lg:w-1/3">
-                    <div className="inline-flex items-center gap-3 px-4 py-2 bg-emerald-500/20 rounded-full mb-6 border-2 border-emerald-500/30">
-                      <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Expert Strategy</span>
+                <div className="minimal-card p-6 lg:p-12 bg-[#0C111D] border-none text-white shadow-2xl relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-brand-600/10 rounded-full -mr-32 -mt-32 blur-3xl"></div>
+                  <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 relative z-10">
+                    <div className="lg:w-1/3">
+                      <div className="inline-flex items-center gap-3 px-3 py-1.5 bg-emerald-500/20 rounded-full mb-4 lg:mb-6 border-2 border-emerald-500/30">
+                        <span className="flex h-2 w-2 lg:h-2.5 lg:w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span className="text-[8px] lg:text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Expert Strategy</span>
+                      </div>
+                      <h4 className="text-2xl lg:text-4xl font-black mb-3 lg:mb-4 tracking-tighter text-white">Straight Talk</h4>
+                      <p className="text-[10px] lg:text-xs font-black text-brand-300 uppercase tracking-[0.3em] mb-2">Insider HR Context</p>
                     </div>
-                    <h4 className="text-4xl font-black mb-4 tracking-tighter text-white">Straight Talk</h4>
-                    <p className="text-xs font-black text-brand-300 uppercase tracking-[0.3em] mb-2">Insider HR Context</p>
-                  </div>
-                  <div className="lg:w-2/3 border-l-8 border-brand-500 pl-10">
-                    <blockquote className="text-2xl font-bold leading-relaxed italic text-gray-100">
-                      "{data.honest_advice}"
-                    </blockquote>
+                    <div className="lg:w-2/3 border-l-4 lg:border-l-8 border-brand-500 pl-6 lg:pl-10">
+                      <blockquote className="text-lg lg:text-2xl font-bold leading-relaxed italic text-gray-100">
+                        "{data.honest_advice}"
+                      </blockquote>
+                    </div>
                   </div>
                 </div>
-              </div>
             </div>
           ) : (
             /* Warning: Low Match Card */
