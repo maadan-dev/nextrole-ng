@@ -37,7 +37,9 @@ function ToolPage() {
         const newProgress = Math.min((elapsed / totalDuration) * 100, 95);
         setLoadingProgress(newProgress);
         
-        const newIdx = Math.min(Math.floor(elapsed / 4000), LOADING_MESSAGES.length - 1);
+        const newIdx = elapsed < 90000 
+          ? Math.min(Math.floor(elapsed / 15000), LOADING_MESSAGES.length - 2)
+          : LOADING_MESSAGES.length - 1;
         setLoadingMessageIdx(newIdx);
       }, 500);
     }
@@ -207,6 +209,11 @@ function ToolPage() {
                 <h3 className="text-xl lg:text-3xl font-black text-brand-950 mb-3 lg:mb-4 h-auto lg:h-10 flex items-center justify-center tracking-tight leading-tight px-4">
                   {LOADING_MESSAGES[loadingMessageIdx]}
                 </h3>
+                {loadingMessageIdx === LOADING_MESSAGES.length - 1 && (
+                  <p className="text-xs lg:text-sm text-brand-600 font-bold -mt-2 mb-4 animate-in fade-in slide-in-from-top-2 duration-700">
+                    This can take up to 2 minutes — your CV is being carefully tailored.
+                  </p>
+                )}
                 <p className="text-[10px] lg:text-sm text-brand-600 font-black uppercase tracking-[0.2em] lg:tracking-[0.3em] mb-8 lg:mb-12">Intelligence Engine Active</p>
                 
                 <div className="grid grid-cols-2 gap-4">

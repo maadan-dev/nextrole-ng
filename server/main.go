@@ -148,6 +148,7 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription strin
 			"  \"matched_keywords\": [], \"missing_keywords\": [],\n"+
 			"  \"gaps_analysis\": \"\", \"skills_to_add\": [], \"honest_advice\": \"\"\n"+
 			"}\n\n"+
+			"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n"+
 			"--- CV ---\n%s\n\n--- JD ---\n%s",
 		extractedText, jobDescription,
 	)
