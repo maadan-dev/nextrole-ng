@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import CVPreview from './CVPreview';
+import { PDFDownloadLink } from '@react-pdf/renderer';
+import CVDocument from './CVDocument';
 
 export interface CVContact {
   name: string;
@@ -86,7 +88,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
         </button>
         <button
           onClick={() => setActiveTab('cv')}
-          className={`flex items-center gap-2 px-6 py-3 rounded-lg text-xs font-black uppercase tracking-widest transition-all duration-200 ${
+          className={`hidden md:flex items-center gap-2 px-6 py-3 rounded-lg text-xs font-black uppercase tracking-widest transition-all duration-200 ${
             activeTab === 'cv'
               ? 'bg-white text-brand-950 shadow-md border border-gray-300'
               : 'text-gray-600 hover:text-brand-950'
@@ -282,11 +284,28 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
             </div>
           )}
 
-          {/* Footer separator */}
-          <div className="flex justify-center items-center gap-4 py-12">
-            <div className="h-0.5 w-12 bg-gray-300"></div>
-            <span className="font-black text-xs text-brand-950 tracking-[0.5em] uppercase">END OF ANALYSIS REPORT</span>
-            <div className="h-0.5 w-12 bg-gray-300"></div>
+          {/* Mobile Download Button */}
+          <div className="md:hidden py-12">
+            <PDFDownloadLink
+              document={
+                <CVDocument 
+                  cvFacts={data.cv_facts} 
+                  improvedBullets={data.improved_bullet_points} 
+                  tailoredSummary={data.tailored_summary} 
+                />
+              }
+              fileName={data.cv_facts.contact.name ? `${data.cv_facts.contact.name.replace(/\s+/g, '-').toLowerCase()}-optimized-cv.pdf` : 'optimized-cv.pdf'}
+              className="btn-primary w-full flex justify-center items-center gap-3 py-4 text-base shadow-xl"
+            >
+              {({ loading }) => (
+                <>
+                  <span className={`material-symbols-outlined text-xl ${loading ? 'animate-spin' : ''}`}>
+                    {loading ? 'sync' : 'download'}
+                  </span>
+                  {loading ? 'Architecting PDF...' : `Download ${data.cv_facts.contact.name || 'CV'}`}
+                </>
+              )}
+            </PDFDownloadLink>
           </div>
         </div>
       ) : (

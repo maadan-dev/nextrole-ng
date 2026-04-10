@@ -30,15 +30,15 @@ function ToolPage() {
       setLoadingProgress(0);
       
       const startTime = Date.now();
-      const totalDuration = 28000;
+      const totalDuration = 110000;
 
       interval = setInterval(() => {
         const elapsed = Date.now() - startTime;
         const newProgress = Math.min((elapsed / totalDuration) * 100, 95);
         setLoadingProgress(newProgress);
         
-        const newIdx = elapsed < 90000 
-          ? Math.min(Math.floor(elapsed / 15000), LOADING_MESSAGES.length - 2)
+        const newIdx = elapsed < 110000 
+          ? Math.min(Math.floor(elapsed / 14000), LOADING_MESSAGES.length - 2)
           : LOADING_MESSAGES.length - 1;
         setLoadingMessageIdx(newIdx);
       }, 500);
@@ -93,15 +93,15 @@ function ToolPage() {
       <div className="flex flex-col lg:flex-row h-full">
         
         {/* Sidebar / Form Area */}
-        <aside className={`w-full lg:w-[420px] bg-white border-r border-gray-300 flex-shrink-0 flex flex-col h-full shadow-2xl relative z-30 transition-all duration-500 ${ (loading || result) ? 'hidden lg:flex' : 'flex'}`}>
+        <aside className={`w-full lg:w-[420px] bg-white border-r border-gray-300 flex-shrink-0 flex flex-col h-full shadow-2xl relative z-30 transition-all duration-500 ${ (!loading && (!result || !!error)) ? 'flex' : 'hidden lg:flex'}`}>
           <div className="p-6 lg:p-8 border-b-4 border-gray-100 bg-white shadow-sm">
             <div className="flex items-center gap-4 mb-2">
               <Link to="/" className="w-10 h-10 lg:w-12 lg:h-12 bg-gray-100 hover:bg-gray-200 text-brand-950 rounded-xl flex items-center justify-center transition-all border-2 border-gray-200 shadow-sm active:scale-90">
                 <span className="material-symbols-outlined font-black text-sm lg:text-base">arrow_back</span>
               </Link>
               <div>
-                <h1 className="text-lg lg:text-2xl font-black tracking-tight text-brand-950">Architecture Hub</h1>
-                <p className="text-[10px] lg:text-xs font-black text-brand-600 uppercase tracking-widest">Configuration v2.1</p>
+                <h1 className="text-lg lg:text-2xl font-black tracking-tight text-brand-950">CV Optimizer</h1>
+                <p className="text-[10px] lg:text-xs font-black text-brand-600 uppercase tracking-widest">Upload your CV and job description</p>
               </div>
             </div>
           </div>
@@ -111,7 +111,7 @@ function ToolPage() {
               {/* File Dropzone */}
               <div className="space-y-3 lg:space-y-4">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider">1. Master CV</label>
+                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider">1. Your CV (PDF)</label>
                   {file && <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-black border border-emerald-200">READY</span>}
                 </div>
                 <div className={`relative transition-all duration-300 group ${file ? 'ring-4 ring-brand-500/20' : ''}`}>
@@ -135,7 +135,7 @@ function ToolPage() {
 
               {/* JD Input */}
               <div className="space-y-3 lg:space-y-4">
-                <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Target Role Context</label>
+                <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Job Description</label>
                 <div className="relative">
                   <textarea
                     rows={10}
@@ -151,7 +151,7 @@ function ToolPage() {
                 <div className="p-4 rounded-2xl bg-red-50 border-2 border-red-200 text-red-800 text-xs font-black animate-in zoom-in-95 flex items-start gap-3">
                   <span className="material-symbols-outlined font-black text-red-600 text-xl">report</span>
                   <div className="leading-tight">
-                    <p className="uppercase text-[9px] mb-1">Architecture Error</p>
+                    <p className="uppercase text-[9px] mb-1">Error</p>
                     {error}
                   </div>
                 </div>
@@ -170,7 +170,7 @@ function ToolPage() {
                 ) : (
                   <>
                     <span className="material-symbols-outlined font-black text-brand-400">architecture</span>
-                    Analyze CV
+                    Tailor My CV Free
                   </>
                 )}
               </button>
@@ -179,7 +179,7 @@ function ToolPage() {
         </aside>
 
         {/* Scrolling Main Content Area */}
-        <main className={`flex-1 overflow-y-auto bg-gray-50 h-full relative p-6 lg:p-20 custom-scrollbar ${(!loading && !result) ? 'hidden lg:block' : 'block'}`}>
+        <main className={`flex-1 overflow-y-auto bg-gray-50 h-full relative p-6 lg:p-20 custom-scrollbar ${(!loading && (!result || !!error)) ? 'hidden lg:block' : 'block'}`}>
           {/* Back Button for mobile when results/loading are visible */}
           {(loading || result) && (
             <button 
@@ -214,7 +214,6 @@ function ToolPage() {
                     This can take up to 2 minutes — your CV is being carefully tailored.
                   </p>
                 )}
-                <p className="text-[10px] lg:text-sm text-brand-600 font-black uppercase tracking-[0.2em] lg:tracking-[0.3em] mb-8 lg:mb-12">Intelligence Engine Active</p>
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-3 lg:p-4 bg-gray-50 rounded-xl border-2 border-gray-100 flex flex-col items-center">
@@ -237,7 +236,7 @@ function ToolPage() {
               <div className="w-24 h-24 lg:w-32 lg:h-32 bg-white shadow-2xl rounded-[3rem] flex items-center justify-center mb-10 lg:mb-12 border-4 border-gray-100 relative group transition-transform">
                 <span className="material-symbols-outlined text-5xl lg:text-6xl text-gray-200 transition-colors relative z-10 font-black">architecture</span>
               </div>
-              <h2 className="text-3xl lg:text-5xl font-black mb-6 lg:mb-8 tracking-tighter text-brand-950">System Standby</h2>
+              <h2 className="text-3xl lg:text-5xl font-black mb-6 lg:mb-8 tracking-tighter text-brand-950">Upload your CV to get started</h2>
               <p className="text-gray-700 font-bold leading-relaxed text-base lg:text-xl px-4">
                 Configure your documentation in the sidebar to initiate the career optimization sequence.
               </p>
