@@ -26,7 +26,7 @@ const LandingPage = () => {
 
       <main className="pt-24">
         {/* Hero Section */}
-        <section className="relative pt-20 pb-32 px-6">
+        <section className="relative pt-8 md:pt-20 pb-32 px-6">
           <div className="max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 mb-8">
               <span className="flex h-2 w-2 rounded-full bg-emerald-600 animate-pulse"></span>
@@ -51,14 +51,14 @@ const LandingPage = () => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-5xl font-black mb-4 tracking-tight">The Three-Phase Process</h2>
-              <p className="text-gray-600 max-w-2xl mx-auto text-lg">We systematically architect your professional identity.</p>
+              <p className="text-gray-600 max-w-2xl mx-auto text-lg">Three simple steps to a stronger application.</p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-8">
               {[
-                { step: "01", icon: "upload_file", title: "Upload CV", desc: "Our system parses your raw experience into actionable data points." },
-                { step: "02", icon: "psychology", title: "Paste Job Description", desc: "We map your strengths against strict local industry standards." },
-                { step: "03", icon: "architecture", title: "Download Tailored CV", desc: "Reconstruct your CV with formatted, high-impact language." }
+                { step: "01", icon: "upload_file", title: "Upload CV", desc: "Upload your CV as a PDF — we extract everything automatically." },
+                { step: "02", icon: "psychology", title: "Paste Job Description", desc: "Paste the job description from Jobberman, LinkedIn, or anywhere." },
+                { step: "03", icon: "architecture", title: "Download Tailored CV", desc: "Download a tailored PDF ready to send — honest, clean, no invented experience." }
               ].map((item, idx) => (
                 <div key={idx} className="minimal-card p-10 relative overflow-hidden group">
                   <div className="text-8xl font-black text-gray-100 absolute -top-4 -right-4 transition-colors group-hover:text-brand-50">{item.step}</div>
@@ -124,9 +124,9 @@ const LandingPage = () => {
         <section className="py-32 px-6 bg-brand-950 text-center">
           <div className="max-w-3xl mx-auto">
             <h2 className="text-4xl md:text-6xl font-black mb-6 tracking-tight text-white">
-              Ready for structure?
+              Ready to stand out?
             </h2>
-            <p className="text-lg text-gray-300 mb-10 font-medium">Elevate your professional documentation to the next standard.</p>
+            <p className="text-lg text-gray-300 mb-10 font-medium">Join thousands of Nigerian graduates applying smarter.</p>
             <Link to="/tool" className="btn-primary text-lg px-10 py-5 bg-brand-600 hover:bg-brand-500 text-white shadow-xl">
               Tailor My CV Free
             </Link>
@@ -138,12 +138,10 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
           <div>
             <div className="text-xl font-black tracking-tight mb-2 text-brand-950">NextRole <span className="text-brand-600">NG</span></div>
-            <p className="text-gray-500 text-sm font-medium">Logical career architecture.</p>
+            <p className="text-gray-500 text-sm font-medium">Built for Nigerian job seekers.</p>
           </div>
-          <div className="flex gap-8 text-sm font-bold text-gray-500">
-            <a href="#" className="hover:text-brand-600 transition-colors">Privacy</a>
-            <a href="#" className="hover:text-brand-600 transition-colors">Terms</a>
-            <a href="#" className="hover:text-brand-600 transition-colors">Contact</a>
+          <div className="text-sm font-bold text-gray-500">
+            © 2026 NextRole NG
           </div>
         </div>
       </footer>
