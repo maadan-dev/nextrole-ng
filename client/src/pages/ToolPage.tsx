@@ -238,19 +238,8 @@ function ToolPage() {
               </div>
               <h2 className="text-3xl lg:text-5xl font-black mb-6 lg:mb-8 tracking-tighter text-brand-950">Upload your CV to get started</h2>
               <p className="text-gray-700 font-bold leading-relaxed text-base lg:text-xl px-4">
-                Configure your documentation in the sidebar to initiate the career optimization sequence.
+                Upload your CV and paste a job description to get started.
               </p>
-              
-              <div className="mt-12 lg:mt-20 flex flex-col sm:flex-row gap-4 lg:gap-6 opacity-40">
-                <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-2">
-                  <span className="material-symbols-outlined text-xs lg:text-sm font-black">bolt</span>
-                  <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest">Rapid Extraction</span>
-                </div>
-                <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-2">
-                  <span className="material-symbols-outlined text-xs lg:text-sm font-black">verified</span>
-                  <span className="text-[10px] lg:text-xs font-black uppercase tracking-widest">ATS Alignment</span>
-                </div>
-              </div>
             </div>
           )}
         </main>
