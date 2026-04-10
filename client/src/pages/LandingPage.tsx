@@ -33,11 +33,11 @@ const LandingPage = () => {
               <span className="text-xs font-bold tracking-widest text-emerald-700 uppercase">Built for Nigerian Professionals</span>
             </div>
             <h1 className="text-5xl md:text-7xl font-black font-display tracking-tight leading-tight mb-8 text-brand-950">
-              Clean, structured <br />
-              <span className="text-brand-600">career architecture.</span>
+              One CV. Every Role. <br />
+              <span className="text-brand-600">Built for Nigeria.</span>
             </h1>
             <p className="text-xl text-gray-600 mb-12 max-w-2xl leading-relaxed mx-auto font-medium">
-              We deconstruct your experience and assemble it into a high-performance profile tailored for top-tier roles, eliminating the guesswork from modern recruitment.
+              Stop sending the same CV to every job. NextRole NG tailors your CV to match each role in minutes — no fake experience, just smarter positioning.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/tool" className="btn-primary text-lg px-8 py-4">Start Optimizing</Link>
@@ -56,9 +56,9 @@ const LandingPage = () => {
 
             <div className="grid md:grid-cols-3 gap-8">
               {[
-                { step: "01", icon: "upload_file", title: "Deconstruction", desc: "Our system parses your raw experience into actionable data points." },
-                { step: "02", icon: "psychology", title: "Alignment", desc: "We map your strengths against strict local industry standards." },
-                { step: "03", icon: "architecture", title: "Assembly", desc: "Reconstruct your CV with formatted, high-impact language." }
+                { step: "01", icon: "upload_file", title: "Upload CV", desc: "Our system parses your raw experience into actionable data points." },
+                { step: "02", icon: "psychology", title: "Paste Job Description", desc: "We map your strengths against strict local industry standards." },
+                { step: "03", icon: "architecture", title: "Download Tailored CV", desc: "Reconstruct your CV with formatted, high-impact language." }
               ].map((item, idx) => (
                 <div key={idx} className="minimal-card p-10 relative overflow-hidden group">
                   <div className="text-8xl font-black text-gray-100 absolute -top-4 -right-4 transition-colors group-hover:text-brand-50">{item.step}</div>
@@ -107,12 +107,12 @@ const LandingPage = () => {
                 <div className="space-y-6">
                   <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                     <div className="text-[10px] font-bold text-gray-500 mb-2 uppercase tracking-wider">Raw Input</div>
-                    <p className="text-sm font-medium italic text-gray-600">"Did sales and grew customer base significantly."</p>
+                    <p className="text-sm font-medium italic text-gray-600">"Taught Mathematics to students and marked exam scripts during NYSC."</p>
                   </div>
                   <div className="bg-brand-50 p-5 rounded-lg border border-brand-100 relative">
                     <span className="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-brand-500 rounded-full"></span>
                     <div className="text-[10px] font-black tracking-widest text-brand-600 mb-2 ml-4">OPTIMIZED OUTPUT</div>
-                    <p className="text-sm leading-relaxed font-semibold text-brand-900 ml-4">"Orchestrated revenue growth of 15% through precision lead conversion and high-net-worth client acquisition."</p>
+                    <p className="text-sm leading-relaxed font-semibold text-brand-900 ml-4">"Managed daily instruction for 100+ secondary students, implementing structured performance tracking that improved pass rates by 15% over two academic terms."</p>
                   </div>
                 </div>
               </div>
@@ -128,7 +128,7 @@ const LandingPage = () => {
             </h2>
             <p className="text-lg text-gray-300 mb-10 font-medium">Elevate your professional documentation to the next standard.</p>
             <Link to="/tool" className="btn-primary text-lg px-10 py-5 bg-brand-600 hover:bg-brand-500 text-white shadow-xl">
-              Initialize Optimizer
+              Tailor My CV Free
             </Link>
           </div>
         </section>
