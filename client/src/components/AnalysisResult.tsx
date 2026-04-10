@@ -153,12 +153,12 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 </div>
               </div>
               
-              <div className="flex-1 text-center lg:text-left space-y-4 lg:space-y-6">
+              <div className="flex-1 text-left space-y-4 lg:space-y-6">
                 <div className="inline-flex px-3 py-1 bg-brand-50 border-2 border-brand-200 rounded-full text-[10px] lg:text-xs font-black text-brand-700 uppercase tracking-widest">
                   Strategic Profile Alignment
                 </div>
                 <h3 className="text-2xl lg:text-3xl font-black text-brand-950 leading-tight">Executive Summary</h3>
-                <p className="text-base lg:text-xl text-gray-800 leading-relaxed font-bold bg-white lg:bg-gray-50 border-l-4 lg:border-l-8 border-brand-500 p-4 lg:p-6 rounded-r-2xl italic shadow-sm lg:shadow-inner">
+                <p className="text-base lg:text-xl text-gray-800 leading-relaxed font-bold bg-white lg:bg-gray-50 border-l-4 lg:border-l-8 border-brand-500 p-4 lg:p-6 rounded-r-2xl not-italic md:italic shadow-sm lg:shadow-inner">
                   "{data.tailored_summary}"
                 </p>
               </div>
@@ -241,7 +241,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                       <h4 className="text-2xl lg:text-4xl font-black mb-3 lg:mb-4 tracking-tighter text-white">Straight Talk</h4>
                       <p className="text-[10px] lg:text-xs font-black text-brand-300 uppercase tracking-[0.3em] mb-2">Insider HR Context</p>
                     </div>
-                    <div className="lg:w-2/3 border-l-4 lg:border-l-8 border-brand-500 pl-6 lg:pl-10">
+                    <div className="lg:w-2/3 border-l-4 lg:border-l-8 border-brand-500 pl-6 lg:pl-10 text-left">
                       <blockquote className="text-lg lg:text-2xl font-bold leading-relaxed italic text-gray-100">
                         "{data.honest_advice}"
                       </blockquote>
