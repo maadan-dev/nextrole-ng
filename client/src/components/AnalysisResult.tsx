@@ -124,7 +124,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
             <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-16">
               {/* Circular Progress */}
               <div className="relative flex items-center justify-center flex-shrink-0">
-                <svg className="w-40 h-40 lg:w-48 lg:h-48 transform -rotate-90">
+                <svg className="w-40 h-40 lg:w-48 lg:h-48 transform -rotate-90" viewBox="0 0 192 192">
                   <circle
                     className="text-gray-200"
                     strokeWidth="14"
