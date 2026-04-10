@@ -74,8 +74,19 @@ function ToolPage() {
         body: formData,
       })
 
+      let errMessage = `Server error: ${response.statusText}`
       if (!response.ok) {
-        throw new Error(`Server error: ${response.statusText}`)
+        try {
+          const errData = await response.json()
+          if (errData.error === 'free_limit_reached') {
+            errMessage = 'free_limit_reached'
+          } else if (errData.message) {
+            errMessage = errData.message
+          }
+        } catch (e) {
+          // ignore parsing error
+        }
+        throw new Error(errMessage)
       }
 
       const data = await response.json()
@@ -147,33 +158,52 @@ function ToolPage() {
                 </div>
               </div>
 
-              {error && (
-                <div className="p-4 rounded-2xl bg-red-50 border-2 border-red-200 text-red-800 text-xs font-black animate-in zoom-in-95 flex items-start gap-3">
-                  <span className="material-symbols-outlined font-black text-red-600 text-xl">report</span>
-                  <div className="leading-tight">
-                    <p className="uppercase text-[9px] mb-1">Error</p>
-                    {error}
+              {error === 'free_limit_reached' ? (
+                <div className="p-6 lg:p-8 rounded-2xl bg-brand-950 border-4 border-gray-900 shadow-2xl relative overflow-hidden animate-in zoom-in-95 flex flex-col gap-4">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-brand-600/20 rounded-bl-full -z-10 blur-xl"></div>
+                  <div className="flex items-center gap-3 border-b border-gray-800 pb-4">
+                    <span className="material-symbols-outlined text-brand-400 text-2xl font-black">lock</span>
+                    <h3 className="text-white text-lg font-black tracking-tight">Limit Reached</h3>
                   </div>
+                  <p className="text-gray-300 font-bold leading-relaxed text-sm">
+                    You've used your 3 free optimizations. We're building paid plans — join the waitlist for early access.
+                  </p>
+                  <a href="https://tally.so/r/ob7okN" target="_blank" rel="noopener noreferrer" className="mt-2 w-full py-4 bg-brand-600 hover:bg-brand-500 text-white font-black text-center rounded-xl flex items-center justify-center gap-2 border-b-4 border-brand-800 active:border-b-0 active:translate-y-1 transition-all">
+                    Join Waitlist
+                    <span className="material-symbols-outlined text-sm font-black">open_in_new</span>
+                  </a>
                 </div>
-              )}
+              ) : (
+                <>
+                  {error && (
+                    <div className="p-4 rounded-2xl bg-red-50 border-2 border-red-200 text-red-800 text-xs font-black animate-in zoom-in-95 flex items-start gap-3">
+                      <span className="material-symbols-outlined font-black text-red-600 text-xl">report</span>
+                      <div className="leading-tight">
+                        <p className="uppercase text-[9px] mb-1">Error</p>
+                        {error}
+                      </div>
+                    </div>
+                  )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className={`w-full py-4 lg:py-6 text-lg lg:text-xl font-black rounded-2xl transition-all flex justify-center items-center gap-4 border-b-8 shadow-2xl ${loading ? 'bg-gray-800 text-white border-gray-950 cursor-not-allowed opacity-80' : 'bg-black border-gray-800 text-white hover:bg-gray-900 active:border-b-0 active:translate-y-1'}`}
-              >
-                {loading ? (
-                  <>
-                    <span className="material-symbols-outlined animate-spin font-black">autorenew</span>
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <span className="material-symbols-outlined font-black text-brand-400">architecture</span>
-                    Tailor My CV Free
-                  </>
-                )}
-              </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className={`w-full py-4 lg:py-6 text-lg lg:text-xl font-black rounded-2xl transition-all flex justify-center items-center gap-4 border-b-8 shadow-2xl ${loading ? 'bg-gray-800 text-white border-gray-950 cursor-not-allowed opacity-80' : 'bg-black border-gray-800 text-white hover:bg-gray-900 active:border-b-0 active:translate-y-1'}`}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="material-symbols-outlined animate-spin font-black">autorenew</span>
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <span className="material-symbols-outlined font-black text-brand-400">architecture</span>
+                        Tailor My CV Free
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
             </form>
           </div>
         </aside>

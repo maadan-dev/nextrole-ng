@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dslipak/pdf"
@@ -96,6 +98,23 @@ type ExtractionResult struct {
 
 type App struct {
 	genaiClient *genai.Client
+}
+
+var ipRequestCounts sync.Map
+
+func getClientIP(r *http.Request) string {
+	xff := r.Header.Get("X-Forwarded-For")
+	if xff != "" {
+		ips := strings.Split(xff, ",")
+		if len(ips) > 0 {
+			return strings.TrimSpace(ips[0])
+		}
+	}
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return ip
 }
 
 func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription string) (AnalysisResponse, error) {
@@ -288,6 +307,22 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Only POST method is allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
+	// Rate Limiting
+	clientIP := getClientIP(r)
+	countVal, _ := ipRequestCounts.LoadOrStore(clientIP, 0)
+	count := countVal.(int)
+
+	if count >= 3 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		json.NewEncoder(w).Encode(map[string]string{
+			"error":   "free_limit_reached",
+			"message": "You have used your 3 free CV optimizations.",
+		})
+		return
+	}
+	ipRequestCounts.Store(clientIP, count+1)
 
 	// Parse multipart form
 	err := r.ParseMultipartForm(10 << 20) // 10 MB limit
