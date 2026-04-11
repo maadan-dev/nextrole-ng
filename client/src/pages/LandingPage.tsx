@@ -2,11 +2,11 @@ import { Link } from 'react-router-dom';
 
 const LandingPage = () => {
   return (
-    <div className="relative bg-white min-h-screen text-brand-950 font-sans selection:bg-brand-100">
-      
+    <div className="relative bg-white min-h-screen text-brand-950 font-sans selection:bg-brand-100 overflow-x-hidden">
+
       {/* Navbar */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
-        <nav className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+        <nav className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-brand-600 rounded-lg flex items-center justify-center">
               <span className="material-symbols-outlined text-white font-bold text-xl">architecture</span>
@@ -19,14 +19,14 @@ const LandingPage = () => {
             <Link to="/tool" className="text-brand-600 hover:text-brand-800 transition-colors">Optimizer</Link>
           </div>
           <div className="flex gap-4">
-            <Link to="/tool" className="btn-primary scale-90 md:scale-100">Get Started</Link>
+            <Link to="/tool" className="btn-primary !px-4 !py-2 text-sm md:!px-6 md:!py-2.5 md:text-base">Get Started</Link>
           </div>
         </nav>
       </header>
 
       <main className="pt-24">
         {/* Hero Section */}
-        <section className="relative pt-8 md:pt-20 pb-32 px-6">
+        <section className="relative pt-8 md:pt-20 pb-32 px-4 md:px-6">
           <div className="max-w-4xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 mb-8">
               <span className="flex h-2 w-2 rounded-full bg-emerald-600 animate-pulse"></span>
@@ -43,11 +43,12 @@ const LandingPage = () => {
               <Link to="/tool" className="btn-primary text-lg px-8 py-4">Start Optimizing</Link>
               <a href="#how-it-works" className="btn-secondary text-lg px-8 py-4">View Process</a>
             </div>
+            <p className="mt-8 text-sm text-gray-500 font-medium">🔒 Your CV is never stored on our servers or used to train AI models.</p>
           </div>
         </section>
 
         {/* How it Works */}
-        <section id="how-it-works" className="py-24 px-6 bg-gray-50 border-y border-gray-200">
+        <section id="how-it-works" className="py-24 px-4 md:px-6 bg-gray-50 border-y border-gray-200">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-5xl font-black mb-4 tracking-tight">The Three-Phase Process</h2>
@@ -74,17 +75,17 @@ const LandingPage = () => {
         </section>
 
         {/* Intelligence Breakdown */}
-        <section id="features" className="py-24 px-6 relative bg-white">
+        <section id="features" className="py-24 px-4 md:px-6 relative bg-white">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-16 items-center">
             <div className="md:w-1/2">
-              <h2 className="text-3xl md:text-5xl font-black mb-8 leading-tight">Engineered for <br/> <span className="text-emerald-600">Local Context</span>.</h2>
+              <h2 className="text-3xl md:text-5xl font-black mb-8 leading-tight">Engineered for <br /> <span className="text-emerald-600">Local Context</span>.</h2>
               <div className="space-y-8">
                 {[
                   { icon: "verified", title: "NYSC Valuation", desc: "Strategic framing of service year achievements for corporate roles." },
                   { icon: "location_city", title: "Sector Specifics", desc: "Tailored terminology for Nigerian Institutions and Tech hubs." },
                   { icon: "analytics", title: "Honest Alignment", desc: "A realistic match score based on practical hiring metrics." }
                 ].map((f, i) => (
-                  <div key={i} className="flex gap-5">
+                  <div key={i} className="flex items-start gap-5">
                     <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center border border-gray-200">
                       <span className="material-symbols-outlined text-gray-700">{f.icon}</span>
                     </div>
@@ -121,12 +122,12 @@ const LandingPage = () => {
         </section>
 
         {/* Final CTA */}
-        <section className="py-32 px-6 bg-brand-950 text-center">
+        <section className="py-32 px-4 md:px-6 bg-brand-950 text-center">
           <div className="max-w-3xl mx-auto">
             <h2 className="text-4xl md:text-6xl font-black mb-6 tracking-tight text-white">
               Ready to stand out?
             </h2>
-            <p className="text-lg text-gray-300 mb-10 font-medium">Join thousands of Nigerian graduates applying smarter.</p>
+            <p className="text-lg text-gray-300 mb-10 font-medium">Built for Nigerian graduates applying smarter.</p>
             <Link to="/tool" className="btn-primary text-lg px-10 py-5 bg-brand-600 hover:bg-brand-500 text-white shadow-xl">
               Tailor My CV Free
             </Link>
@@ -134,13 +135,13 @@ const LandingPage = () => {
         </section>
       </main>
 
-      <footer className="py-12 px-6 border-t border-gray-200 bg-white">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+      <footer className="py-12 px-4 md:px-6 border-t border-gray-200 bg-white">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-8">
           <div>
             <div className="text-xl font-black tracking-tight mb-2 text-brand-950">NextRole <span className="text-brand-600">NG</span></div>
             <p className="text-gray-500 text-sm font-medium">Built for Nigerian job seekers.</p>
           </div>
-          <div className="text-sm font-bold text-gray-500">
+          <div className="text-sm font-medium text-gray-500 mt-1 md:mt-0">
             © 2026 NextRole NG
           </div>
         </div>

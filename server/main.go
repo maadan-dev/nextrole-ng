@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/dslipak/pdf"
 	"github.com/google/generative-ai-go/genai"
@@ -368,6 +369,41 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	extractedText := string(extractedTextBytes)
+	trimmedText := strings.TrimSpace(extractedText)
+
+	// Quality check: Is the CV readable?
+	// 1. Minimum length check
+	// 2. Garbage characters check (ratio of alphanumeric characters)
+	isReadable := true
+	if len(trimmedText) < 200 {
+		isReadable = false
+	} else {
+		// Calculate alphanumeric ratio
+		alnumCount := 0
+		nonSpaceCount := 0
+		for _, r := range trimmedText {
+			if !unicode.IsSpace(r) {
+				nonSpaceCount++
+				if unicode.IsLetter(r) || unicode.IsDigit(r) {
+					alnumCount++
+				}
+			}
+		}
+		// If less than 40% of non-space characters are alphanumeric, it's likely garbage
+		if nonSpaceCount > 0 && float64(alnumCount)/float64(nonSpaceCount) < 0.4 {
+			isReadable = false
+		}
+	}
+
+	if !isReadable {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{
+			"error":   "unreadable_cv",
+			"message": "We could not fully read your CV. This usually happens with scanned images or complex layouts.",
+		})
+		return
+	}
 
 	// Call Gemini for analysis
 	analysis, err := a.analyzeCV(r.Context(), extractedText, jobDescription)
