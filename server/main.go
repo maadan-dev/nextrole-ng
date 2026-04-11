@@ -120,6 +120,8 @@ func getClientIP(r *http.Request) string {
 
 // analyzeCV performs a strict parsing, extracts facts, then creates bullet points.
 func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targetRole string) (AnalysisResponse, error) {
+	log.Printf("[PIPELINE-START] Role Selected: '%s', CV Text Length: %d chars", targetRole, len(extractedText))
+	
 	var finalAnalysis AnalysisResponse
 
 	setupModel := func(modelName string, isJSON bool) *genai.GenerativeModel {
@@ -175,8 +177,11 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 	)
 
 	modelIntel := setupModel(GeminiModel, true)
+	
+	log.Printf("[PHASE-1/2-INTELLIGENCE] Starting extraction and analysis...")
 	respIntel, err := generateWithRetry(modelIntel, intelPrompt)
 	if err != nil {
+		log.Printf("[PHASE-1/2-INTELLIGENCE] FAILED: %v", err)
 		return finalAnalysis, fmt.Errorf("intelligence phase failed: %w", err)
 	}
 
@@ -188,8 +193,10 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 			}
 		}
 		if err := json.Unmarshal([]byte(intelRaw), &intelResult); err != nil {
+			log.Printf("[PHASE-1/2-INTELLIGENCE] JSON PARSING FAILED: %v\nRaw Output: %s", err, intelRaw)
 			return finalAnalysis, fmt.Errorf("failed to parse Intelligence JSON: %w", err)
 		}
+		log.Printf("[PHASE-1/2-INTELLIGENCE] SUCCESS")
 	}
 
 	// Unpack phase 1/2 results
@@ -264,9 +271,11 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 	)
 
 	modelRewrite := setupModel(GeminiModel, true)
+	
+	log.Printf("[PHASE-3-REWRITE] Starting strict rewriting...")
 	respRewrite, err := generateWithRetry(modelRewrite, rewritePrompt)
 	if err != nil {
-		log.Printf("Rewriting phase failed: %v", err)
+		log.Printf("[PHASE-3-REWRITE] FAILED: %v", err)
 		return finalAnalysis, nil // Return what we have if rewriting fails
 	}
 
@@ -284,8 +293,9 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 		TailoredSummary      string           `json:"tailored_summary"`
 	}
 	if err := json.Unmarshal([]byte(rewriteRaw), &rewritePart); err != nil {
-		log.Printf("Failed to parse rewrite JSON:\n%s\nError: %v", rewriteRaw, err)
+		log.Printf("[PHASE-3-REWRITE] JSON PARSING FAILED: %v\nRaw Output: %s", err, rewriteRaw)
 	} else {
+		log.Printf("[PHASE-3-REWRITE] SUCCESS")
 		finalAnalysis.ImprovedBulletPoints = rewritePart.ImprovedBulletPoints
 		finalAnalysis.TailoredSummary = rewritePart.TailoredSummary
 	}
