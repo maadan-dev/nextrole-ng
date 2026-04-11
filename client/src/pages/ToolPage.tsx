@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import AnalysisResult from '../components/AnalysisResult'
 import type { AnalysisResponse } from '../components/AnalysisResult'
 
+type Step = 'UPLOAD' | 'ROLE_JD' | 'RESULTS'
+type InputMode = 'file' | 'paste'
+
 const LOADING_MESSAGES = [
   "Reading your CV...",
   "Extracting your experience and achievements...",
@@ -13,14 +16,31 @@ const LOADING_MESSAGES = [
   "Almost done..."
 ];
 
+const ROLES = [
+  { value: "", label: "General", icon: "work" },
+  { value: "sales", label: "Sales & BD", icon: "trending_up" },
+  { value: "tech", label: "Tech & Engineering", icon: "code" },
+  { value: "admin", label: "Admin & Operations", icon: "folder_managed" },
+  { value: "graduate-trainee", label: "Graduate Trainee", icon: "school" },
+  { value: "customer-service", label: "Customer Service", icon: "support_agent" },
+  { value: "marketing", label: "Marketing & Digital", icon: "campaign" },
+  { value: "finance", label: "Finance & Audit", icon: "account_balance" },
+  { value: "hr", label: "HR & Talent", icon: "groups" },
+  { value: "project-management", label: "Project Management", icon: "timeline" },
+  { value: "data-analysis", label: "Data & BI", icon: "bar_chart" },
+];
+
 function ToolPage() {
+  const [currentStep, setCurrentStep] = useState<Step>('UPLOAD')
+  const [inputMode, setInputMode] = useState<InputMode>('file')
   const [file, setFile] = useState<File | null>(null)
+  const [pastedText, setPastedText] = useState('')
   const [jobDescription, setJobDescription] = useState('')
   const [targetRole, setTargetRole] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  
+
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
   const [showUploadAnim, setShowUploadAnim] = useState(false)
@@ -31,7 +51,7 @@ function ToolPage() {
     if (loading) {
       setLoadingMessageIdx(0);
       setLoadingProgress(0);
-      
+
       const startTime = Date.now();
       const totalDuration = 110000;
 
@@ -39,8 +59,8 @@ function ToolPage() {
         const elapsed = Date.now() - startTime;
         const newProgress = Math.min((elapsed / totalDuration) * 100, 95);
         setLoadingProgress(newProgress);
-        
-        const newIdx = elapsed < 110000 
+
+        const newIdx = elapsed < 110000
           ? Math.min(Math.floor(elapsed / 14000), LOADING_MESSAGES.length - 2)
           : LOADING_MESSAGES.length - 1;
         setLoadingMessageIdx(newIdx);
@@ -80,19 +100,48 @@ function ToolPage() {
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!file || !jobDescription) {
+  const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
+
+  const handleContinueToRoleJD = () => {
+    if (hasCV) {
+      setCurrentStep('ROLE_JD');
+      setError(null);
+    }
+  }
+
+  const handleBackToUpload = () => {
+    setCurrentStep('UPLOAD');
+    setError(null);
+  }
+
+  const handleStartNew = () => {
+    setCurrentStep('UPLOAD');
+    setFile(null);
+    setPastedText('');
+    setJobDescription('');
+    setTargetRole('');
+    setResult(null);
+    setError(null);
+    setLoading(false);
+  }
+
+  const handleSubmit = async () => {
+    if (!hasCV || !jobDescription) {
       setError('Missing CV or Job Description.')
       return
     }
 
+    setCurrentStep('RESULTS')
     setLoading(true)
     setError(null)
     setResult(null)
 
     const formData = new FormData()
-    formData.append('file', file)
+    if (inputMode === 'file' && file) {
+      formData.append('file', file)
+    } else if (inputMode === 'paste') {
+      formData.append('cv_text', pastedText)
+    }
     formData.append('job_description', jobDescription)
     formData.append('target_role', targetRole)
 
@@ -114,7 +163,7 @@ function ToolPage() {
           } else if (errData.message) {
             errMessage = errData.message
           }
-        } catch (e) {
+        } catch {
           // ignore parsing error
         }
         throw new Error(errMessage)
@@ -122,7 +171,7 @@ function ToolPage() {
 
       const data = await response.json()
       setLoadingProgress(100)
-      setTimeout(() => setResult(data), 400); 
+      setTimeout(() => setResult(data), 400);
     } catch (err: any) {
       setError(err.message || 'Processing failure. Please try again.')
     } finally {
@@ -130,257 +179,365 @@ function ToolPage() {
     }
   }
 
+  // Step indicator
+  const steps: { key: Step; label: string; num: number }[] = [
+    { key: 'UPLOAD', label: 'Upload', num: 1 },
+    { key: 'ROLE_JD', label: 'Role & JD', num: 2 },
+    { key: 'RESULTS', label: 'Results', num: 3 },
+  ];
+  const stepOrder: Step[] = ['UPLOAD', 'ROLE_JD', 'RESULTS'];
+  const currentIdx = stepOrder.indexOf(currentStep);
+
   return (
-    <div className="h-screen overflow-hidden bg-gray-50 text-brand-950 font-sans">
-      <div className="flex flex-col lg:flex-row h-full">
-        
-        {/* Sidebar / Form Area */}
-        <aside className={`w-full lg:w-[420px] bg-white border-r border-gray-300 flex-shrink-0 flex flex-col h-full shadow-2xl relative z-30 transition-all duration-500 ${ (!loading && (!result || !!error)) ? 'flex' : 'hidden lg:flex'}`}>
-          <div className="p-6 lg:p-8 border-b-4 border-gray-100 bg-white shadow-sm">
-            <div className="flex items-center gap-4 mb-2">
-              <Link to="/" className="w-10 h-10 lg:w-12 lg:h-12 bg-gray-100 hover:bg-gray-200 text-brand-950 rounded-xl flex items-center justify-center transition-all border-2 border-gray-200 shadow-sm active:scale-90">
-                <span className="material-symbols-outlined font-black text-sm lg:text-base">arrow_back</span>
-              </Link>
-              <div>
-                <h1 className="text-lg lg:text-2xl font-black tracking-tight text-brand-950">CV Optimizer</h1>
-                <p className="text-[10px] lg:text-xs font-black text-brand-600 uppercase tracking-widest">Upload your CV and job description</p>
-              </div>
+    <div className="min-h-screen bg-charcoal-900 text-white font-sans">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-50 bg-charcoal-900/90 backdrop-blur-md border-b border-white/5">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link to="/" className="w-9 h-9 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition-all border border-white/10 active:scale-90">
+              <span className="material-symbols-outlined text-white/60 text-sm">arrow_back</span>
+            </Link>
+            <div>
+              <h1 className="text-base md:text-lg font-bold tracking-tight text-white">CV Optimizer</h1>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 lg:p-8 custom-scrollbar bg-white">
-            <form onSubmit={handleSubmit} className="space-y-8 lg:space-y-10 pb-20">
-              {/* File Dropzone */}
-              <div className="space-y-3 lg:space-y-4">
-                <div className="flex justify-between items-center">
-                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider">1. Your CV (PDF)</label>
-                  {file && <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-black border border-emerald-200">READY</span>}
+          {/* Step Indicator */}
+          <div className="step-indicator">
+            {steps.map((step, idx) => (
+              <div key={step.key} className="flex items-center gap-2">
+                <div className={`step-dot ${
+                  idx < currentIdx ? 'step-dot-complete' :
+                  idx === currentIdx ? 'step-dot-active' :
+                  'step-dot-pending'
+                }`}>
+                  {idx < currentIdx ? (
+                    <span className="material-symbols-outlined text-xs">check</span>
+                  ) : step.num}
                 </div>
-                <div 
-                  className={`relative transition-all duration-300 group overflow-hidden rounded-2xl ${isDragging ? 'ring-4 ring-brand-500/40 scale-[1.02]' : file ? 'ring-4 ring-brand-500/20' : ''}`}
+                <span className={`hidden md:inline text-[10px] font-bold uppercase tracking-widest ${
+                  idx <= currentIdx ? 'text-white/60' : 'text-white/20'
+                }`}>{step.label}</span>
+                {idx < steps.length - 1 && (
+                  <div className={`step-line ${idx < currentIdx ? 'step-line-active' : 'step-line-pending'}`}></div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-3xl mx-auto px-4 md:px-6 py-8 md:py-16">
+        {/* ─── STEP 1: UPLOAD ─── */}
+        {currentStep === 'UPLOAD' && (
+          <div className="animate-fade-up space-y-8">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Upload your CV</h2>
+              <p className="text-white/40 text-base font-medium">Upload a PDF or paste your CV text to get started.</p>
+            </div>
+
+            {/* Input mode toggle */}
+            <div className="flex justify-center mb-6">
+              <div className="flex p-1 bg-white/5 rounded-xl border border-white/10">
+                <button
+                  onClick={() => setInputMode('file')}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                    inputMode === 'file'
+                      ? 'bg-accent-500 text-white shadow-md'
+                      : 'text-white/40 hover:text-white/60'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">upload_file</span>
+                  PDF File
+                </button>
+                <button
+                  onClick={() => setInputMode('paste')}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+                    inputMode === 'paste'
+                      ? 'bg-accent-500 text-white shadow-md'
+                      : 'text-white/40 hover:text-white/60'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">content_paste</span>
+                  Paste Text
+                </button>
+              </div>
+            </div>
+
+            {inputMode === 'file' ? (
+              <div className="minimal-card p-8 md:p-12">
+                <div
+                  className={`relative transition-all duration-300 group overflow-hidden rounded-2xl ${
+                    isDragging ? 'ring-2 ring-accent-500/40 scale-[1.01]' : file ? 'ring-2 ring-accent-500/20' : ''
+                  }`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                 >
-                  {/* Invisible file input covering the area */}
-                  <input 
-                    type="file" 
+                  <input
+                    type="file"
                     accept=".pdf"
                     title=""
                     onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30"
                   />
-                  <div className={`p-6 lg:p-10 border-4 border-dashed rounded-2xl text-center relative overflow-hidden transition-all ${isDragging ? 'bg-brand-50 border-brand-500 shadow-inner' : file ? 'bg-brand-50 border-brand-400 shadow-inner' : 'bg-gray-50 border-gray-200 group-hover:bg-gray-100 group-hover:border-brand-500'}`}>
-                    
+                  <div className={`p-10 md:p-16 border-2 border-dashed rounded-2xl text-center relative overflow-hidden transition-all ${
+                    isDragging ? 'bg-accent-500/10 border-accent-500/40' :
+                    file ? 'bg-accent-500/5 border-accent-500/30' :
+                    'bg-white/[0.02] border-white/10 group-hover:bg-white/[0.04] group-hover:border-accent-500/30'
+                  }`}>
                     {/* Upload Animation Overlay */}
-                    <div className={`absolute top-0 left-0 h-full bg-emerald-500 z-10 transition-all duration-500 ease-out flex items-center justify-center overflow-hidden ${showUploadAnim ? 'w-full opacity-100' : 'w-0 opacity-0'}`}>
+                    <div className={`absolute top-0 left-0 h-full bg-accent-500 z-10 transition-all duration-500 ease-out flex items-center justify-center overflow-hidden ${showUploadAnim ? 'w-full opacity-100' : 'w-0 opacity-0'}`}>
                       <div className="w-full h-full absolute inset-0 flex items-center justify-center min-w-[300px]">
                         <span className="material-symbols-outlined text-white text-6xl drop-shadow-md">check_circle</span>
                       </div>
                     </div>
 
                     <div className="relative z-0">
-                      <span className={`material-symbols-outlined text-4xl lg:text-5xl mb-3 lg:mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-brand-600' : 'text-gray-300'}`}>
+                      <span className={`material-symbols-outlined text-5xl md:text-6xl mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-accent-500' : 'text-white/20'}`}>
                         {file ? 'task_alt' : 'cloud_upload'}
                       </span>
-                      <p className="text-sm lg:text-base font-black text-brand-950 mb-1 leading-tight px-2 truncate">
-                        {file ? file.name : 'Select Master PDF'}
+                      <p className="text-base md:text-lg font-bold text-white mb-1 leading-tight px-2 truncate">
+                        {file ? file.name : 'Drop your CV here or click to browse'}
                       </p>
-                      <p className="text-[10px] text-brand-600 font-black uppercase tracking-widest mt-2">{file ? 'Click to replace' : 'PDF format only'}</p>
+                      <p className="text-xs text-white/30 font-semibold uppercase tracking-widest mt-2">
+                        {file ? 'Click to replace' : 'PDF format only'}
+                      </p>
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 font-medium mt-1">🔒 Your CV is never stored on our servers or used to train AI models.</p>
+                <p className="text-xs text-white/25 font-medium mt-4 text-center">🔒 Your CV is never stored on our servers or used to train AI models.</p>
               </div>
-
-              {/* Target Role Dropdown */}
-              <div className="space-y-3 lg:space-y-4">
-                <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Target Role Category (Optional)</label>
-                <div className="relative">
-                  <select
-                    value={targetRole}
-                    onChange={(e) => setTargetRole(e.target.value)}
-                    className="w-full bg-gray-50 border-4 border-gray-100 rounded-2xl p-4 lg:p-6 text-sm lg:text-base font-bold text-brand-950 appearance-none focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10 transition-all shadow-inner cursor-pointer"
-                  >
-                    <option value="">General Professional</option>
-                    <option value="sales">Sales & Business Development</option>
-                    <option value="tech">Technology, Data & Engineering</option>
-                    <option value="admin">Administrative & Operations</option>
-                    <option value="graduate-trainee">Graduate Trainee Program</option>
-                    <option value="customer-service">Customer Service & Success</option>
-                    <option value="marketing">Marketing & Digital</option>
-                    <option value="finance">Finance, Accounting & Audit</option>
-                    <option value="hr">Human Resources & Talent</option>
-                    <option value="project-management">Project Management</option>
-                    <option value="data-analysis">Data Analysis & BI</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-brand-950">
-                    <span className="material-symbols-outlined font-black">expand_more</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* JD Input */}
-              <div className="space-y-3 lg:space-y-4">
-                <div className="flex justify-between items-center">
-                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">3. Job Description</label>
-                  <span className={`text-[10px] font-black tracking-widest uppercase ${jobDescription.length >= 5000 ? 'text-red-500' : 'text-gray-400'}`}>
-                    {jobDescription.length} / 5000 chars
+            ) : (
+              <div className="minimal-card p-8 md:p-12">
+                <textarea
+                  rows={14}
+                  className="input-field text-sm font-medium leading-relaxed resize-none"
+                  placeholder="Paste your full CV text here...&#10;&#10;Include your name, contact info, work experience, education, and skills."
+                  value={pastedText}
+                  onChange={(e) => setPastedText(e.target.value)}
+                />
+                <div className="flex justify-between items-center mt-3">
+                  <p className="text-xs text-white/25 font-medium">🔒 Your CV is never stored on our servers.</p>
+                  <span className={`text-[10px] font-bold tracking-widest uppercase ${
+                    pastedText.trim().length >= 100 ? 'text-accent-500' : 'text-white/20'
+                  }`}>
+                    {pastedText.trim().length >= 100 ? '✓ Ready' : `${pastedText.length} chars (min 100)`}
                   </span>
                 </div>
-                <div className="relative">
-                  <textarea
-                    rows={10}
-                    maxLength={5000}
-                    className="w-full bg-gray-50 border-4 border-gray-100 rounded-2xl p-4 lg:p-6 text-sm lg:text-base font-bold text-brand-950 placeholder:text-gray-300 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10 transition-all resize-none shadow-inner"
-                    placeholder="Paste the job description, requirements, or role brief..."
-                    value={jobDescription}
-                    onChange={(e) => setJobDescription(e.target.value)}
-                  />
+              </div>
+            )}
+
+            {/* Continue button */}
+            <div className="flex justify-center pt-4">
+              <button
+                onClick={handleContinueToRoleJD}
+                disabled={!hasCV}
+                className={`btn-primary text-base px-12 py-4 gap-3 ${
+                  !hasCV ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : ''
+                }`}
+              >
+                Continue
+                <span className="material-symbols-outlined text-lg">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ─── STEP 2: ROLE & JD ─── */}
+        {currentStep === 'ROLE_JD' && (
+          <div className="animate-fade-up space-y-10">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Target Role & Job Description</h2>
+              <p className="text-white/40 text-base font-medium">Select a role category and paste the JD you're applying to.</p>
+            </div>
+
+            {/* Role Grid */}
+            <div>
+              <label className="text-xs font-bold text-white/50 uppercase tracking-widest block mb-4">Role Category</label>
+              <div className="flex flex-wrap gap-3">
+                {ROLES.map((role) => (
+                  <button
+                    key={role.value}
+                    onClick={() => setTargetRole(role.value)}
+                    className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                  >
+                    <span className="material-symbols-outlined text-base">{role.icon}</span>
+                    {role.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* JD Input */}
+            <div>
+              <div className="flex justify-between items-center mb-4">
+                <label className="text-xs font-bold text-white/50 uppercase tracking-widest block">Job Description</label>
+                <span className={`text-[10px] font-bold tracking-widest uppercase ${
+                  jobDescription.length >= 5000 ? 'text-red-400' : 'text-white/20'
+                }`}>
+                  {jobDescription.length} / 5000
+                </span>
+              </div>
+              <textarea
+                rows={12}
+                maxLength={5000}
+                className="input-field text-sm font-medium leading-relaxed resize-none"
+                placeholder="Paste the job description, requirements, or role brief..."
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+              />
+            </div>
+
+            {/* Error display */}
+            {error && error !== 'free_limit_reached' && error !== 'unreadable_cv' && (
+              <div className="minimal-card p-5 border-red-500/30 bg-red-500/5 flex items-start gap-3">
+                <span className="material-symbols-outlined text-red-400 text-xl">report</span>
+                <div className="text-sm font-bold text-red-300">{error}</div>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-between pt-4">
+              <button
+                onClick={handleBackToUpload}
+                className="btn-secondary gap-2"
+              >
+                <span className="material-symbols-outlined text-sm">arrow_back</span>
+                Back
+              </button>
+              <button
+                onClick={handleSubmit}
+                disabled={!jobDescription.trim()}
+                className={`btn-primary text-base px-10 py-4 gap-3 ${
+                  !jobDescription.trim() ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : ''
+                }`}
+              >
+                <span className="material-symbols-outlined text-lg">architecture</span>
+                Tailor My CV
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ─── STEP 3: RESULTS ─── */}
+        {currentStep === 'RESULTS' && (
+          <div className="animate-fade-up">
+            {loading ? (
+              <div className="flex flex-col items-center justify-center min-h-[60vh] max-w-xl mx-auto">
+                <div className="minimal-card p-10 md:p-16 text-center w-full relative overflow-hidden animate-scale-in">
+                  {/* Progress bar */}
+                  <div className="absolute top-0 left-0 w-full h-1 bg-white/5">
+                    <div
+                      className="h-full bg-accent-500 transition-all duration-700 ease-out shadow-[0_0_15px_rgba(20,184,166,0.4)]"
+                      style={{ width: `${loadingProgress}%` }}
+                    ></div>
+                  </div>
+
+                  <div className="w-20 h-20 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-accent-500/20">
+                    <span className="material-symbols-outlined text-accent-500 text-4xl animate-pulse">model_training</span>
+                  </div>
+
+                  <h3 className="text-xl md:text-2xl font-bold text-white mb-3 tracking-tight">
+                    {LOADING_MESSAGES[loadingMessageIdx]}
+                  </h3>
+                  {loadingMessageIdx === LOADING_MESSAGES.length - 1 && (
+                    <p className="text-sm text-accent-500 font-semibold mb-6 animate-fade-up">
+                      This can take up to 2 minutes — your CV is being carefully tailored.
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4 mt-8">
+                    <div className="p-4 bg-white/[0.03] rounded-xl border border-white/5 flex flex-col items-center">
+                      <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1">Status</span>
+                      <span className="text-xs font-bold text-accent-500 uppercase">Active</span>
+                    </div>
+                    <div className="p-4 bg-white/[0.03] rounded-xl border border-white/5 flex flex-col items-center">
+                      <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1">Progress</span>
+                      <span className="text-xs font-bold text-accent-500">{Math.round(loadingProgress)}%</span>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              {error === 'free_limit_reached' ? (
-                <div className="p-6 lg:p-8 rounded-2xl bg-brand-950 border-4 border-gray-900 shadow-2xl relative overflow-hidden animate-in zoom-in-95 flex flex-col gap-4">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-brand-600/20 rounded-bl-full -z-10 blur-xl"></div>
-                  <div className="flex items-center gap-3 border-b border-gray-800 pb-4">
-                    <span className="material-symbols-outlined text-brand-400 text-2xl font-black">lock</span>
-                    <h3 className="text-white text-lg font-black tracking-tight">Limit Reached</h3>
+            ) : error === 'free_limit_reached' ? (
+              <div className="max-w-lg mx-auto">
+                <div className="minimal-card p-10 border-accent-500/20 text-center space-y-6">
+                  <div className="w-16 h-16 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto border border-accent-500/20">
+                    <span className="material-symbols-outlined text-accent-500 text-3xl">lock</span>
                   </div>
-                  <p className="text-gray-300 font-bold leading-relaxed text-sm">
-                    You've used your 3 free optimizations. We're building paid plans — join the waitlist for early access.
-                  </p>
-                  <a href="https://tally.so/r/ob7okN" target="_blank" rel="noopener noreferrer" className="mt-2 w-full py-4 bg-brand-600 hover:bg-brand-500 text-white font-black text-center rounded-xl flex items-center justify-center gap-2 border-b-4 border-brand-800 active:border-b-0 active:translate-y-1 transition-all">
-                    Join Waitlist
-                    <span className="material-symbols-outlined text-sm font-black">open_in_new</span>
-                  </a>
-                </div>
-              ) : error === 'unreadable_cv' ? (
-                <div className="p-6 lg:p-8 rounded-2xl bg-amber-50 border-4 border-amber-200 shadow-xl relative overflow-hidden animate-in zoom-in-95 flex flex-col gap-4">
-                  <div className="flex items-center gap-3 border-b border-amber-200 pb-4">
-                    <span className="material-symbols-outlined text-amber-600 text-2xl font-black">warning</span>
-                    <h3 className="text-amber-900 text-lg font-black tracking-tight">CV Unreadable</h3>
+                  <div>
+                    <h3 className="text-2xl font-bold tracking-tight mb-3">Limit Reached</h3>
+                    <p className="text-white/50 font-medium leading-relaxed text-base">
+                      You've used your 3 free optimizations. We're building paid plans with unlimited tailoring — join the waitlist for early access and launch pricing.
+                    </p>
                   </div>
-                  <p className="text-amber-800 font-bold leading-relaxed text-sm">
-                    We could not fully read your CV. This usually happens with scanned images or non-standard PDFs.
-                  </p>
-                  <p className="text-amber-800 font-medium text-xs leading-relaxed">
-                    Try exporting your CV from <span className="font-black">Google Docs</span> or <span className="font-black">Microsoft Word</span> as a standard PDF and upload it again.
-                  </p>
-                  <button 
-                    onClick={() => { setError(null); setFile(null); }}
-                    className="mt-2 w-full py-4 bg-amber-600 hover:bg-amber-500 text-white font-black text-center rounded-xl flex items-center justify-center gap-2 border-b-4 border-amber-800 active:border-b-0 active:translate-y-1 transition-all"
+                  <a
+                    href="https://tally.so/r/ob7okN"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary w-full py-4 gap-2 text-base"
                   >
+                    Join Waitlist
+                    <span className="material-symbols-outlined text-sm">open_in_new</span>
+                  </a>
+                  <button onClick={handleStartNew} className="btn-secondary w-full py-3 text-sm">
+                    Start New
+                  </button>
+                </div>
+              </div>
+            ) : error === 'unreadable_cv' ? (
+              <div className="max-w-lg mx-auto">
+                <div className="minimal-card p-10 border-amber-500/20 bg-amber-500/5 text-center space-y-6">
+                  <div className="w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto border border-amber-500/20">
+                    <span className="material-symbols-outlined text-amber-400 text-3xl">warning</span>
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-bold tracking-tight mb-3">CV Unreadable</h3>
+                    <p className="text-white/50 font-medium leading-relaxed text-base">
+                      We could not fully read your CV. This usually happens with scanned images or non-standard PDFs.
+                    </p>
+                    <p className="text-white/40 font-medium text-sm mt-3">
+                      Try exporting from <span className="text-white font-bold">Google Docs</span> or <span className="text-white font-bold">Microsoft Word</span> as a standard PDF, or use the <span className="text-accent-500 font-bold">Paste Text</span> option.
+                    </p>
+                  </div>
+                  <button onClick={handleStartNew} className="btn-primary w-full py-4 text-base">
                     Try Again
                   </button>
                 </div>
-              ) : (
-                <>
-                  {error && (
-                    <div className="p-4 rounded-2xl bg-red-50 border-2 border-red-200 text-red-800 text-xs font-black animate-in zoom-in-95 flex items-start gap-3">
-                      <span className="material-symbols-outlined font-black text-red-600 text-xl">report</span>
-                      <div className="leading-tight">
-                        <p className="uppercase text-[9px] mb-1">Error</p>
-                        {error}
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className={`w-full py-4 lg:py-6 text-lg lg:text-xl font-black rounded-2xl transition-all flex justify-center items-center gap-4 border-b-8 shadow-2xl ${loading ? 'bg-gray-800 text-white border-gray-950 cursor-not-allowed opacity-80' : 'bg-black border-gray-800 text-white hover:bg-gray-900 active:border-b-0 active:translate-y-1'}`}
-                  >
-                    {loading ? (
-                      <>
-                        <span className="material-symbols-outlined animate-spin font-black">autorenew</span>
-                        Processing...
-                      </>
-                    ) : (
-                      <>
-                        <span className="material-symbols-outlined font-black text-brand-400">architecture</span>
-                        Tailor My CV Free
-                      </>
-                    )}
+              </div>
+            ) : error ? (
+              <div className="max-w-lg mx-auto">
+                <div className="minimal-card p-10 border-red-500/20 bg-red-500/5 text-center space-y-6">
+                  <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto border border-red-500/20">
+                    <span className="material-symbols-outlined text-red-400 text-3xl">error</span>
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-bold tracking-tight mb-3">Something went wrong</h3>
+                    <p className="text-white/50 font-medium leading-relaxed text-base">{error}</p>
+                  </div>
+                  <button onClick={handleStartNew} className="btn-primary w-full py-4 text-base">
+                    Try Again
                   </button>
-                </>
-              )}
-            </form>
+                </div>
+              </div>
+            ) : result ? (
+              <div className="max-w-4xl mx-auto animate-fade-up">
+                <div className="flex justify-between items-center mb-8">
+                  <h2 className="text-2xl font-bold tracking-tight">Analysis Results</h2>
+                  <button onClick={handleStartNew} className="btn-secondary text-sm gap-2">
+                    <span className="material-symbols-outlined text-sm">add</span>
+                    New Analysis
+                  </button>
+                </div>
+                <AnalysisResult data={result} />
+              </div>
+            ) : null}
           </div>
-        </aside>
-
-        {/* Scrolling Main Content Area */}
-        <main className={`flex-1 overflow-y-auto bg-gray-50 h-full relative p-6 lg:p-20 custom-scrollbar ${(!loading && (!result || !!error)) ? 'hidden lg:block' : 'block'}`}>
-          {/* Back Button for mobile when results/loading are visible */}
-          {(loading || result) && (
-            <button 
-              onClick={() => { if(!loading) setResult(null) }}
-              className="lg:hidden absolute top-6 left-6 w-10 h-10 bg-white shadow-lg rounded-full flex items-center justify-center border-2 border-gray-200 z-50 group hover:bg-brand-50"
-            >
-              <span className="material-symbols-outlined font-black text-brand-950 text-xl group-hover:text-brand-600">
-                { loading ? 'hourglass_bottom' : 'keyboard_backspace' }
-              </span>
-            </button>
-          )}
-
-          {loading ? (
-            <div className="h-full flex flex-col items-center justify-center max-w-xl mx-auto pb-20 lg:pb-32">
-              <div className="w-full minimal-card p-8 lg:p-16 text-center border-4 border-gray-200 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-700">
-                <div className="absolute top-0 left-0 w-full h-2 bg-gray-100">
-                  <div 
-                    className="h-full bg-brand-600 transition-all duration-700 ease-out shadow-[0_0_20px_rgba(21,112,239,0.5)]"
-                    style={{ width: `${loadingProgress}%` }}
-                  ></div>
-                </div>
-
-                <div className="w-20 h-20 lg:w-24 lg:h-24 bg-brand-50 rounded-3xl flex items-center justify-center mx-auto mb-8 lg:mb-10 border-4 border-white shadow-xl">
-                  <span className="material-symbols-outlined text-brand-600 text-4xl lg:text-5xl animate-pulse">model_training</span>
-                </div>
-                
-                <h3 className="text-xl lg:text-3xl font-black text-brand-950 mb-3 lg:mb-4 h-auto lg:h-10 flex items-center justify-center tracking-tight leading-tight px-4">
-                  {LOADING_MESSAGES[loadingMessageIdx]}
-                </h3>
-                {loadingMessageIdx === LOADING_MESSAGES.length - 1 && (
-                  <p className="text-xs lg:text-sm text-brand-600 font-bold -mt-2 mb-4 animate-in fade-in slide-in-from-top-2 duration-700">
-                    This can take up to 2 minutes — your CV is being carefully tailored.
-                  </p>
-                )}
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-3 lg:p-4 bg-gray-50 rounded-xl border-2 border-gray-100 flex flex-col items-center">
-                    <span className="text-[8px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Status</span>
-                    <span className="text-[10px] lg:text-xs font-black text-emerald-600 uppercase">Active</span>
-                  </div>
-                  <div className="p-3 lg:p-4 bg-gray-50 rounded-xl border-2 border-gray-100 flex flex-col items-center">
-                    <span className="text-[8px] lg:text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Progress</span>
-                    <span className="text-[10px] lg:text-xs font-black text-brand-600">{Math.round(loadingProgress)}%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : result ? (
-            <div className="max-w-4xl mx-auto animate-in fade-in lg:slide-in-from-bottom-12 duration-1000 mt-12 lg:mt-0">
-              <AnalysisResult data={result} />
-            </div>
-          ) : (
-            <div className="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto pb-32">
-              <div className="w-24 h-24 lg:w-32 lg:h-32 bg-white shadow-2xl rounded-[3rem] flex items-center justify-center mb-10 lg:mb-12 border-4 border-gray-100 relative group transition-transform">
-                <span className="material-symbols-outlined text-5xl lg:text-6xl text-gray-200 transition-colors relative z-10 font-black">architecture</span>
-              </div>
-              <h2 className="text-3xl lg:text-5xl font-black mb-6 lg:mb-8 tracking-tighter text-brand-950">Upload your CV to get started</h2>
-              <p className="text-gray-700 font-bold leading-relaxed text-base lg:text-xl px-4">
-                Upload your CV and paste a job description to get started.
-              </p>
-            </div>
-          )}
-        </main>
-      </div>
+        )}
+      </main>
     </div>
   )
 }
 
 export default ToolPage
-
-
-
-

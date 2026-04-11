@@ -348,40 +348,50 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	jobDescription := r.FormValue("job_description")
 	targetRole := r.FormValue("target_role")
 
-	file, _, err := r.FormFile("file") // Assuming the file field is named 'file'
-	if err != nil {
-		http.Error(w, "Missing 'file' field in form", http.StatusBadRequest)
-		return
-	}
-	defer file.Close()
+	var extractedText string
 
-	// Read the entire upload into memory
-	buf, err := io.ReadAll(file)
-	if err != nil {
-		http.Error(w, "Error reading file", http.StatusInternalServerError)
-		return
+	// Check for raw CV text first (paste-text mode), otherwise use PDF file
+	cvText := r.FormValue("cv_text")
+	if strings.TrimSpace(cvText) != "" {
+		log.Println("[INPUT] Using pasted CV text (raw text mode)")
+		extractedText = cvText
+	} else {
+		file, _, err := r.FormFile("file")
+		if err != nil {
+			http.Error(w, "Missing 'file' or 'cv_text' field in form", http.StatusBadRequest)
+			return
+		}
+		defer file.Close()
+
+		// Read the entire upload into memory
+		buf, err := io.ReadAll(file)
+		if err != nil {
+			http.Error(w, "Error reading file", http.StatusInternalServerError)
+			return
+		}
+
+		// Initialize the PDF reader
+		pdfReader, err := pdf.NewReader(bytes.NewReader(buf), int64(len(buf)))
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Error initializing PDF reader: %v", err), http.StatusInternalServerError)
+			return
+		}
+
+		// Extract plain text
+		b, err := pdfReader.GetPlainText()
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Error getting plain text: %v", err), http.StatusInternalServerError)
+			return
+		}
+
+		extractedTextBytes, err := io.ReadAll(b)
+		if err != nil {
+			http.Error(w, "Error reading extracted text", http.StatusInternalServerError)
+			return
+		}
+		extractedText = string(extractedTextBytes)
 	}
 
-	// Initialize the PDF reader
-	pdfReader, err := pdf.NewReader(bytes.NewReader(buf), int64(len(buf)))
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Error initializing PDF reader: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	// Extract plain text
-	b, err := pdfReader.GetPlainText()
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Error getting plain text: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	extractedTextBytes, err := io.ReadAll(b)
-	if err != nil {
-		http.Error(w, "Error reading extracted text", http.StatusInternalServerError)
-		return
-	}
-	extractedText := string(extractedTextBytes)
 	trimmedText := strings.TrimSpace(extractedText)
 
 	// Quality check: Is the CV readable?

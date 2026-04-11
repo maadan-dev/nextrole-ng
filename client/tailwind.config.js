@@ -7,43 +7,62 @@ export default {
   theme: {
     extend: {
       colors: {
-        'brand': {
-          50: '#F5F8FF',
-          100: '#EFF4FF',
-          200: '#D1E0FF',
-          300: '#B2CCFF',
-          400: '#84ADFF',
-          500: '#4482FF',
-          600: '#1570EF',
-          700: '#175CD3',
-          800: '#1849A9',
-          900: '#101828',
-          950: '#0C111D',
+        'charcoal': {
+          50: '#F4F5F6',
+          100: '#E9EBED',
+          200: '#C9CFD6',
+          300: '#A8B3BF',
+          400: '#677A91',
+          500: '#264263',
+          600: '#223B59',
+          700: '#1D314A',
+          800: '#17273B',
+          900: '#0F1115',
+          950: '#0A0C0E',
         },
-        'emerald': {
-          50: '#ECFDF3',
-          500: '#12B76A',
-          600: '#039855',
-          700: '#027A48',
+        'surface': {
+          DEFAULT: '#16191D',
+          light: '#1C2027',
+          lighter: '#22262D',
         },
-        'sapphire': {
-          50: '#F0F9FF',
-          500: '#0086C9',
-          900: '#0C111D',
+        'accent': {
+          DEFAULT: '#14B8A6', // Teal
+          50: '#F0FDFA',
+          100: '#CCFBF1',
+          500: '#14B8A6',
+          600: '#0D9488',
+          700: '#0F766E',
         },
-      },
-      borderRadius: {
-        '2xl': '1rem',
-        '3xl': '1.5rem',
-        '4xl': '2rem',
       },
       fontFamily: {
-        'sans': ['Inter', 'Public Sans', 'sans-serif'],
-        'display': ['Public Sans', 'sans-serif'],
+        'sans': ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
       },
       animation: {
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-      }
+        'fade-up': 'fadeUp 0.6s ease-out forwards',
+        'scale-in': 'scaleIn 0.4s ease-out forwards',
+        'shimmer': 'shimmer 2s infinite linear',
+        'slide-right': 'slideRight 0.5s ease-out forwards',
+      },
+      keyframes: {
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        scaleIn: {
+          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+        slideRight: {
+          '0%': { opacity: '0', transform: 'translateX(-10px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+      },
     },
   },
   plugins: [],
