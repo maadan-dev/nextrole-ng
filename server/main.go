@@ -118,7 +118,8 @@ func getClientIP(r *http.Request) string {
 	return ip
 }
 
-func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription string) (AnalysisResponse, error) {
+// analyzeCV performs a strict parsing, extracts facts, then creates bullet points.
+func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targetRole string) (AnalysisResponse, error) {
 	var finalAnalysis AnalysisResponse
 
 	setupModel := func(modelName string, isJSON bool) *genai.GenerativeModel {
@@ -250,7 +251,8 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription strin
 			"Numbers: %s\n\n"+
 			"CONTEXT ONLY (do not source new facts from here):\n"+
 			"--- CV ---\n%s\n"+
-			"--- JD ---\n%s\n",
+			"--- JD ---\n%s\n\n"+
+			"--- ROLE CONTEXT RULES (STRICTLY APPLY THESE TO YOUR OUTPUT) ---\n%s\n",
 		rolesSummary,
 		missingKeywordsStr,
 		keywordsRaw,
@@ -258,7 +260,7 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription strin
 		strings.Join(cvFacts.Achievements, "; "),
 		strings.Join(cvFacts.Tools, ", "),
 		strings.Join(cvFacts.Numbers, ", "),
-		extractedText, jobDescription,
+		extractedText, jobDescription, getRoleContext(targetRole),
 	)
 
 	modelRewrite := setupModel(GeminiModel, true)
@@ -332,8 +334,9 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Capture the Job Description from the form
+	// Capture the Job Description and Target Role from the form
 	jobDescription := r.FormValue("job_description")
+	targetRole := r.FormValue("target_role")
 
 	file, _, err := r.FormFile("file") // Assuming the file field is named 'file'
 	if err != nil {
@@ -406,7 +409,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Call Gemini for analysis
-	analysis, err := a.analyzeCV(r.Context(), extractedText, jobDescription)
+	analysis, err := a.analyzeCV(r.Context(), extractedText, jobDescription, targetRole)
 	if err != nil {
 		log.Printf("AI analysis failed: %v", err)
 		http.Error(w, fmt.Sprintf("Failed to analyze CV with AI: %v", err), http.StatusInternalServerError)
