@@ -444,6 +444,11 @@ func main() {
 
 	app := &App{genaiClient: client}
 
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status": "healthy", "service": "nextrole-ng"}`))
+	})
 	http.HandleFunc("/process", app.processHandler)
 
 	port := os.Getenv("PORT")
