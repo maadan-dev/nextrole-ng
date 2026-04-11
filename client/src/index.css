@@ -1,47 +1,50 @@
+/* Import Plus Jakarta Sans */
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/plus-jakarta-sans/800.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+
 @layer base {
   :root {
-    --brand-dark: 12, 17, 29;
-    --brand-primary: 21, 112, 239;
-    --brand-950: #0C111D;
-    --brand-600: #1570EF;
-    --brand-500: #4482FF;
-    --brand-400: #84ADFF;
-    --emerald-500: #12B76A;
+    --charcoal-900: #0F1115;
+    --charcoal-800: #17273B;
+    --surface: #16191D;
+    --surface-light: #1C2027;
+    --accent-500: #14B8A6;
+    --accent-600: #0D9488;
   }
 
   body {
-    background-color: #FAFAFA; /* Off-white minimal layout */
-    color: var(--brand-950);
+    background-color: var(--charcoal-900);
+    color: #FFFFFF;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: 'Plus Jakarta Sans', sans-serif;
   }
 
   ::selection {
-    background-color: rgba(68, 130, 255, 0.3); /* brand-500/30 */
-    color: var(--brand-950);
+    background-color: rgba(20, 184, 166, 0.3);
+    color: #FFFFFF;
   }
 }
 
 @layer components {
-  /* Replaced glass-card with minimal-card */
   .minimal-card {
-    background-color: #FFFFFF;
-    border: 1px solid #E5E7EB; /* tailwind gray-200 */
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-    border-radius: 1.5rem;
+    background-color: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.25rem;
+    transition: all 0.3s ease;
   }
 
-  .text-gradient {
-    /* Kept for subtle accents */
-    background: linear-gradient(to bottom right, var(--brand-600), var(--brand-400));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  .minimal-card-hover:hover {
+    border-color: rgba(20, 184, 166, 0.3);
+    box-shadow: 0 0 30px rgba(20, 184, 166, 0.05);
   }
 
   .btn-primary {
@@ -49,15 +52,18 @@
     align-items: center;
     justify-content: center;
     padding: 0.75rem 1.5rem;
-    background-color: var(--brand-600);
+    background-color: var(--accent-500);
     color: white;
-    font-weight: 600;
-    border-radius: 0.5rem;
+    font-weight: 700;
+    border-radius: 0.75rem;
     transition: all 0.2s ease;
+    border: none;
   }
 
   .btn-primary:hover {
-    background-color: var(--brand-500);
+    background-color: var(--accent-600);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 25px rgba(20, 184, 166, 0.25);
   }
 
   .btn-primary:active {
@@ -69,20 +75,145 @@
     align-items: center;
     justify-content: center;
     padding: 0.75rem 1.5rem;
-    background-color: #FFFFFF;
-    color: var(--brand-950);
+    background-color: rgba(255, 255, 255, 0.05);
+    color: white;
     font-weight: 600;
-    border-radius: 0.5rem;
-    border: 1px solid #E5E7EB;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
     transition: all 0.2s ease;
   }
 
   .btn-secondary:hover {
-    background-color: #F3F4F6; /* tailwind gray-100 */
+    background-color: rgba(255, 255, 255, 0.1);
   }
 
   .btn-secondary:active {
     transform: scale(0.98);
+  }
+
+  .input-field {
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: white;
+    transition: all 0.2s ease;
+  }
+
+  .input-field:focus {
+    outline: none;
+    border-color: var(--accent-500);
+    background-color: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
+  }
+
+  .input-field::placeholder {
+    color: rgba(255, 255, 255, 0.25);
+  }
+
+  /* Step indicator */
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .step-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    transition: all 0.3s ease;
+  }
+
+  .step-dot-active {
+    background-color: var(--accent-500);
+    color: white;
+    box-shadow: 0 0 20px rgba(20, 184, 166, 0.3);
+  }
+
+  .step-dot-complete {
+    background-color: rgba(20, 184, 166, 0.2);
+    color: var(--accent-500);
+  }
+
+  .step-dot-pending {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .step-line {
+    width: 2rem;
+    height: 2px;
+    border-radius: 1px;
+    transition: all 0.3s ease;
+  }
+
+  .step-line-active {
+    background-color: var(--accent-500);
+  }
+
+  .step-line-pending {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+
+  /* Role chip */
+  .role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .role-chip:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: white;
+  }
+
+  .role-chip-active {
+    background-color: rgba(20, 184, 166, 0.12);
+    border-color: rgba(20, 184, 166, 0.4);
+    color: #14B8A6;
+  }
+
+  /* Insight card */
+  .insight-card {
+    background-color: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .insight-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  /* Shimmer loading */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 25%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(255, 255, 255, 0.03) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite linear;
   }
 }
 
@@ -94,17 +225,15 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #D1D5DB;
+    background: rgba(255, 255, 255, 0.1);
     border-radius: 10px;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #9CA3AF;
+    background: rgba(255, 255, 255, 0.2);
   }
 }
 
-/* Global transitions */
+/* Global transitions for smoothness */
 * {
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
-
-
