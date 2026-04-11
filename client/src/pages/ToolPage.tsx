@@ -22,6 +22,8 @@ function ToolPage() {
   
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
+  const [showUploadAnim, setShowUploadAnim] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
 
   useEffect(() => {
     let interval: any;
@@ -49,6 +51,31 @@ function ToolPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0])
+      setShowUploadAnim(true)
+      setTimeout(() => setShowUploadAnim(false), 500)
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setFile(e.dataTransfer.files[0]);
+      setShowUploadAnim(true);
+      setTimeout(() => setShowUploadAnim(false), 500);
     }
   }
 
@@ -80,6 +107,8 @@ function ToolPage() {
           const errData = await response.json()
           if (errData.error === 'free_limit_reached') {
             errMessage = 'free_limit_reached'
+          } else if (errData.error === 'unreadable_cv') {
+            errMessage = 'unreadable_cv'
           } else if (errData.message) {
             errMessage = errData.message
           }
@@ -125,31 +154,55 @@ function ToolPage() {
                   <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider">1. Your CV (PDF)</label>
                   {file && <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-black border border-emerald-200">READY</span>}
                 </div>
-                <div className={`relative transition-all duration-300 group ${file ? 'ring-4 ring-brand-500/20' : ''}`}>
+                <div 
+                  className={`relative transition-all duration-300 group overflow-hidden rounded-2xl ${isDragging ? 'ring-4 ring-brand-500/40 scale-[1.02]' : file ? 'ring-4 ring-brand-500/20' : ''}`}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {/* Invisible file input covering the area */}
                   <input 
                     type="file" 
-                    accept=".pdf" 
+                    accept=".pdf"
+                    title=""
                     onChange={handleFileChange}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30"
                   />
-                  <div className={`p-6 lg:p-10 border-4 border-dashed rounded-2xl text-center transition-all ${file ? 'bg-brand-50 border-brand-400 shadow-inner' : 'bg-gray-50 border-gray-200 group-hover:bg-gray-100 group-hover:border-brand-500'}`}>
-                    <span className={`material-symbols-outlined text-4xl lg:text-5xl mb-3 lg:mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-brand-600' : 'text-gray-300'}`}>
-                      {file ? 'task_alt' : 'cloud_upload'}
-                    </span>
-                    <p className="text-sm lg:text-base font-black text-brand-950 mb-1 leading-tight px-2">
-                      {file ? file.name : 'Select Master PDF'}
-                    </p>
-                    <p className="text-[10px] text-brand-600 font-black uppercase tracking-widest mt-2">{file ? 'Click to replace' : 'PDF format only'}</p>
+                  <div className={`p-6 lg:p-10 border-4 border-dashed rounded-2xl text-center relative overflow-hidden transition-all ${isDragging ? 'bg-brand-50 border-brand-500 shadow-inner' : file ? 'bg-brand-50 border-brand-400 shadow-inner' : 'bg-gray-50 border-gray-200 group-hover:bg-gray-100 group-hover:border-brand-500'}`}>
+                    
+                    {/* Upload Animation Overlay */}
+                    <div className={`absolute top-0 left-0 h-full bg-emerald-500 z-10 transition-all duration-500 ease-out flex items-center justify-center overflow-hidden ${showUploadAnim ? 'w-full opacity-100' : 'w-0 opacity-0'}`}>
+                      <div className="w-full h-full absolute inset-0 flex items-center justify-center min-w-[300px]">
+                        <span className="material-symbols-outlined text-white text-6xl drop-shadow-md">check_circle</span>
+                      </div>
+                    </div>
+
+                    <div className="relative z-0">
+                      <span className={`material-symbols-outlined text-4xl lg:text-5xl mb-3 lg:mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-brand-600' : 'text-gray-300'}`}>
+                        {file ? 'task_alt' : 'cloud_upload'}
+                      </span>
+                      <p className="text-sm lg:text-base font-black text-brand-950 mb-1 leading-tight px-2 truncate">
+                        {file ? file.name : 'Select Master PDF'}
+                      </p>
+                      <p className="text-[10px] text-brand-600 font-black uppercase tracking-widest mt-2">{file ? 'Click to replace' : 'PDF format only'}</p>
+                    </div>
                   </div>
                 </div>
+                <p className="text-xs text-gray-500 font-medium mt-1">🔒 Your CV is never stored on our servers or used to train AI models.</p>
               </div>
 
               {/* JD Input */}
               <div className="space-y-3 lg:space-y-4">
-                <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Job Description</label>
+                <div className="flex justify-between items-center">
+                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Job Description</label>
+                  <span className={`text-[10px] font-black tracking-widest uppercase ${jobDescription.length >= 5000 ? 'text-red-500' : 'text-gray-400'}`}>
+                    {jobDescription.length} / 5000 chars
+                  </span>
+                </div>
                 <div className="relative">
                   <textarea
                     rows={10}
+                    maxLength={5000}
                     className="w-full bg-gray-50 border-4 border-gray-100 rounded-2xl p-4 lg:p-6 text-sm lg:text-base font-bold text-brand-950 placeholder:text-gray-300 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10 transition-all resize-none shadow-inner"
                     placeholder="Paste the job description, requirements, or role brief..."
                     value={jobDescription}
@@ -172,6 +225,25 @@ function ToolPage() {
                     Join Waitlist
                     <span className="material-symbols-outlined text-sm font-black">open_in_new</span>
                   </a>
+                </div>
+              ) : error === 'unreadable_cv' ? (
+                <div className="p-6 lg:p-8 rounded-2xl bg-amber-50 border-4 border-amber-200 shadow-xl relative overflow-hidden animate-in zoom-in-95 flex flex-col gap-4">
+                  <div className="flex items-center gap-3 border-b border-amber-200 pb-4">
+                    <span className="material-symbols-outlined text-amber-600 text-2xl font-black">warning</span>
+                    <h3 className="text-amber-900 text-lg font-black tracking-tight">CV Unreadable</h3>
+                  </div>
+                  <p className="text-amber-800 font-bold leading-relaxed text-sm">
+                    We could not fully read your CV. This usually happens with scanned images or non-standard PDFs.
+                  </p>
+                  <p className="text-amber-800 font-medium text-xs leading-relaxed">
+                    Try exporting your CV from <span className="font-black">Google Docs</span> or <span className="font-black">Microsoft Word</span> as a standard PDF and upload it again.
+                  </p>
+                  <button 
+                    onClick={() => { setError(null); setFile(null); }}
+                    className="mt-2 w-full py-4 bg-amber-600 hover:bg-amber-500 text-white font-black text-center rounded-xl flex items-center justify-center gap-2 border-b-4 border-amber-800 active:border-b-0 active:translate-y-1 transition-all"
+                  >
+                    Try Again
+                  </button>
                 </div>
               ) : (
                 <>
