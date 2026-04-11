@@ -16,6 +16,7 @@ const LOADING_MESSAGES = [
 function ToolPage() {
   const [file, setFile] = useState<File | null>(null)
   const [jobDescription, setJobDescription] = useState('')
+  const [targetRole, setTargetRole] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -93,6 +94,7 @@ function ToolPage() {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('job_description', jobDescription)
+    formData.append('target_role', targetRole)
 
     const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '')
     try {
@@ -191,10 +193,37 @@ function ToolPage() {
                 <p className="text-xs text-gray-500 font-medium mt-1">🔒 Your CV is never stored on our servers or used to train AI models.</p>
               </div>
 
+              {/* Target Role Dropdown */}
+              <div className="space-y-3 lg:space-y-4">
+                <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Target Role Category (Optional)</label>
+                <div className="relative">
+                  <select
+                    value={targetRole}
+                    onChange={(e) => setTargetRole(e.target.value)}
+                    className="w-full bg-gray-50 border-4 border-gray-100 rounded-2xl p-4 lg:p-6 text-sm lg:text-base font-bold text-brand-950 appearance-none focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10 transition-all shadow-inner cursor-pointer"
+                  >
+                    <option value="">General Professional</option>
+                    <option value="sales">Sales & Business Development</option>
+                    <option value="tech">Technology, Data & Engineering</option>
+                    <option value="admin">Administrative & Operations</option>
+                    <option value="graduate-trainee">Graduate Trainee Program</option>
+                    <option value="customer-service">Customer Service & Success</option>
+                    <option value="marketing">Marketing & Digital</option>
+                    <option value="finance">Finance, Accounting & Audit</option>
+                    <option value="hr">Human Resources & Talent</option>
+                    <option value="project-management">Project Management</option>
+                    <option value="data-analysis">Data Analysis & BI</option>
+                  </select>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-brand-950">
+                    <span className="material-symbols-outlined font-black">expand_more</span>
+                  </div>
+                </div>
+              </div>
+
               {/* JD Input */}
               <div className="space-y-3 lg:space-y-4">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">2. Job Description</label>
+                  <label className="text-xs lg:text-sm font-black text-brand-950 uppercase tracking-wider block">3. Job Description</label>
                   <span className={`text-[10px] font-black tracking-widest uppercase ${jobDescription.length >= 5000 ? 'text-red-500' : 'text-gray-400'}`}>
                     {jobDescription.length} / 5000 chars
                   </span>
