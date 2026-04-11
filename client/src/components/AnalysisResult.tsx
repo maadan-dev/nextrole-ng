@@ -314,6 +314,10 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 </>
               )}
             </PDFDownloadLink>
+            <p className="text-center text-[11px] text-white/25 font-medium mt-3 flex items-center justify-center gap-1.5">
+              <span className="material-symbols-outlined text-sm text-white/20">laptop_mac</span>
+              Open on desktop to edit your CV inline before downloading
+            </p>
           </div>
         </div>
       ) : (
