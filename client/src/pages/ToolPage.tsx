@@ -461,25 +461,22 @@ function ToolPage() {
                 </div>
               </div>
             ) : error === 'free_limit_reached' ? (
-              <div className="max-w-lg mx-auto">
-                <div className="minimal-card p-10 border-accent-500/20 text-center space-y-6">
-                  <div className="w-16 h-16 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto border border-accent-500/20">
-                    <span className="material-symbols-outlined text-accent-500 text-3xl">lock</span>
-                  </div>
-                  <div>
-                    <p className="text-white/50 font-medium leading-relaxed text-base">
-                      You've used your 3 free optimizations. We're building paid plans with unlimited optimizations and priority processing — join the waitlist for early access and launch pricing.
-                    </p>
-                  </div>
-                  <iframe
-                    src="https://tally.so/embed/ob7okN?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
-                    width="100%"
-                    height="400"
-                    frameBorder="0"
-                    title="Join Waitlist"
-                    style={{ border: 'none' }}
-                  ></iframe>
-                  <button onClick={handleStartNew} className="btn-secondary w-full py-3 text-sm">
+              <div className="max-w-md mx-auto text-center space-y-8 py-12">
+                <div className="space-y-4">
+                  <p className="text-xl font-bold text-white">You've used your 3 free optimizations.</p>
+                  <p className="text-white/50 font-medium text-lg">Want more? Message me directly.</p>
+                </div>
+                <div className="flex flex-col gap-4">
+                  <a 
+                    href="https://wa.me/2347067801635" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="btn-primary py-4 text-base flex justify-center gap-2 items-center"
+                  >
+                    <span className="material-symbols-outlined">chat</span>
+                    Message on WhatsApp
+                  </a>
+                  <button onClick={handleStartNew} className="btn-secondary py-3 text-sm">
                     Start New
                   </button>
                 </div>
