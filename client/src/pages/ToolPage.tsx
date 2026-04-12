@@ -467,20 +467,18 @@ function ToolPage() {
                     <span className="material-symbols-outlined text-accent-500 text-3xl">lock</span>
                   </div>
                   <div>
-                    <h3 className="text-2xl font-bold tracking-tight mb-3">Limit Reached</h3>
                     <p className="text-white/50 font-medium leading-relaxed text-base">
-                      You've used your 3 free optimizations. We're building paid plans with unlimited tailoring — join the waitlist for early access and launch pricing.
+                      You've used your 3 free optimizations. We're building paid plans with unlimited optimizations and priority processing — join the waitlist for early access and launch pricing.
                     </p>
                   </div>
-                  <a
-                    href="https://tally.so/r/ob7okN"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary w-full py-4 gap-2 text-base"
-                  >
-                    Join Waitlist
-                    <span className="material-symbols-outlined text-sm">open_in_new</span>
-                  </a>
+                  <iframe
+                    src="https://tally.so/embed/ob7okN?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+                    width="100%"
+                    height="400"
+                    frameBorder="0"
+                    title="Join Waitlist"
+                    style={{ border: 'none' }}
+                  ></iframe>
                   <button onClick={handleStartNew} className="btn-secondary w-full py-3 text-sm">
                     Start New
                   </button>

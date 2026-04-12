@@ -307,7 +307,21 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 
 func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	// Enable CORS
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	origin := r.Header.Get("Origin")
+	allowedOrigin := os.Getenv("ALLOWED_ORIGIN")
+	
+	if allowedOrigin == "" || allowedOrigin == "*" {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	} else {
+		allowedOrigins := strings.Split(allowedOrigin, ",")
+		for _, o := range allowedOrigins {
+			if strings.TrimSpace(o) == origin {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				break
+			}
+		}
+	}
+
 	w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin, sentry-trace, baggage")
 
