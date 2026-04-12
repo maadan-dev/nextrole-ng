@@ -206,14 +206,20 @@ const LandingPage = () => {
               Every user gets <span className="text-white font-bold">3 free CV tailoring sessions</span> — no signup, no card required. Upload your CV, pick a role, and get a fully optimized version in under 2 minutes.
             </p>
             <p className="text-white/40 text-base font-medium leading-relaxed mb-10 max-w-2xl mx-auto">
-              We're building premium plans with unlimited optimizations, cover letter generation, and interview prep. Join the waitlist for early access and launch pricing.
+              We're building premium plans with unlimited optimizations and priority processing. Join the waitlist for early access and launch pricing.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-10">
               <Link to="/tool" className="btn-primary text-base px-8 py-4">Try It Free Now</Link>
-              <a href="https://tally.so/r/ob7okN" target="_blank" rel="noopener noreferrer" className="btn-secondary text-base px-8 py-4 gap-2">
-                Join Waitlist
-                <span className="material-symbols-outlined text-sm">open_in_new</span>
-              </a>
+            </div>
+            <div className="max-w-xl mx-auto minimal-card p-6 border-accent-500/20">
+              <iframe
+                src="https://tally.so/embed/ob7okN?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+                width="100%"
+                height="400"
+                frameBorder="0"
+                title="Join Waitlist"
+                style={{ border: 'none' }}
+              ></iframe>
             </div>
           </div>
         </section>
