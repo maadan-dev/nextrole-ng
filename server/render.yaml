@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: nextrole-server
+    env: go
+    buildCommand: go build -o main .
+    startCommand: ./main
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGIN
+        value: "*"
+      - key: PORT
+        value: "8080"
