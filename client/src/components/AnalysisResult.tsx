@@ -41,7 +41,7 @@ export interface CVFacts {
   roles: CVRole[];
   achievements: string[];
   tools: string[];
-  numbers: string[];
+  numbers: (string | number)[];
   education: Education[];
   certifications: string[];
   projects: Project[];
@@ -52,17 +52,32 @@ export interface ImprovedBullet {
   bullet: string;
 }
 
+export interface Strategy {
+  target_positioning: string;
+  narrative_angle: string;
+  seniority_level: string;
+  market_tier: string;
+  key_strengths: string[];
+  weak_areas: string[];
+  risk_flags: { issue: string; severity: string }[];
+  repositioning_strategy: string;
+  bullet_focus: string;
+  ats_strategy: string;
+  confidence_score: number;
+  alignment: string;
+  recommended_action: string;
+}
+
 export interface AnalysisResponse {
   is_cv: boolean;
   match_score: number;
   ats_readability_score: number;
   matched_keywords: string[];
   missing_keywords: string[];
-  gaps_analysis: string;
+  candidate_status?: string;
+  strategy?: Strategy;
   improved_bullet_points: ImprovedBullet[];
   tailored_summary: string;
-  skills_to_add: string[];
-  honest_advice: string;
   cv_facts: CVFacts;
 }
 
@@ -157,7 +172,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
                   <span className="text-4xl md:text-5xl font-extrabold text-white leading-none">{data.match_score}%</span>
-                  <span className={`text-xs font-bold uppercase tracking-widest mt-1.5 ${scoreLabel.color}`}>{scoreLabel.text}</span>
+                  <span className={`text-xs font-bold uppercase tracking-widest mt-1.5 ${scoreLabel.color}`}>{data.candidate_status || scoreLabel.text}</span>
                 </div>
               </div>
 
@@ -168,18 +183,52 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 <p className="text-base md:text-lg text-white/70 leading-relaxed font-medium border-l-4 border-accent-500/40 pl-5 italic">
                   "{data.tailored_summary}"
                 </p>
+                {data.strategy && (
+                  <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/5">
+                    <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[14px] text-accent-500">my_location</span>
+                      <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Alignment: <span className="text-white capitalize">{data.strategy.alignment}</span></span>
+                    </div>
+                    <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[14px] text-accent-500">business_center</span>
+                      <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Tier: <span className="text-white capitalize">{data.strategy.market_tier?.replace('_', ' ')}</span></span>
+                    </div>
+                    <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[14px] text-accent-500">trending_up</span>
+                      <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Target: <span className="text-white capitalize">{data.strategy.recommended_action?.replace('_', ' ')}</span></span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Gaps Analysis */}
+            {/* Risk Flags & Weaknesses */}
             <div className="mt-8 p-6 rounded-xl bg-white/[0.03] border border-white/5">
               <div className="flex items-center gap-2 mb-3">
                 <span className="material-symbols-outlined text-accent-500 text-lg">query_stats</span>
-                <h4 className="text-xs font-bold uppercase tracking-widest text-white/60">Gap Analysis</h4>
+                <h4 className="text-xs font-bold uppercase tracking-widest text-white/60">Risk Flags & Weaknesses</h4>
               </div>
-              <p className="text-white/60 leading-relaxed font-medium text-sm">
-                {data.gaps_analysis}
-              </p>
+              <ul className="text-white/60 leading-relaxed font-medium text-sm list-disc pl-5 space-y-2">
+                {data.strategy?.risk_flags?.map((flag, idx) => (
+                  <li key={`risk-${idx}`} className="list-none flex items-start gap-2 -ml-5">
+                    <span className={`w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0 ${
+                      flag.severity === 'high' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : 
+                      flag.severity === 'medium' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : 
+                      'bg-blue-500/50'
+                    }`}></span>
+                    <span>{flag.issue}</span>
+                  </li>
+                ))}
+                {data.strategy?.weak_areas?.map((weak, idx) => (
+                  <li key={`weak-${idx}`} className="list-none flex items-start gap-2 -ml-5">
+                    <span className="w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0 bg-white/20"></span>
+                    <span>{weak}</span>
+                  </li>
+                ))}
+              </ul>
+              {(!data.strategy?.risk_flags?.length && !data.strategy?.weak_areas?.length) && (
+                <p className="text-white/60 leading-relaxed font-medium text-sm">No critical gaps identified.</p>
+              )}
             </div>
           </div>
 
@@ -216,21 +265,21 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 </div>
               </div>
 
-              {/* Skills to Add */}
+              {/* Core Strengths */}
               <div className="insight-card">
                 <div className="flex items-center gap-3 mb-6 border-b border-white/5 pb-4">
                   <div className="w-10 h-10 bg-accent-500/10 rounded-xl flex items-center justify-center border border-accent-500/20">
                     <span className="material-symbols-outlined text-accent-500 text-xl">bolt</span>
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold tracking-tight">Technical Framing</h3>
-                    <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Skills & Authority Verbs</p>
+                    <h3 className="text-lg font-bold tracking-tight">Core Strategic Strengths</h3>
+                    <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Identified Candidate Assets</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {data.skills_to_add.map((skill, i) => (
+                  {(data.strategy?.key_strengths || []).map((skill, i) => (
                     <div key={i} className="p-4 bg-white/[0.03] rounded-xl border border-white/5 flex gap-3 hover:border-accent-500/20 transition-colors">
-                      <span className="material-symbols-outlined text-accent-500 text-lg mt-0.5">check_circle</span>
+                      <span className="material-symbols-outlined text-accent-500 text-lg mt-0.5">verified</span>
                       <p className="text-sm text-white/60 font-medium leading-relaxed">{skill}</p>
                     </div>
                   ))}
@@ -251,7 +300,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                   </div>
                   <div className="lg:w-2/3 border-l-4 border-accent-500/30 pl-6">
                     <blockquote className="text-base lg:text-lg font-medium leading-relaxed italic text-white/70">
-                      "{data.honest_advice}"
+                      "{data.strategy?.repositioning_strategy || 'Ensure your CV authentically reflects your highest impactful achievements.'}"
                     </blockquote>
                   </div>
                 </div>
@@ -277,7 +326,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                    <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">Professional Assessment</h4>
                  </div>
                  <p className="text-lg font-medium leading-relaxed text-white/70 italic">
-                   "{data.honest_advice}"
+                   "{data.strategy?.repositioning_strategy || 'Consider pivoting your application strategy or upskilling to meet requirements.'}"
                  </p>
                </div>
 

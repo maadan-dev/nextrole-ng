@@ -44,18 +44,38 @@ type CVContact struct {
 	LinkedIn  string `json:"linkedin"`
 }
 
+type RiskFlag struct {
+	Issue    string `json:"issue"`
+	Severity string `json:"severity"`
+}
+
 type AnalysisResponse struct {
 	IsCV                 bool             `json:"is_cv"`
 	MatchScore           int              `json:"match_score"`
 	ATSReadabilityScore  int              `json:"ats_readability_score"`
 	MatchedKeywords      []string         `json:"matched_keywords"`
 	MissingKeywords      []string         `json:"missing_keywords"`
-	GapsAnalysis         string           `json:"gaps_analysis"`
+	CandidateStatus      string           `json:"candidate_status"`
+	Strategy             Strategy         `json:"strategy"`
 	ImprovedBulletPoints []ImprovedBullet `json:"improved_bullet_points"`
 	TailoredSummary      string           `json:"tailored_summary"`
-	SkillsToAdd          []string         `json:"skills_to_add"`
-	HonestAdvice         string           `json:"honest_advice"`
 	CVFacts              CVFacts          `json:"cv_facts"`
+}
+
+type Strategy struct {
+	TargetPositioning     string     `json:"target_positioning"`
+	NarrativeAngle        string     `json:"narrative_angle"`
+	SeniorityLevel        string     `json:"seniority_level"`
+	MarketTier            string     `json:"market_tier"`
+	KeyStrengths          []string   `json:"key_strengths"`
+	WeakAreas             []string   `json:"weak_areas"`
+	RiskFlags             []RiskFlag `json:"risk_flags"`
+	RepositioningStrategy string     `json:"repositioning_strategy"`
+	BulletFocus           string     `json:"bullet_focus"`
+	ATSStrategy           string     `json:"ats_strategy"`
+	ConfidenceScore       int        `json:"confidence_score"`
+	Alignment             string     `json:"alignment"`
+	RecommendedAction     string     `json:"recommended_action"`
 }
 
 type CVRole struct {
@@ -82,19 +102,38 @@ type Project struct {
 }
 
 type CVFacts struct {
-	Contact        CVContact   `json:"contact"`
-	Roles          []CVRole    `json:"roles"`
-	Achievements   []string    `json:"achievements"`
-	Tools          []string    `json:"tools"`
-	Numbers        []string    `json:"numbers"`
-	Education      []Education `json:"education"`
-	Certifications []string    `json:"certifications"`
-	Projects       []Project   `json:"projects"`
+	Contact        CVContact     `json:"contact"`
+	Roles          []CVRole      `json:"roles"`
+	Achievements   []string      `json:"achievements"`
+	Tools          []string      `json:"tools"`
+	Numbers        []interface{} `json:"numbers"` // Using interface{} to handle Gemini numeric returns
+	Education      []Education   `json:"education"`
+	Certifications []string      `json:"certifications"`
+	Projects       []Project     `json:"projects"`
 }
 
-type ExtractionResult struct {
+type Phase1Result struct {
 	CVFacts
-	TopKeywords string `json:"top_keywords"`
+	IsCV                bool     `json:"is_cv"`
+	MissingKeywords     []string `json:"missing_keywords"`
+	MatchedKeywords     []string `json:"matched_keywords"`
+	TopKeywords         string   `json:"top_keywords"`
+	ATSReadabilityScore int      `json:"ats_readability_score"`
+}
+
+type Phase2Result struct {
+	Strategy             Strategy         `json:"strategy"`
+	MatchScore           int              `json:"match_score"`
+	ImprovedBulletPoints []ImprovedBullet `json:"improved_bullet_points"`
+	TailoredSummary      string           `json:"tailored_summary"`
+}
+
+func normalizeNumbers(nums []interface{}) []string {
+	var result []string
+	for _, n := range nums {
+		result = append(result, fmt.Sprintf("%v", n))
+	}
+	return result
 }
 
 type App struct {
@@ -148,17 +187,13 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 		return resp, nil
 	}
 
-	// Combine Phase 1 & 2 into a single Intelligence Phase to save time
-	type IntelligenceResult struct {
-		ExtractionResult
-		AnalysisResponse
-	}
-
-	var intelResult IntelligenceResult
+	// 1. PHASE 1: Extraction & Light Analysis
+	var phase1 Phase1Result
 	intelPrompt := fmt.Sprintf(
-		"Perform a complete CV intelligence scan.\n\n"+
-			"OUTPUT ONLY RAW JSON:\n"+
+		"Perform a CV extraction and light keyword scan.\n\n"+
+			"OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments.\n"+
 			"{\n"+
+			"  \"is_cv\": bool,\n"+
 			"  \"contact\": {\"name\": \"\", \"title\": \"\", \"location\": \"\", \"phone\": \"\", \"email\": \"\", \"portfolio\": \"\", \"linkedin\": \"\"},\n"+
 			"  \"roles\": [{\"title\": \"\", \"company\": \"\", \"duration\": \"\", \"original_bullets\": [\"\"]}],\n"+
 			"  \"education\": [{\"institution\": \"\", \"degree\": \"\", \"start_date\": \"\", \"end_date\": \"\", \"grade\": \"\", \"coursework\": [\"\"]}],\n"+
@@ -166,24 +201,23 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 			"  \"projects\": [{\"name\": \"\", \"description\": \"\", \"tech_stack\": [\"\"], \"link\": \"\"}],\n"+
 			"  \"achievements\": [], \"tools\": [], \"numbers\": [], \n"+
 			"  \"top_keywords\": \"comma-separated list of top 5 critical technical keywords from the JD\",\n"+
-			"  \"is_cv\": bool,\n"+
-			"  \"match_score\": int, \"ats_readability_score\": int,\n"+
 			"  \"matched_keywords\": [], \"missing_keywords\": [],\n"+
-			"  \"gaps_analysis\": \"\", \"skills_to_add\": [], \"honest_advice\": \"\"\n"+
+			"  \"ats_readability_score\": int\n"+
 			"}\n\n"+
 			"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n"+
 			"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n"+
+			"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n"+
 			"--- CV ---\n%s\n\n--- JD ---\n%s",
 		extractedText, jobDescription,
 	)
 
 	modelIntel := setupModel(GeminiModel, true)
 	
-	log.Printf("[PHASE-1/2-INTELLIGENCE] Starting extraction and analysis...")
+	log.Printf("[PHASE-1-EXTRACTION] Starting extraction and analysis...")
 	respIntel, err := generateWithRetry(modelIntel, intelPrompt)
 	if err != nil {
-		log.Printf("[PHASE-1/2-INTELLIGENCE] FAILED: %v", err)
-		return finalAnalysis, fmt.Errorf("intelligence phase failed: %w", err)
+		log.Printf("[PHASE-1-EXTRACTION] FAILED: %v", err)
+		return finalAnalysis, fmt.Errorf("extraction phase failed: %w", err)
 	}
 
 	if len(respIntel.Candidates) > 0 {
@@ -193,91 +227,127 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 				intelRaw += string(text)
 			}
 		}
-		if err := json.Unmarshal([]byte(intelRaw), &intelResult); err != nil {
-			log.Printf("[PHASE-1/2-INTELLIGENCE] JSON PARSING FAILED: %v\nRaw Output: %s", err, intelRaw)
-			return finalAnalysis, fmt.Errorf("failed to parse Intelligence JSON: %w", err)
+		
+		intelRaw = strings.TrimSpace(intelRaw)
+		intelRaw = strings.TrimPrefix(intelRaw, "```json")
+		intelRaw = strings.TrimPrefix(intelRaw, "```")
+		intelRaw = strings.TrimSuffix(intelRaw, "```")
+
+		if err := json.Unmarshal([]byte(intelRaw), &phase1); err != nil {
+			log.Printf("[PHASE-1-EXTRACTION] JSON PARSING FAILED: %v\nRaw Output: %s", err, intelRaw)
+			return finalAnalysis, fmt.Errorf("failed to parse Phase 1 JSON: %w", err)
 		}
-		log.Printf("[PHASE-1/2-INTELLIGENCE] SUCCESS")
+		log.Printf("[PHASE-1-EXTRACTION] SUCCESS")
 	}
 
-	// Unpack phase 1/2 results
-	finalAnalysis = intelResult.AnalysisResponse
-	cvFacts := intelResult.ExtractionResult.CVFacts
-	keywordsRaw := intelResult.ExtractionResult.TopKeywords
+	// Pack Phase 1 details into final response
+	finalAnalysis.IsCV = phase1.IsCV
+	finalAnalysis.CVFacts = phase1.CVFacts
+	finalAnalysis.ATSReadabilityScore = phase1.ATSReadabilityScore
+	finalAnalysis.MatchedKeywords = phase1.MatchedKeywords
+	finalAnalysis.MissingKeywords = phase1.MissingKeywords
+
+	keywordsRaw := phase1.TopKeywords
 	if keywordsRaw == "" {
 		keywordsRaw = "Customer Service, Communication, Mathematics, Problem Solving, CRM" // Fallback
 	}
 
-	missingKeywordsStr := strings.Join(finalAnalysis.MissingKeywords, ", ")
+	missingKeywordsStr := strings.Join(phase1.MissingKeywords, ", ")
 	if missingKeywordsStr == "" {
 		missingKeywordsStr = "None"
 	}
 
 	var rolesContext []string
-	for _, r := range cvFacts.Roles {
+	for _, r := range phase1.CVFacts.Roles {
 		rolesContext = append(rolesContext, fmt.Sprintf("%s @ %s", r.Title, r.Company))
 	}
 	rolesSummary := strings.Join(rolesContext, ", ")
+	numbersCleaned := normalizeNumbers(phase1.CVFacts.Numbers)
 
-	// 3. PHASE 3: Strict Rewriting
+	// 2. PHASE 2: Strategy + Generation
 	rewritePrompt := fmt.Sprintf(
-		"Your only job is rewriting bullet points and the professional summary.\n\n"+
-			"OUTPUT ONLY A RAW JSON OBJECT. DO NOT INCLUDE ANY CHAT OR MARKDOWN BACKTICKS:\n"+
-			"{\n"+
-			"  \"improved_bullet_points\": [\n"+
-			"    {\"role\": \"string (exact match from Roles list provided below)\", \"bullet\": \"string\"}\n"+
-			"  ],\n"+
-			"  \"tailored_summary\": \"string\"\n"+
-			"}\n\n"+
-			"AVAILABLE ROLES (pick from this list only): %s\n\n"+
-			"MISSING KEYWORDS: %s\n\n"+
-			"These keywords are MISSING from the CV. This means the candidate \n"+
-			"does NOT have this experience. You are FORBIDDEN from using any \n"+
-			"word from the MISSING KEYWORDS list inside improved_bullet_points.\n"+
-			"If a bullet requires one of these words to make sense, skip that \n"+
-			"bullet and write about something else from the CV instead.\n\n"+
-			"BULLET POINT RULES:\n"+
-			"1. Write exactly 5 bullets\n"+
-			"2. Every bullet MUST follow strict APR: Action verb + specifically what you did + measurable result\n"+
-			"3. Use CV numbers exactly. If none, use volume/scope (e.g. \"team of 40\") only if inferable.\n"+
-			"4. Max 20 words per bullet\n"+
-			"5. Every bullet must include at least one word from these JD keywords: %s\n"+
-			"6. Start each bullet with: Managed, Resolved, Analyzed, Delivered, Processed, Tracked, or Coordinated\n\n"+
-			"BANNED: dynamic, leveraging, fostering, effectively, various, ensured, sought.\n\n"+
-			"SUMMARY RULES:\n"+
-			"- Exactly 50 words\n"+
-			"- Structure: [Job title] + [strongest credential] + [one CV number] + [specific value]\n"+
-			"- Mention Mathematics background as a differentiator if applicable\n\n"+
-			"CRITICAL CONSTRAINT - THIS OVERRIDES ALL OTHER INSTRUCTIONS:\n\n"+
-			"You may ONLY use facts from this verified list. \n"+
-			"The full CV is provided for context only — do not introduce \n"+
-			"anything from it that doesn't appear in the facts list.\n\n"+
-			"VERIFIED FACTS:\n"+
-			"Roles: %s\n"+
-			"Achievements: %s  \n"+
-			"Tools: %s\n"+
-			"Numbers: %s\n\n"+
-			"CONTEXT ONLY (do not source new facts from here):\n"+
-			"--- CV ---\n%s\n"+
-			"--- JD ---\n%s\n\n"+
-			"--- ROLE CONTEXT RULES (STRICTLY APPLY THESE TO YOUR OUTPUT) ---\n%s\n",
+`You are a Senior Nigerian Recruiter.
+
+Based on the candidate's CV facts and the job description, formulate a strategic recruitment positioning strategy, and generate a tailored CV summary and bullet points.
+
+OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments. Do not include explanations outside the JSON.
+{
+  "match_score": int,
+  "strategy": {
+    "target_positioning": "string",
+    "narrative_angle": "string",
+    "seniority_level": "string",
+    "market_tier": "string (tier_1, tier_2, tier_3)",
+    "key_strengths": ["string"],
+    "weak_areas": ["string"],
+    "risk_flags": [
+      {"issue": "string", "severity": "high | medium | low"}
+    ],
+    "repositioning_strategy": "string",
+    "bullet_focus": "string",
+    "ats_strategy": "string",
+    "confidence_score": int,
+    "alignment": "string (strong, moderate, weak)",
+    "recommended_action": "string (proceed, upskill, pivot_role, risky)"
+  },
+  "improved_bullet_points": [
+    {"role": "string", "bullet": "string"}
+  ],
+  "tailored_summary": "string"
+}
+
+--- STRATEGY RULES ---
+1. Enforcement: alignment must be exactly one of: strong, moderate, weak.
+2. Enforcement: recommended_action must be exactly one of: proceed, upskill, pivot_role, risky.
+3. Enforcement: market_tier must be exactly one of: tier_1, tier_2, tier_3.
+4. HONESTY RULE: If the candidate is a poor fit for the job description, you must clearly reflect this in: alignment = "weak" and recommended_action = "pivot_role" or "risky".
+
+--- GENERATION RULES ---
+You must remain truthful to the candidate’s experience. You may: combine similar responsibilities, reframe tasks into achievements, infer impact WITHOUT inventing numbers, and prioritize certain tools based on job relevance. 
+You must NOT: create fake companies, create fake roles, introduce tools not present in CVFacts.
+
+1. BELIEVABILITY OVER HYPE: Aim for a tone that is believable and grounded rather than overly "market-y" or impressive. Professional and realistic is better than salesy.
+2. PRESERVE DETAIL: Do not replace strong specific bullets with generic summaries. If a bullet already demonstrates real work (Action + Project + Result), enhance it — do not simplify it.
+3. Write 4-6 high impact bullets. Quality over rigid count.
+2. Every bullet MUST follow strict APR: Action verb + specifically what you did + measurable result. Start each bullet with strong verbs like: Managed, Resolved, Analyzed, Delivered.
+3. If numbers are lacking, use scope-based phrasing (e.g., 'managed multiple clients'). If merging experiences, you may assign the role as "General Experience". 
+4. If the CV lacks sufficient experience, focus on education, projects, or transferable skills to avoid forcing professional-level achievements.
+5. Max 20 words per bullet. Address the Strategy positioning.
+6. Summary: exactly 50 words.
+
+AVAILABLE ROLES (pick from this list, or use General Experience): %s
+MISSING KEYWORDS (DO NOT USE THESE IN BULLETS): %s
+JD KEYWORDS (Include at least one in every bullet): %s
+
+--- VERIFIED FACTS ---
+Roles: %s
+Achievements: %s
+Tools: %s
+Numbers: %s
+
+--- ROLE CONTEXT RULES (STRICTLY APPLY THESE TO YOUR OUTPUT) ---
+%s
+
+--- JD ---
+%s`,
 		rolesSummary,
 		missingKeywordsStr,
 		keywordsRaw,
 		rolesSummary,
-		strings.Join(cvFacts.Achievements, "; "),
-		strings.Join(cvFacts.Tools, ", "),
-		strings.Join(cvFacts.Numbers, ", "),
-		extractedText, jobDescription, getRoleContext(targetRole),
+		strings.Join(phase1.CVFacts.Achievements, "; "),
+		strings.Join(phase1.CVFacts.Tools, ", "),
+		strings.Join(numbersCleaned, ", "),
+		getRoleContext(targetRole),
+		jobDescription,
 	)
 
 	modelRewrite := setupModel(GeminiModel, true)
 	
-	log.Printf("[PHASE-3-REWRITE] Starting strict rewriting...")
+	log.Printf("[PHASE-2-STRATEGY-GENERATE] Starting unified strategy and rewrite...")
 	respRewrite, err := generateWithRetry(modelRewrite, rewritePrompt)
 	if err != nil {
-		log.Printf("[PHASE-3-REWRITE] FAILED: %v", err)
-		return finalAnalysis, nil // Return what we have if rewriting fails
+		log.Printf("[PHASE-2-STRATEGY-GENERATE] FAILED: %v -> Gracefully returning Phase 1 facts instead of crashing.", err)
+		return finalAnalysis, nil // Graceful Fallback
 	}
 
 	var rewriteRaw string
@@ -288,20 +358,33 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 			}
 		}
 	}
+	
 	rewriteRaw = strings.TrimSpace(rewriteRaw)
-	var rewritePart struct {
-		ImprovedBulletPoints []ImprovedBullet `json:"improved_bullet_points"`
-		TailoredSummary      string           `json:"tailored_summary"`
-	}
-	if err := json.Unmarshal([]byte(rewriteRaw), &rewritePart); err != nil {
-		log.Printf("[PHASE-3-REWRITE] JSON PARSING FAILED: %v\nRaw Output: %s", err, rewriteRaw)
-	} else {
-		log.Printf("[PHASE-3-REWRITE] SUCCESS")
-		finalAnalysis.ImprovedBulletPoints = rewritePart.ImprovedBulletPoints
-		finalAnalysis.TailoredSummary = rewritePart.TailoredSummary
-	}
+	rewriteRaw = strings.TrimPrefix(rewriteRaw, "```json")
+	rewriteRaw = strings.TrimPrefix(rewriteRaw, "```")
+	rewriteRaw = strings.TrimSuffix(rewriteRaw, "```")
 
-	finalAnalysis.CVFacts = cvFacts
+	var phase2 Phase2Result
+	if err := json.Unmarshal([]byte(rewriteRaw), &phase2); err != nil {
+		log.Printf("[PHASE-2-STRATEGY-GENERATE] JSON PARSING FAILED: %v\nRaw Output: %s", err, rewriteRaw)
+		log.Printf("[PHASE-2-STRATEGY-GENERATE] Gracefully returning Phase 1 facts instead of crashing.")
+		return finalAnalysis, nil // Graceful Fallback
+	} else {
+		log.Printf("[PHASE-2-STRATEGY-GENERATE] SUCCESS")
+		finalAnalysis.ImprovedBulletPoints = phase2.ImprovedBulletPoints
+		finalAnalysis.TailoredSummary = phase2.TailoredSummary
+		finalAnalysis.Strategy = phase2.Strategy
+		finalAnalysis.MatchScore = phase2.MatchScore
+		
+		// Map Status String explicitly internally
+		if finalAnalysis.MatchScore >= 75 && finalAnalysis.Strategy.Alignment == "strong" {
+			finalAnalysis.CandidateStatus = "High Potential"
+		} else if finalAnalysis.MatchScore < 50 || finalAnalysis.Strategy.Alignment == "weak" {
+			finalAnalysis.CandidateStatus = "Misaligned"
+		} else {
+			finalAnalysis.CandidateStatus = "Needs Work"
+		}
+	}
 
 	return finalAnalysis, nil
 }
@@ -457,6 +540,21 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(analysis); err != nil {
 		log.Printf("Failed to encode JSON response: %v", err)
 	}
+
+	// Logging Candidate Details
+	name := analysis.CVFacts.Contact.Name
+	if name == "" {
+		name = "Unknown"
+	}
+	phone := analysis.CVFacts.Contact.Phone
+	maskedPhone := "Unavailable"
+	if len(phone) > 8 {
+		maskedPhone = phone[:6] + "****" + phone[len(phone)-3:]
+	} else if phone != "" {
+		maskedPhone = "****" + phone[len(phone)-1:]
+	}
+	
+	log.Printf("[SUCCESS] %s | %s | %s | %d | %s", name, maskedPhone, targetRole, analysis.MatchScore, analysis.Strategy.Alignment)
 }
 
 func main() {

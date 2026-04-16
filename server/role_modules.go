@@ -83,11 +83,6 @@ PROFESSIONAL SUMMARY FORMULA (40-60 words exactly):
 WHAT RECRUITERS SEEK:
 Obsession with order, efficiency, cost reduction, and operational continuity.
 
-LAGOS VS ABUJA FOR ADMIN ROLES:
-Lagos corporate admin: 1-2 pages max, no bio-data, metric-driven.
-Federal ministry/parastatal admin: 3-5 pages acceptable, include State of Origin, LGA, DOB — these are statutory requirements.
-Omitting LGA for a federal government application is a fatal error.
-
 HIGH-VALUE KEYWORDS:
 Microsoft Office Suite (advanced Excel), ERP tools, bookkeeping, vendor management, records management, cross-departmental coordination.
 
@@ -103,65 +98,21 @@ AFTER: "Managed a ₦1.5M annual office supply budget, negotiating 10% discounts
 	case "graduate-trainee":
 		return `[GRADUATE TRAINEE ROLE CONTEXT]
 
-You are optimizing this CV for a highly competitive Graduate Trainee 
-program in Nigeria (Banking ELTP, FMCG MT, Telecoms GDP).
+You are optimizing this CV for a highly competitive Graduate Trainee program (e.g., Banking ELTP, FMCG MT, Telecoms) in Nigeria.
 
-PROFESSIONAL SUMMARY FORMULA (40-60 words):
-[Action Verb] + [Degree + Class] + [Leadership Achievement] + 
-[1 Academic or NYSC Metric] + [Target Program/Company]
+HARD FILTERS TO CHECK & FLAG:
+- Minimum 2:1 required for almost all top programs (GTBank, Access ELTP Grad, MTN). Flag 2:2 as a critical risk unless applying to specific Tech/Retail tracks.
+- Dangote Management Trainee: 2:2 acceptable, but age limit 28 years.
+- NYSC completion status must be heavily prioritized and visible.
 
-Example (STYLE GUIDE ONLY — DO NOT COPY):
-"Analytically driven Economics graduate with a 2:1 from OAU and 
-demonstrated leadership as departmental association president. 
-Improved student pass rates by 15% during NYSC deployment at 
-Royal Brook High School. Seeking to contribute sharp analytical 
-thinking to GTBank's Entry Level Programme."
+NON-NEGOTIABLE ARTIFACTS:
+- Education must be moved to the TOP of the CV.
+- Emphasize high GPAs, academic honors, relevant coursework, and capstone research projects.
+- Highlight leadership in student unions, departmental associations, or NCCF (Nigerian Christian Corpers' Fellowship).
 
-HARD FILTERS — CHECK BEFORE OPTIMIZING:
-- GTBank Entry Level: minimum 2:1. Flag 2:2 as Critical Risk.
-- Access Bank ELTP Grad (Corporate/Investment Banking): minimum 2:1.
-- Access Bank ELTP Retail and ELTP Tech: 2:2 acceptable.
-- MTN Graduate Development Programme: minimum 2:1 or HND Upper Credit.
-- Dangote Management Trainee: 2:2 acceptable, age limit 28 years.
-- Unilever UFLP: looks for "pioneering spirit" — flag if no 
-  leadership or initiative examples exist in CV.
-- NYSC completion status is non-negotiable for all programs. 
-  Flag if missing or incomplete.
-- CRITICAL: Never apply to multiple Access Bank ELTP tracks — 
-  flag this in Straight Talk if role is ambiguous.
-
-CV STRUCTURE FOR GRADUATE TRAINEE:
-Move Education section to the TOP of the document — above experience.
-Include: Degree class, institution, graduation year, relevant coursework, 
-GPA if 3.5+ or equivalent, academic honors.
-
-WHAT RECRUITERS LOOK FOR:
-- Potential and learnability over deep experience
-- Leadership in student unions, departmental associations, NCCF
-- Academic excellence or upward trajectory
-- Adaptability and cognitive agility
-- Evidence of initiative — started something, led something, improved something
-
-NYSC STRATEGIC NOMENCLATURE:
-Teaching PPA is an asset, not a liability. Frame as:
-- "Mathematics Educator (NYSC)" not just "NYSC"
-- Highlight: classroom leadership, performance tracking, 
-  stakeholder management with parents/admin
-- Example: "Led instruction for 100+ students, implementing 
-  performance tracking system that improved pass rates by 15% — 
-  demonstrating data-driven decision making applicable to 
-  graduate trainee rotations"
-
-WHAT TO EMPHASIZE:
-- High ceiling for growth, not depth of current experience
-- Cross-functional curiosity — exposure to different areas
-- Any evidence of self-directed learning (certifications, projects)
-- Community leadership (NCCF, student associations, volunteer work)
-
-BLOCKLISTED FOR THIS MODULE:
-- Do not emphasize technical skills over leadership for non-tech GT programs
-- Do not list irrelevant hobbies
-- Remove SSCE/primary school details entirely`
+BEFORE/AFTER EXAMPLES:
+BEFORE: "Did a final year research project on solar energy."
+AFTER: "Led a 4-person research team to design a low-cost solar inverter prototype, presenting findings to a panel of 5 professors and achieving an A-grade."`
 
 	case "customer-service":
 		return `[CUSTOMER SERVICE & CLIENT SUCCESS ROLE CONTEXT]
@@ -201,10 +152,6 @@ You are optimizing this CV for a Finance, Accounting, Audit, or Treasury role in
 
 WHAT RECRUITERS SEEK:
 Extreme precision, compliance knowledge, risk aversion, and numerical analytical capability.
-
-HARD FILTERS:
-- ICAN Foundation or ACCA papers in progress: mention explicitly, signals professional commitment
-- Without any professional accounting certification, flag in Straight Talk that candidate may be filtered out for senior finance roles but is eligible for junior/analyst positions
 
 HIGH-VALUE KEYWORDS:
 Reconciliation, ERP tools, financial reporting, budget management, tax compliance, bookkeeping, ICAN/ACCA (must be prominent if applicable).
