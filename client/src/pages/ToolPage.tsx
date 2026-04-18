@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import AnalysisResult from '../components/AnalysisResult'
 import type { AnalysisResponse } from '../components/AnalysisResult'
+import { useUsageLimit } from '../hooks/useUsageLimit'
+import UsageLimitScreen from '../components/UsageLimitScreen'
 
-type Step = 'UPLOAD' | 'ROLE_JD' | 'RESULTS'
+type Step = 'UPLOAD' | 'ROLE_JD' | 'RESULTS' | 'LIMIT'
 type InputMode = 'file' | 'paste'
 
 const LOADING_MESSAGES = [
@@ -41,6 +43,10 @@ function ToolPage() {
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
+
+  const { hasReachedLimit, usesLeft, incrementUsage, unlockWithFeedback } = useUsageLimit()
+
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
   const [showUploadAnim, setShowUploadAnim] = useState(false)
@@ -68,6 +74,13 @@ function ToolPage() {
     }
     return () => clearInterval(interval);
   }, [loading]);
+
+  // If user unblocks via feedback while stuck on LIMIT step, let them continue or restart
+  useEffect(() => {
+    if (!hasReachedLimit && currentStep === 'LIMIT') {
+      setCurrentStep(hasCV ? 'ROLE_JD' : 'UPLOAD');
+    }
+  }, [hasReachedLimit, currentStep, hasCV]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -100,8 +113,6 @@ function ToolPage() {
     }
   }
 
-  const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
-
   const handleContinueToRoleJD = () => {
     if (hasCV) {
       setCurrentStep('ROLE_JD');
@@ -126,6 +137,11 @@ function ToolPage() {
   }
 
   const handleSubmit = async () => {
+    if (hasReachedLimit) {
+      setCurrentStep('LIMIT')
+      return
+    }
+
     if (!hasCV || !jobDescription) {
       setError('Missing CV or Job Description.')
       return
@@ -170,6 +186,7 @@ function ToolPage() {
       }
 
       const data = await response.json()
+      incrementUsage()
       setLoadingProgress(100)
       setTimeout(() => setResult(data), 400);
     } catch (err: any) {
@@ -202,9 +219,16 @@ function ToolPage() {
             </div>
           </div>
 
-          {/* Step Indicator */}
-          <div className="step-indicator">
-            {steps.map((step, idx) => (
+          {/* Step Indicator & Uses Left */}
+          <div className="flex items-center gap-3 md:gap-6">
+            <div className="flex items-center gap-1.5 px-2 md:px-3 py-1 bg-white/5 rounded-lg border border-white/10 text-[10px] md:text-xs font-bold text-white/50">
+              <span className="material-symbols-outlined text-[12px] md:text-[14px] text-accent-500">generating_tokens</span>
+              <span className="text-white">{usesLeft}</span> <span className="hidden sm:inline">{usesLeft === 1 ? 'use' : 'uses'} left</span>
+            </div>
+            
+            {(currentStep === 'LIMIT' || currentStep === 'RESULTS' || currentStep === 'ROLE_JD' || currentStep === 'UPLOAD') && (
+              <div className="step-indicator">
+                {steps.map((step, idx) => (
               <div key={step.key} className="flex items-center gap-2">
                 <div className={`step-dot ${
                   idx < currentIdx ? 'step-dot-complete' :
@@ -223,12 +247,19 @@ function ToolPage() {
                 )}
               </div>
             ))}
+              </div>
+            )}
           </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="max-w-3xl mx-auto px-4 md:px-6 py-8 md:py-16">
+        {/* ─── LIMIT SCREEN OVERLAY ─── */}
+        {currentStep === 'LIMIT' && (
+          <UsageLimitScreen unlockWithFeedback={unlockWithFeedback} />
+        )}
+
         {/* ─── STEP 1: UPLOAD ─── */}
         {currentStep === 'UPLOAD' && (
           <div className="animate-fade-up space-y-8">

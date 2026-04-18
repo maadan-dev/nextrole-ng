@@ -20,22 +20,20 @@ HARD FILTERS — CHECK BEFORE OPTIMIZING:
 
 NYSC STRATEGIC NOMENCLATURE:
 Never write "NYSC" as a standalone entry. Use role-specific titles:
-- Commercial PPA: "Business Development Officer (NYSC)"
-- Retail PPA: "Sales Associate (NYSC)"
-- Bank PPA: "Relationship Management Associate (NYSC)"
-- Teaching PPA: "STEM Educator (NYSC)" — translate metrics to Stakeholder Management, Presentation Skills, and Persuasion.
+- If PPA was tech/data/commercial: treat as a full corporate role using the original role title + (NYSC).
+- If PPA was teaching: "STEM Educator (NYSC)" — translate metrics to Stakeholder Management, Presentation Skills, and Persuasion.
 
 HIGH-VALUE KEYWORDS:
 Lead generation, pipeline management, B2B, B2C, client acquisition, revenue growth, quota achievement, CRM, Salesforce, HubSpot, Zoho, negotiation, closing, social selling.
 
 METRICS THAT MATTER:
-- Percentage of target achieved (e.g., "Achieved 115% of personal sales targets")
+- Percentage of target achieved (e.g., "Achieved [Percentage]% of personal sales targets")
 - Number of clients acquired
 - Revenue generated in naira
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Sold products to customers and helped grow the business"
-AFTER: "Converted 40+ daily walk-in inquiries into confirmed purchases, consistently exceeding weekly sales targets by 15% during NYSC retail deployment in Ikeja"
+PATTERN: "[Metric-driven action verb] + [specific volume or scope from CVFacts] + [result as percentage or count] + [NYSC context if applicable]"
+For example: "Converted [Number]+ daily inquiries into confirmed purchases, exceeding weekly sales targets by [Percentage]% during NYSC deployment"
 
 BLOCKLISTED PHRASES:
 Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.`
@@ -55,19 +53,18 @@ HARD FILTERS — CHECK BEFORE OPTIMIZING:
 NON-NEGOTIABLE ARTIFACTS FOR 0-3 YEARS EXPERIENCE (Flag if missing):
 - GitHub repository links (Non-negotiable for Andela, Flutterwave, Paystack).
 - Live portfolio or deployed application links.
-- At least one quantified technical achievement (e.g., "reduced false positive transaction flags by 18%").
+- At least one quantified technical achievement (e.g., "reduced false positive transaction flags by [Percentage]%").
 
 NYSC STRATEGIC NOMENCLATURE FOR TECH:
-- Data PPA: "Data Analyst (NYSC)" or "Data Support Associate (NYSC)"
-- IT PPA: "IT Support Officer (NYSC)"
-- Teaching PPA: Frame as digitization. "Digitized student performance records, improving report generation efficiency by 25% for the faculty."
+- If PPA was tech/data/analytics: treat as a full corporate role using original title + (NYSC).
+- If PPA was teaching: Frame as digitization. "Digitized student performance records, improving report generation efficiency by [Percentage]% for the faculty."
 
 HIGH-VALUE KEYWORDS:
 Python, JavaScript, React, Node.js, Agile, Scrum, CI/CD, cloud computing, UI/UX, responsive design, data structures, clean code architecture.
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Fixed computer problems and installed software."
-AFTER: "Utilized remote monitoring software to resolve hardware and software issues for 50+ staff members, decreasing average ticket resolution time by 30%."
+PATTERN: "[Action verb] + [technical context] + [volume/scope] + [quantified result]"
+For example: "Utilized [Tool Name] to resolve hardware/software issues for [Number]+ staff, decreasing ticket resolution time by [Percentage]%"
 
 ATS WARNING:
 Single-column formatting only. Flag multi-column Canva designs as an ATS risk for firms like MTN and Shell.`
@@ -87,13 +84,16 @@ HIGH-VALUE KEYWORDS:
 Microsoft Office Suite (advanced Excel), ERP tools, bookkeeping, vendor management, records management, cross-departmental coordination.
 
 METRICS THAT MATTER:
-- Time saved on workflows (e.g., "improved retrieval time by 40%")
-- Budgets managed (e.g., "managed ₦1.5M annual office supply budget")
-- Volumes processed ("digitized 500+ physical records")
+- Time saved on workflows (e.g., "improved retrieval time by [Percentage]%")
+- Budgets managed (e.g., "managed [Currency][Value] annual office supply budget")
+- Volumes processed ("digitized [Number]+ physical records")
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Responsible for office supplies and organizing files."
-AFTER: "Managed a ₦1.5M annual office supply budget, negotiating 10% discounts with local vendors. Digitized 500+ physical records, increasing retrieval efficiency by 40%."`
+PATTERN: "[Action verb] + [resource managed] + [budget/volume] + [efficiency gain]"
+For example: "Managed a [Currency][Value] annual budget, negotiating [Percentage]% discounts. Digitized [Number]+ records, increasing retrieval efficiency by [Percentage]%"
+
+BLOCKLISTED PHRASES:
+Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.`
 
 	case "graduate-trainee":
 		return `[GRADUATE TRAINEE ROLE CONTEXT]
@@ -111,8 +111,8 @@ NON-NEGOTIABLE ARTIFACTS:
 - Highlight leadership in student unions, departmental associations, or NCCF (Nigerian Christian Corpers' Fellowship).
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Did a final year research project on solar energy."
-AFTER: "Led a 4-person research team to design a low-cost solar inverter prototype, presenting findings to a panel of 5 professors and achieving an A-grade."`
+PATTERN: "[Leadership verb] + [team size/scope] + [project goal] + [measurable outcome]"
+For example: "Led a [Number]-person team to design a [Technology], presenting findings to a panel and achieving [Result]"`
 
 	case "customer-service":
 		return `[CUSTOMER SERVICE & CLIENT SUCCESS ROLE CONTEXT]
@@ -124,11 +124,11 @@ CRM tools (Salesforce, Zendesk), conflict resolution, client retention, ticket r
 
 METRICS THAT MATTER:
 - Number of daily/weekly tickets or inquiries resolved
-- Satisfaction rates maintained (e.g., "maintained a 98% positive feedback score")
+- Satisfaction rates maintained (e.g., "maintained a [Percentage]% positive feedback score")
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Helped bank customers with their accounts and answered questions."
-AFTER: "Resolved an average of 40+ daily tier-1 customer inquiries regarding account reconciliation, maintaining a 98% positive feedback score over 11 months."`
+PATTERN: "[Resolution verb] + [volume of inquiries] + [customer segment] + [satisfaction metric]"
+For example: "Resolved [Number]+ daily inquiries regarding [Problem Area], maintaining a [Percentage]% satisfaction score over [Duration]"`
 
 	case "marketing":
 		return `[MARKETING & DIGITAL MARKETING ROLE CONTEXT]
@@ -142,8 +142,8 @@ HIGH-VALUE KEYWORDS:
 SEO, SEM, social media management, lead conversion, digital prospecting, campaign management, Google Analytics, content strategy.
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Managed company social media accounts and posted daily updates."
-AFTER: "Spearheaded the Q2 social media strategy, growing Instagram following by 40% and driving a 15% spike in Lagos-based sales traffic."`
+PATTERN: "[Strategic verb] + [campaign/asset] + [growth metric] + [location/sector impact]"
+For example: "Spearheaded the [Timeframe] social strategy, growing following by [Percentage]% and driving a [Percentage]% spike in [Location]-based sales traffic"`
 
 	case "finance":
 		return `[FINANCE & ACCOUNTING ROLE CONTEXT]
@@ -157,8 +157,8 @@ HIGH-VALUE KEYWORDS:
 Reconciliation, ERP tools, financial reporting, budget management, tax compliance, bookkeeping, ICAN/ACCA (must be prominent if applicable).
 
 NYSC FRAMING:
-Ministries, banks, or corporate PPAs must emphasize accuracy.
-Example: "Assisted in the daily reconciliation of financial transactions, accurately processing over ₦5M weekly with zero discrepancies."`
+- If PPA was finance/accounting: treat as full corporate role.
+- If PPA was teaching/other: "Assisted in the daily reconciliation of financial transactions, accurately processing [Value] weekly with zero discrepancies."`
 
 	case "hr":
 		return `[HUMAN RESOURCES ROLE CONTEXT]
@@ -169,8 +169,8 @@ HIGH-VALUE KEYWORDS:
 Onboarding, recruitment lifecycle, employee engagement, HRIS, conflict resolution, performance management, talent sourcing, statutory compliance.
 
 NYSC FRAMING (Teaching/Admin PPAs):
-Highlight organizing people, scheduling, or welfare roles.
-Example: "Coordinated peer-learning schedules and welfare logistics for a cohort of 45 students, minimizing absenteeism by 15%."`
+PATTERN: "[Coordination verb] + [cohort size/scope] + [operational outcome]"
+Example: "Coordinated schedules and logistics for a cohort of [Number] students, minimizing absenteeism by [Percentage]%" `
 
 	case "project-management":
 		return `[PROJECT MANAGEMENT ROLE CONTEXT]
@@ -181,8 +181,8 @@ HIGH-VALUE KEYWORDS:
 Agile, Scrum, cross-functional collaboration, budget tracking, timeline management, stakeholder engagement, risk management.
 
 BEFORE/AFTER EXAMPLES:
-BEFORE: "Spoke on the camp radio and organized programs."
-AFTER: "Directed daily broadcasting schedules for a camp of 2,000+ corps members, improving information dissemination and coordinating logistics for 5 major camp events."`
+PATTERN: "[Management verb] + [scope of camp/audience] + [logistics/outreach outcome]"
+Example: "Directed daily broadcasting schedules for a camp of [Number]+ corps members, improving info dissemination and coordinating logistics for [Number] major events"`
 
 	case "data-analysis":
 		return `[DATA ANALYSIS / BUSINESS INTELLIGENCE CONTEXT]
@@ -192,8 +192,9 @@ You are optimizing this CV for a Data Analysis or BI role within the Nigerian te
 HIGH-VALUE KEYWORDS:
 Data visualization, PowerBI, Tableau, Advanced Excel, SQL, statistical modeling, data cleaning, actionable insights, predictive algorithms.
 
-NYSC FRAMING (Teaching PPA):
-"Digitized student performance records utilizing Excel, generating insight reports that improved grading efficiency by 25% for a faculty of 12."`
+NYSC FRAMING:
+- If the candidate's NYSC PPA was a data, tech, or analytics role: treat it as a full corporate role. Do not apply teaching translation. Use the original role title with (NYSC) appended.
+- If the candidate's NYSC PPA was a teaching role: "Digitized student performance records utilizing Excel, generating insight reports that improved grading efficiency for the faculty."`
 
 	default:
 		return `[GENERAL PROFESSIONAL ROLE CONTEXT]

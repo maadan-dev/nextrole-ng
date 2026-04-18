@@ -59,6 +59,7 @@ type AnalysisResponse struct {
 	Strategy             Strategy         `json:"strategy"`
 	ImprovedBulletPoints []ImprovedBullet `json:"improved_bullet_points"`
 	TailoredSummary      string           `json:"tailored_summary"`
+	HonestAdvice         string           `json:"honest_advice"`
 	CVFacts              CVFacts          `json:"cv_facts"`
 }
 
@@ -126,6 +127,7 @@ type Phase2Result struct {
 	MatchScore           int              `json:"match_score"`
 	ImprovedBulletPoints []ImprovedBullet `json:"improved_bullet_points"`
 	TailoredSummary      string           `json:"tailored_summary"`
+	HonestAdvice         string           `json:"honest_advice"`
 }
 
 func normalizeNumbers(nums []interface{}) []string {
@@ -134,6 +136,19 @@ func normalizeNumbers(nums []interface{}) []string {
 		result = append(result, fmt.Sprintf("%v", n))
 	}
 	return result
+}
+
+type UsageRecord struct {
+	UserID             string `json:"user_id"`
+	UsageCount         int    `json:"usage_count"`
+	UnlockedByFeedback bool   `json:"unlocked_by_feedback"`
+	Feedback           string `json:"feedback"`
+}
+
+type UsageRequest struct {
+	UserID       string `json:"user_id"`
+	Action       string `json:"action"` // "increment" or "feedback"
+	FeedbackText string `json:"feedback_text"`
 }
 
 type App struct {
@@ -248,8 +263,12 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 	finalAnalysis.MissingKeywords = phase1.MissingKeywords
 
 	keywordsRaw := phase1.TopKeywords
-	if keywordsRaw == "" {
-		keywordsRaw = "Customer Service, Communication, Mathematics, Problem Solving, CRM" // Fallback
+	if keywordsRaw == "" && len(phase1.MatchedKeywords) > 0 {
+		n := len(phase1.MatchedKeywords)
+		if n > 5 {
+			n = 5
+		}
+		keywordsRaw = strings.Join(phase1.MatchedKeywords[:n], ", ")
 	}
 
 	missingKeywordsStr := strings.Join(phase1.MissingKeywords, ", ")
@@ -257,11 +276,14 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 		missingKeywordsStr = "None"
 	}
 
-	var rolesContext []string
-	for _, r := range phase1.CVFacts.Roles {
-		rolesContext = append(rolesContext, fmt.Sprintf("%s @ %s", r.Title, r.Company))
+	var rolesBlock strings.Builder
+	for i, r := range phase1.CVFacts.Roles {
+		rolesBlock.WriteString(fmt.Sprintf("Role %d: %s @ %s (%s)\n", i+1, r.Title, r.Company, r.Duration))
+		for _, b := range r.OriginalBullets {
+			rolesBlock.WriteString(fmt.Sprintf("  - %s\n", b))
+		}
+		rolesBlock.WriteString("\n")
 	}
-	rolesSummary := strings.Join(rolesContext, ", ")
 	numbersCleaned := normalizeNumbers(phase1.CVFacts.Numbers)
 
 	// 2. PHASE 2: Strategy + Generation
@@ -283,7 +305,7 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
     "risk_flags": [
       {"issue": "string", "severity": "high | medium | low"}
     ],
-    "repositioning_strategy": "string",
+    "repositioning_strategy": "one-sentence high-level summary of the tactical shift",
     "bullet_focus": "string",
     "ats_strategy": "string",
     "confidence_score": int,
@@ -293,7 +315,8 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
   "improved_bullet_points": [
     {"role": "string", "bullet": "string"}
   ],
-  "tailored_summary": "string"
+  "tailored_summary": "string",
+  "honest_advice": "A direct, 60-100 word 'Straight Talk' section providing honest career coaching, naming gaps/strengths and 1 concrete recommendation."
 }
 
 --- STRATEGY RULES ---
@@ -305,22 +328,32 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
 --- GENERATION RULES ---
 You must remain truthful to the candidate’s experience. You may: combine similar responsibilities, reframe tasks into achievements, infer impact WITHOUT inventing numbers, and prioritize certain tools based on job relevance. 
 You must NOT: create fake companies, create fake roles, introduce tools not present in CVFacts.
+You must NOT assign a tool to a bullet point for a role where that tool did not appear in the original bullets for that role. Each bullet must only reference tools that were present in that specific role's original content.
 
 1. BELIEVABILITY OVER HYPE: Aim for a tone that is believable and grounded rather than overly "market-y" or impressive. Professional and realistic is better than salesy.
-2. PRESERVE DETAIL: Do not replace strong specific bullets with generic summaries. If a bullet already demonstrates real work (Action + Project + Result), enhance it — do not simplify it.
-3. Write 4-6 high impact bullets. Quality over rigid count.
-2. Every bullet MUST follow strict APR: Action verb + specifically what you did + measurable result. Start each bullet with strong verbs like: Managed, Resolved, Analyzed, Delivered.
-3. If numbers are lacking, use scope-based phrasing (e.g., 'managed multiple clients'). If merging experiences, you may assign the role as "General Experience". 
-4. If the CV lacks sufficient experience, focus on education, projects, or transferable skills to avoid forcing professional-level achievements.
-5. Max 20 words per bullet. Address the Strategy positioning.
-6. Summary: exactly 50 words.
+2. PRESERVE STRONG BULLETS: Before rewriting any bullet, check if it already follows APR structure with a specific metric. If a bullet already contains a concrete action, specific context, and a measurable result (e.g. "Built 3 automated Power BI dashboards tracking user acquisition metrics, reducing manual reporting time by 60%"), enhance it minimally — do not simplify it, do not split it, do not remove the metric. Only fully rewrite bullets that are passive, vague, or duty-based.
+3. PRESERVE DETAIL: Do not replace strong specific bullets with generic summaries. If a bullet already demonstrates real work (Action + Project + Result), enhance it — do not simplify it.
+4. Write 4-6 high impact bullets. Quality over rigid count.
+5. Every bullet MUST follow strict APR: Action verb + specifically what you did + measurable result. Start each bullet with strong verbs like: Managed, Resolved, Analyzed, Delivered.
+6. If numbers are lacking, use scope-based phrasing (e.g., 'managed multiple clients'). If merging experiences, you may assign the role as "General Experience". 
+7. If the CV lacks sufficient experience, focus on education, projects, or transferable skills to avoid forcing professional-level achievements.
+8. Max 20 words per bullet. Address the Strategy positioning.
 
-AVAILABLE ROLES (pick from this list, or use General Experience): %s
-MISSING KEYWORDS (DO NOT USE THESE IN BULLETS): %s
+9. SUMMARY RULE: exactly 50 words. Must follow this exact sequence:
+[Professional identity noun that matches their actual degree/field] + [experience level] + [specific domain or tool] + [1 quantified achievement pulled directly from CVFacts] + [target goal or sector].
+CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." / [Identity Description] graduate...). Never start with a past-tense verb. Never reference a discipline, institution, or skill not present in CVFacts.
+
+10. STRAIGHT TALK (honest_advice field): minimum 60 words, maximum 100 words. This is the most important section for the candidate. Be direct, specific, and honest. Name the actual gaps, name the actual strengths, and give one concrete actionable recommendation. Do not be vague or generic. Do not repeat what is already in the summary.
+
+CANDIDATE ROLES (use exact role titles from this list only, use original bullets as your source of truth):
+%s
+
+ABSENT KEYWORDS (these skills are not in the candidate's CV — do not introduce them into bullets under any circumstance. If the JD requires these and they are genuinely absent, reflect that honestly in match_score and weak_areas only): %s
 JD KEYWORDS (Include at least one in every bullet): %s
 
 --- VERIFIED FACTS ---
-Roles: %s
+Roles: 
+%s
 Achievements: %s
 Tools: %s
 Numbers: %s
@@ -330,10 +363,10 @@ Numbers: %s
 
 --- JD ---
 %s`,
-		rolesSummary,
+		rolesBlock.String(),
 		missingKeywordsStr,
 		keywordsRaw,
-		rolesSummary,
+		rolesBlock.String(),
 		strings.Join(phase1.CVFacts.Achievements, "; "),
 		strings.Join(phase1.CVFacts.Tools, ", "),
 		strings.Join(numbersCleaned, ", "),
@@ -373,6 +406,7 @@ Numbers: %s
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] SUCCESS")
 		finalAnalysis.ImprovedBulletPoints = phase2.ImprovedBulletPoints
 		finalAnalysis.TailoredSummary = phase2.TailoredSummary
+		finalAnalysis.HonestAdvice = phase2.HonestAdvice
 		finalAnalysis.Strategy = phase2.Strategy
 		finalAnalysis.MatchScore = phase2.MatchScore
 		
@@ -389,11 +423,10 @@ Numbers: %s
 	return finalAnalysis, nil
 }
 
-func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
-	// Enable CORS
+func (a *App) setCORS(w http.ResponseWriter, r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	allowedOrigin := os.Getenv("ALLOWED_ORIGIN")
-	
+
 	if allowedOrigin == "" || allowedOrigin == "*" {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 	} else {
@@ -411,6 +444,129 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
+		return true
+	}
+	return false
+}
+
+func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
+	if a.setCORS(w, r) {
+		return
+	}
+
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	if r.Method == http.MethodGet {
+		userID := r.URL.Query().Get("user_id")
+		if userID == "" {
+			http.Error(w, "Missing user_id", http.StatusBadRequest)
+			return
+		}
+
+		url := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=*", supabaseURL, userID)
+		req, _ := http.NewRequest("GET", url, nil)
+		req.Header.Set("apikey", supabaseKey)
+		req.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+		client := &http.Client{}
+		resp, err := client.Do(req)
+		if err != nil {
+			log.Printf("Supabase GET error: %v", err)
+			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
+			return
+		}
+		defer resp.Body.Close()
+
+		var records []UsageRecord
+		json.NewDecoder(resp.Body).Decode(&records)
+
+		result := UsageRecord{UserID: userID, UsageCount: 0, UnlockedByFeedback: false}
+		if len(records) > 0 {
+			result = records[0]
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(result)
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var uReq UsageRequest
+		if err := json.NewDecoder(r.Body).Decode(&uReq); err != nil {
+			http.Error(w, "Invalid request body", http.StatusBadRequest)
+			return
+		}
+
+		if uReq.UserID == "" {
+			http.Error(w, "Missing user_id", http.StatusBadRequest)
+			return
+		}
+
+		// 1. Fetch current record
+		fetchURL := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=*", supabaseURL, uReq.UserID)
+		fReq, _ := http.NewRequest("GET", fetchURL, nil)
+		fReq.Header.Set("apikey", supabaseKey)
+		fReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+		client := &http.Client{}
+		fResp, err := client.Do(fReq)
+		var current UsageRecord
+		if err == nil {
+			var records []UsageRecord
+			json.NewDecoder(fResp.Body).Decode(&records)
+			fResp.Body.Close()
+			if len(records) > 0 {
+				current = records[0]
+			}
+		}
+
+		// 2. Prepare update
+		newRecord := current
+		newRecord.UserID = uReq.UserID
+		newRecord.UsageCount++ // Both actions increment by 1
+
+		if uReq.Action == "feedback" {
+			newRecord.UnlockedByFeedback = true
+			if newRecord.Feedback == "" {
+				newRecord.Feedback = uReq.FeedbackText
+			} else if uReq.FeedbackText != "" {
+				newRecord.Feedback = newRecord.Feedback + "\n---\n" + uReq.FeedbackText
+			}
+		}
+
+		// 3. Upsert
+		upsertURL := fmt.Sprintf("%s/rest/v1/usage_tracking", supabaseURL)
+		body, _ := json.Marshal(newRecord)
+		uReqPost, _ := http.NewRequest("POST", upsertURL, bytes.NewBuffer(body))
+		uReqPost.Header.Set("apikey", supabaseKey)
+		uReqPost.Header.Set("Authorization", "Bearer "+supabaseKey)
+		uReqPost.Header.Set("Content-Type", "application/json")
+		uReqPost.Header.Set("Prefer", "resolution=merge-duplicates")
+
+		uResp, err := client.Do(uReqPost)
+		if err != nil {
+			log.Printf("Supabase POST error: %v", err)
+			http.Error(w, "Supabase update error", http.StatusInternalServerError)
+			return
+		}
+		defer uResp.Body.Close()
+
+		w.Header().Set("Content-Type", "application/json")
+		if uResp.StatusCode >= 200 && uResp.StatusCode < 300 {
+			json.NewEncoder(w).Encode(map[string]string{"status": "success"})
+		} else {
+			io.Copy(os.Stderr, uResp.Body)
+			http.Error(w, "Failed to upsert to Supabase", http.StatusInternalServerError)
+		}
+		return
+	}
+
+	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+}
+
+func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
+	if a.setCORS(w, r) {
 		return
 	}
 
@@ -586,6 +742,7 @@ func main() {
 		w.Write([]byte(`{"status": "healthy", "service": "nextrole-ng"}`))
 	})
 	http.HandleFunc("/process", app.processHandler)
+	http.HandleFunc("/usage", app.usageHandler)
 
 	port := os.Getenv("PORT")
 	if port == "" {

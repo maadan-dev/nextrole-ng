@@ -76,8 +76,8 @@ export interface AnalysisResponse {
   missing_keywords: string[];
   candidate_status?: string;
   strategy?: Strategy;
-  improved_bullet_points: ImprovedBullet[];
   tailored_summary: string;
+  honest_advice: string;
   cv_facts: CVFacts;
 }
 
@@ -90,6 +90,7 @@ const getScoreLabel = (score: number) => {
 
 const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
   const [activeTab, setActiveTab] = useState<'report' | 'cv'>('report');
+  const [showFullStrategy, setShowFullStrategy] = useState(false);
   const isAtsRisk = data.ats_readability_score < 70;
   const isLowMatch = data.match_score < 45;
   const scoreLabel = getScoreLabel(data.match_score);
@@ -172,7 +173,13 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
                   <span className="text-4xl md:text-5xl font-extrabold text-white leading-none">{data.match_score}%</span>
-                  <span className={`text-xs font-bold uppercase tracking-widest mt-1.5 ${scoreLabel.color}`}>{data.candidate_status || scoreLabel.text}</span>
+                  <span className={`text-xs font-bold uppercase tracking-widest mt-1.5 ${scoreLabel.text}`}>{data.candidate_status || scoreLabel.text}</span>
+                  {data.strategy?.confidence_score && (
+                    <div className="absolute -bottom-4 bg-charcoal-900 border border-white/10 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg">
+                      <span className="text-[8px] font-bold text-white/40 uppercase tracking-tighter">Confidence</span>
+                      <span className="text-[9px] font-bold text-accent-500">{data.strategy.confidence_score}%</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -234,6 +241,58 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
 
           {!isLowMatch ? (
             <div className="space-y-8">
+              {/* Recruiter's Deep Dive */}
+              <div className="minimal-card p-6 md:p-8 border-accent-500/10 bg-gradient-to-br from-white/[0.03] to-transparent">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-accent-500/10 rounded-xl flex items-center justify-center border border-accent-500/20">
+                      <span className="material-symbols-outlined text-accent-500 text-xl">psychology</span>
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-extrabold tracking-tight text-white">Recruiter's Deep Dive</h3>
+                      <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Internal Tactical Assessment</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setShowFullStrategy(!showFullStrategy)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-[10px] font-bold text-white/60 uppercase tracking-widest transition-all"
+                  >
+                    {showFullStrategy ? 'Simplified' : 'Show Full Strategy'}
+                    <span className="material-symbols-outlined text-xs">
+                      {showFullStrategy ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 bg-white/[0.02] rounded-xl border border-white/5">
+                    <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.15em] mb-1">Target Positioning</p>
+                    <p className="text-sm text-white/80 font-semibold">{data.strategy?.target_positioning || 'Standard Applicant'}</p>
+                  </div>
+                  <div className="p-4 bg-white/[0.02] rounded-xl border border-white/5">
+                    <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.15em] mb-1">Seniority Detected</p>
+                    <p className="text-sm text-white/80 font-semibold capitalize">{data.strategy?.seniority_level?.replace('_', ' ') || 'Not specified'}</p>
+                  </div>
+                  
+                  {showFullStrategy && (
+                    <>
+                      <div className="p-4 bg-white/[0.02] rounded-xl border border-white/5 md:col-span-2 animate-slide-down">
+                        <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.15em] mb-1">Strategic Narrative Angle</p>
+                        <p className="text-sm text-white/70 italic leading-relaxed">"{data.strategy?.narrative_angle || 'Emphasize core experience and transferable assets.'}"</p>
+                      </div>
+                      <div className="p-4 bg-white/[0.02] rounded-xl border border-white/5 animate-slide-down">
+                        <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.15em] mb-1">Rewrite Focus</p>
+                        <p className="text-sm text-white/70">{data.strategy?.bullet_focus || 'Metric-driven impact.'}</p>
+                      </div>
+                      <div className="p-4 bg-white/[0.02] rounded-xl border border-white/5 animate-slide-down">
+                        <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.15em] mb-1">ATS Strategy</p>
+                        <p className="text-sm text-white/70">{data.strategy?.ats_strategy || 'Standard layout parsing.'}</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
               {/* Keywords Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="insight-card border-t-2 border-t-emerald-500/60">
@@ -300,7 +359,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                   </div>
                   <div className="lg:w-2/3 border-l-4 border-accent-500/30 pl-6">
                     <blockquote className="text-base lg:text-lg font-medium leading-relaxed italic text-white/70">
-                      "{data.strategy?.repositioning_strategy || 'Ensure your CV authentically reflects your highest impactful achievements.'}"
+                      "{data.honest_advice || 'Ensure your CV authentically reflects your highest impactful achievements.'}"
                     </blockquote>
                   </div>
                 </div>
@@ -326,7 +385,7 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                    <h4 className="text-xs font-bold uppercase tracking-widest text-white/50">Professional Assessment</h4>
                  </div>
                  <p className="text-lg font-medium leading-relaxed text-white/70 italic">
-                   "{data.strategy?.repositioning_strategy || 'Consider pivoting your application strategy or upskilling to meet requirements.'}"
+                   "{data.honest_advice || 'Consider pivoting your application strategy or upskilling to meet requirements.'}"
                  </p>
                </div>
 

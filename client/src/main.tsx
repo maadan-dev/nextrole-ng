@@ -13,7 +13,7 @@ Sentry.init({
   // Performance Monitoring
   tracesSampleRate: 1.0, 
   // Automatically capture failed API responses to the backend
-  tracePropagationTargets: ["localhost", /^\/process/, /^https:\/\/.*up\.railway\.app/],
+  tracePropagationTargets: ["localhost", /^\/process/, /^https:\/\/nextrole-ng\.onrender\.com/],
   
   // Session Replay
   replaysSessionSampleRate: 0.1, 
