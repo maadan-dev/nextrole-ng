@@ -257,19 +257,19 @@ export default function AdminPage() {
                     </div>
                     <div className="text-xs text-white/50 font-medium">Joined: {createdDate}</div>
                     <div className="flex justify-between text-xs mt-2 border-t border-white/5 pt-2">
-                      <span className="text-white/60">Uses: <strong className={isAtLimit ? 'text-red-400' : 'text-accent-500'}>{count} / {limit}</strong></span>
+                      <span className="text-white/60">Credits: <strong className={isAtLimit ? 'text-red-400' : 'text-accent-500'}>{count} / {limit}</strong></span>
                       <span className="text-white/60">Feedback: <strong className={u.feedback ? 'text-emerald-400' : 'text-white/30'}>{u.feedback ? 'Yes' : 'No'}</strong></span>
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/5">
                     <button onClick={() => grantUses(u.user_id, limit, 3)} className="bg-white/5 hover:bg-white/10 active:scale-95 transition-all text-white/80 font-bold text-[10px] uppercase tracking-wider py-2 rounded-lg border border-white/5">
-                      +3 Uses
+                      +3 Credits
                     </button>
                     <button onClick={() => grantUses(u.user_id, limit, 5)} className="bg-white/5 hover:bg-white/10 active:scale-95 transition-all text-white/80 font-bold text-[10px] uppercase tracking-wider py-2 rounded-lg border border-white/5">
-                      +5 Uses
+                      +5 Credits
                     </button>
                     <button onClick={() => grantUses(u.user_id, limit, 10)} className="bg-white/5 hover:bg-white/10 active:scale-95 transition-all text-white/80 font-bold text-[10px] uppercase tracking-wider py-2 rounded-lg border border-white/5">
-                      +10 Uses
+                      +10 Credits
                     </button>
                   </div>
                 </div>

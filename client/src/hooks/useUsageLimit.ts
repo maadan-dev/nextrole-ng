@@ -40,7 +40,7 @@ export function useUsageLimit() {
   }, [apiBaseUrl]);
 
   const hasReachedLimit = usageCount >= usageLimit;
-  const usesLeft = Math.max(0, usageLimit - usageCount);
+  const creditsLeft = Math.max(0, usageLimit - usageCount);
 
   const incrementUsage = useCallback(() => {
     const userId = localStorage.getItem("nr_user_id");
@@ -87,7 +87,7 @@ export function useUsageLimit() {
     usageCount,
     usageLimit,
     hasReachedLimit,
-    usesLeft,
+    creditsLeft,
     incrementUsage,
     unlockWithFeedback,
   };

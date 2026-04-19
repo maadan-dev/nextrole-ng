@@ -44,7 +44,7 @@ const LandingPage = () => {
                 <Link to="/tool" className="btn-primary text-lg px-10 py-4 shadow-lg shadow-accent-500/20">Start Free</Link>
                 <div className="flex flex-col justify-center gap-1">
                    <span className="text-xs font-bold text-white/40 uppercase tracking-widest ml-1">No signup required</span>
-                   <span className="text-[10px] font-semibold text-accent-500/60 uppercase tracking-wider ml-1">3 free optimizations included</span>
+                   <span className="text-[10px] font-semibold text-accent-500/60 uppercase tracking-wider ml-1">2 free credits included</span>
                 </div>
               </div>
             </div>
@@ -201,9 +201,9 @@ const LandingPage = () => {
               <span className="flex h-1.5 w-1.5 rounded-full bg-accent-500 animate-pulse"></span>
               <span className="text-[10px] font-bold tracking-[0.2em] text-accent-500 uppercase">Early Access</span>
             </div>
-            <h2 className="text-3xl md:text-4xl font-extrabold mb-6 tracking-tight">Start with 3 free CV optimizations</h2>
+            <h2 className="text-3xl md:text-4xl font-extrabold mb-6 tracking-tight">Start with 2 free credits</h2>
             <p className="text-white/50 text-lg font-medium leading-relaxed mb-4 max-w-2xl mx-auto">
-              Every user gets <span className="text-white font-bold">3 free CV tailoring sessions</span> — no signup, no card required. Upload your CV, pick a role, and get a fully optimized version in under 2 minutes.
+              Every user gets <span className="text-white font-bold">2 free credits</span> — no signup, no card required. Upload your CV, pick a role, and get a fully optimized version in under 2 minutes.
             </p>
             <p className="text-white/40 text-base font-medium leading-relaxed mb-10 max-w-2xl mx-auto">
               We're building premium plans with unlimited optimizations and priority processing. Join the waitlist for early access and launch pricing.

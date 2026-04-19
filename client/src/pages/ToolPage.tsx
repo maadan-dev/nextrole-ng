@@ -45,7 +45,7 @@ function ToolPage() {
 
   const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
 
-  const { userId, usageLimit, hasReachedLimit, usesLeft, incrementUsage, unlockWithFeedback } = useUsageLimit()
+  const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback } = useUsageLimit()
 
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
@@ -263,11 +263,11 @@ function ToolPage() {
             </div>
           </div>
 
-          {/* Step Indicator & Uses Left */}
+          {/* Step Indicator & Credits Left */}
           <div className="flex items-center gap-3 md:gap-6">
             <div className="flex items-center gap-1.5 px-2 md:px-3 py-1 bg-white/5 rounded-lg border border-white/10 text-[10px] md:text-xs font-bold text-white/50">
               <span className="material-symbols-outlined text-[12px] md:text-[14px] text-accent-500">generating_tokens</span>
-              <span className="text-white">{usesLeft}</span> <span className="hidden sm:inline">{usesLeft === 1 ? 'use' : 'uses'} left</span>
+              <span className="text-white">{creditsLeft}</span> <span className="hidden sm:inline">{creditsLeft === 1 ? 'credit' : 'credits'} left</span>
             </div>
             
             {(currentStep === 'LIMIT' || currentStep === 'RESULTS' || currentStep === 'ROLE_JD' || currentStep === 'UPLOAD') && (
@@ -538,7 +538,7 @@ function ToolPage() {
             ) : error === 'free_limit_reached' ? (
               <div className="max-w-md mx-auto text-center space-y-8 py-12">
                 <div className="space-y-4">
-                  <p className="text-xl font-bold text-white">You've used your {usageLimit} free optimizations.</p>
+                  <p className="text-xl font-bold text-white">You've used your {usageLimit} free credits.</p>
                   <p className="text-white/50 font-medium text-lg">Want more? Message me directly.</p>
                 </div>
                 <div className="flex flex-col gap-4">

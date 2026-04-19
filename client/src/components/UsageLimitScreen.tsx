@@ -53,7 +53,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockWithFeedbac
           <span className="text-[10px] font-bold uppercase tracking-widest text-red-400">Limit Reached</span>
         </div>
         <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-4 text-white">
-          You've used your <span className="text-accent-500">{usageLimit} free</span> optimizations
+          You've used your <span className="text-accent-500">{usageLimit} free</span> credits
         </h2>
         <p className="text-white/40 text-lg font-medium max-w-2xl mx-auto leading-relaxed">
           NextRole is in early access. To keep going, help us improve or join our community.
@@ -72,12 +72,12 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockWithFeedbac
                   <span className="material-symbols-outlined text-2xl">rate_review</span>
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-white tracking-tight">Give Feedback, Get 1 More Use</h3>
+                  <h3 className="text-xl font-bold text-white tracking-tight">Give Feedback, Earn 1 Credit</h3>
                   <p className="text-white/50 text-sm font-medium">Honest feedback helps us grow.</p>
                 </div>
               </div>
               <p className="text-white/30 text-sm leading-relaxed max-w-md">
-                Tell us what you liked or what sucked. Once you submit, we'll immediately unlock <span className="text-white font-bold">one additional optimization</span> for your account.
+                Tell us what you liked or what sucked. Once you submit, we'll immediately unlock <span className="text-white font-bold">one additional credit</span> for your account.
               </p>
             </div>
 
@@ -93,7 +93,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockWithFeedbac
                 onClick={handleFeedbackSubmit}
                 className="w-full py-4 px-6 bg-accent-500 hover:bg-accent-400 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-accent-500/20 flex items-center justify-center gap-2 active:scale-[0.98]"
               >
-                Submit & Unlock Final Use
+                Submit & Earn Credit
                 <span className="material-symbols-outlined text-base">lock_open</span>
               </button>
             </div>
