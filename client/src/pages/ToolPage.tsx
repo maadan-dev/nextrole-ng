@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import AnalysisResult from '../components/AnalysisResult'
 import type { AnalysisResponse } from '../components/AnalysisResult'
@@ -51,25 +51,35 @@ function ToolPage() {
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
   const [showUploadAnim, setShowUploadAnim] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const phaseRef = useRef<'phase1' | 'phase2'>('phase1');
 
   useEffect(() => {
     let interval: any;
     if (loading) {
       setLoadingMessageIdx(0);
       setLoadingProgress(0);
-
-      const startTime = Date.now();
-      const totalDuration = 110000;
+      phaseRef.current = 'phase1';
 
       interval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const newProgress = Math.min((elapsed / totalDuration) * 100, 95);
-        setLoadingProgress(newProgress);
+        setLoadingProgress((prev) => {
+          const max = phaseRef.current === 'phase1' ? 45 : 95;
+          let newProgress = prev;
+          if (prev < max) {
+            newProgress = prev + (max - prev) * 0.05 + 0.3; // Eases towards max
+          }
+          
+          let newIdx = 0;
+          if (newProgress > 15) newIdx = 1;
+          if (newProgress > 30) newIdx = 2;
+          if (phaseRef.current === 'phase2') {
+             if (newProgress > 50) newIdx = 3;
+             if (newProgress > 65) newIdx = 4;
+             if (newProgress > 80) newIdx = 5;
+          }
+          setLoadingMessageIdx(newIdx);
 
-        const newIdx = elapsed < 110000
-          ? Math.min(Math.floor(elapsed / 14000), LOADING_MESSAGES.length - 2)
-          : LOADING_MESSAGES.length - 1;
-        setLoadingMessageIdx(newIdx);
+          return newProgress;
+        });
       }, 500);
     }
     return () => clearInterval(interval);
@@ -213,7 +223,8 @@ function ToolPage() {
             if (currentEvent === "phase1_complete") {
               // Extraction complete - Update UI immediately
               setLoadingMessageIdx(ROLES.findIndex(r => r.value === targetRole) >= 0 ? 3 : 2); // Transition to Analysing role fit
-              setLoadingProgress(35);
+              setLoadingProgress(45);
+              phaseRef.current = 'phase2';
               console.log("Phase 1 Complete:", data);
             } else if (currentEvent === "phase2_complete") {
               // Strategy & Generation complete

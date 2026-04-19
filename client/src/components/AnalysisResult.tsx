@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import CVPreview from './CVPreview';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CVDocument from './CVDocument';
@@ -102,6 +102,14 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
 
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 
+  // Pre-generate the share link so that clicking the buttons can be synchronous
+  useEffect(() => {
+    if (!shareId && !sharing) {
+      handleShare();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleShare = async () => {
     if (shareId) return shareId;
     setSharing(true);
@@ -123,22 +131,21 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
       }
     } catch (err: any) {
       console.error('Share failed:', err);
-      alert('Failed to generate share link: ' + (err.message || 'Unknown error'));
     } finally {
       setSharing(false);
     }
     return null;
   };
 
-  const copyShareLink = async () => {
-    const id = await handleShare();
+  const copyShareLink = () => {
+    // Note: To bypass mobile clipboard blockers, must execute synchronously if id exists
+    const id = shareId;
     if (id) {
       const url = `${window.location.origin}/share/${id}`;
       try {
         if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(url);
+          navigator.clipboard.writeText(url);
         } else {
-          // Fallback for older browsers or non-secure contexts
           const textArea = document.createElement("textarea");
           textArea.value = url;
           document.body.appendChild(textArea);
@@ -152,37 +159,49 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
       } catch (err) {
         console.error('Failed to copy', err);
       }
+    } else {
+      // Fallback if not loaded yet
+      handleShare().then(newId => {
+        if (newId) {
+          try {
+            navigator.clipboard.writeText(`${window.location.origin}/share/${newId}`);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch(e){}
+        }
+      });
     }
   };
 
-  const shareToWhatsApp = async () => {
-    const id = await handleShare();
-    if (id) {
+  const shareToWhatsApp = () => {
+    const executeShare = (id: string) => {
       const url = `${window.location.origin}/share/${id}`;
       const score = data.match_score;
       const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
       const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;
       
-      // Try native share API first (good for mobile)
       if (navigator.share) {
-        try {
-          await navigator.share({
-            title: 'NextRole NG Score',
-            text: text,
-          });
-          return;
-        } catch (err) {
-          console.log('Native share cancelled or failed, falling back...');
-        }
+        navigator.share({
+          title: 'NextRole NG Score',
+          text: text,
+        }).catch(() => console.log('Native share cancelled'));
+        return;
       }
 
       const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      // If mobile, use location.href to avoid popup blocker
       if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
         window.location.href = waUrl;
       } else {
         window.open(waUrl, '_blank');
       }
+    };
+
+    if (shareId) {
+      executeShare(shareId);
+    } else {
+      handleShare().then(newId => {
+        if (newId) executeShare(newId);
+      });
     }
   };
 
