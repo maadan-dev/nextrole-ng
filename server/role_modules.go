@@ -20,8 +20,8 @@ HARD FILTERS — CHECK BEFORE OPTIMIZING:
 
 NYSC STRATEGIC NOMENCLATURE:
 Never write "NYSC" as a standalone entry. Use role-specific titles:
-- If PPA was tech/data/commercial: treat as a full corporate role using the original role title + (NYSC).
-- If PPA was teaching: "STEM Educator (NYSC)" — translate metrics to Stakeholder Management, Presentation Skills, and Persuasion.
+- If the candidate's NYSC PPA was already a tech, commercial, or sales role: treat it as a full corporate role. Do not apply teaching translation. Use the original role title with (NYSC) appended.
+- If the candidate's NYSC PPA was a teaching role: "[Subject from CVFacts] Educator (NYSC)" (e.g., Mathematics Educator, Arts Educator) — translate metrics to Stakeholder Management, Presentation Skills, and Persuasion using actual CVFacts context.
 
 HIGH-VALUE KEYWORDS:
 Lead generation, pipeline management, B2B, B2C, client acquisition, revenue growth, quota achievement, CRM, Salesforce, HubSpot, Zoho, negotiation, closing, social selling.
@@ -31,9 +31,7 @@ METRICS THAT MATTER:
 - Number of clients acquired
 - Revenue generated in naira
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Metric-driven action verb] + [specific volume or scope from CVFacts] + [result as percentage or count] + [NYSC context if applicable]"
-For example: "Converted [Number]+ daily inquiries into confirmed purchases, exceeding weekly sales targets by [Percentage]% during NYSC deployment"
+PATTERN: "[Metric-driven action verb] + [specific volume or scope from CVFacts] + [result as percentage or count] + [context from candidate's actual experience]"
 
 BLOCKLISTED PHRASES:
 Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.`
@@ -56,15 +54,13 @@ NON-NEGOTIABLE ARTIFACTS FOR 0-3 YEARS EXPERIENCE (Flag if missing):
 - At least one quantified technical achievement (e.g., "reduced false positive transaction flags by [Percentage]%").
 
 NYSC STRATEGIC NOMENCLATURE FOR TECH:
-- If PPA was tech/data/analytics: treat as a full corporate role using original title + (NYSC).
-- If PPA was teaching: Frame as digitization. "Digitized student performance records, improving report generation efficiency by [Percentage]% for the faculty."
+- If the candidate's NYSC PPA was already a tech, data, or engineering role: treat it as a full corporate role. Do not apply the teaching translation. Use the original role title with (NYSC) appended.
+- If the candidate's NYSC PPA was a teaching role: Frame as digitization. "[Action verb] student performance records using [tool from CVFacts], improving [measurable outcome] for the faculty."
 
 HIGH-VALUE KEYWORDS:
 Python, JavaScript, React, Node.js, Agile, Scrum, CI/CD, cloud computing, UI/UX, responsive design, data structures, clean code architecture.
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Action verb] + [technical context] + [volume/scope] + [quantified result]"
-For example: "Utilized [Tool Name] to resolve hardware/software issues for [Number]+ staff, decreasing ticket resolution time by [Percentage]%"
+PATTERN: "[Action verb] + [technical context] + [volume/scope from CVFacts] + [quantified result from CVFacts]"
 
 ATS WARNING:
 Single-column formatting only. Flag multi-column Canva designs as an ATS risk for firms like MTN and Shell.`
@@ -88,9 +84,7 @@ METRICS THAT MATTER:
 - Budgets managed (e.g., "managed [Currency][Value] annual office supply budget")
 - Volumes processed ("digitized [Number]+ physical records")
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Action verb] + [resource managed] + [budget/volume] + [efficiency gain]"
-For example: "Managed a [Currency][Value] annual budget, negotiating [Percentage]% discounts. Digitized [Number]+ records, increasing retrieval efficiency by [Percentage]%"
+PATTERN: "[Action verb] + [resource managed] + [budget/volume from CVFacts] + [efficiency gain from CVFacts]"
 
 BLOCKLISTED PHRASES:
 Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.`
@@ -110,9 +104,7 @@ NON-NEGOTIABLE ARTIFACTS:
 - Emphasize high GPAs, academic honors, relevant coursework, and capstone research projects.
 - Highlight leadership in student unions, departmental associations, or NCCF (Nigerian Christian Corpers' Fellowship).
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Leadership verb] + [team size/scope] + [project goal] + [measurable outcome]"
-For example: "Led a [Number]-person team to design a [Technology], presenting findings to a panel and achieving [Result]"`
+PATTERN: "[Leadership verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]"`
 
 	case "customer-service":
 		return `[CUSTOMER SERVICE & CLIENT SUCCESS ROLE CONTEXT]
@@ -126,9 +118,7 @@ METRICS THAT MATTER:
 - Number of daily/weekly tickets or inquiries resolved
 - Satisfaction rates maintained (e.g., "maintained a [Percentage]% positive feedback score")
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Resolution verb] + [volume of inquiries] + [customer segment] + [satisfaction metric]"
-For example: "Resolved [Number]+ daily inquiries regarding [Problem Area], maintaining a [Percentage]% satisfaction score over [Duration]"`
+PATTERN: "[Resolution verb] + [volume of inquiries from CVFacts] + [customer segment from CVFacts] + [satisfaction metric from CVFacts]"`
 
 	case "marketing":
 		return `[MARKETING & DIGITAL MARKETING ROLE CONTEXT]
@@ -141,9 +131,7 @@ Creativity backed by raw data. Proven ROI, lead generation, and metric-driven ca
 HIGH-VALUE KEYWORDS:
 SEO, SEM, social media management, lead conversion, digital prospecting, campaign management, Google Analytics, content strategy.
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Strategic verb] + [campaign/asset] + [growth metric] + [location/sector impact]"
-For example: "Spearheaded the [Timeframe] social strategy, growing following by [Percentage]% and driving a [Percentage]% spike in [Location]-based sales traffic"`
+PATTERN: "[Strategic verb] + [campaign/asset from CVFacts] + [growth metric from CVFacts] + [location/sector impact from CVFacts]"`
 
 	case "finance":
 		return `[FINANCE & ACCOUNTING ROLE CONTEXT]
@@ -180,9 +168,7 @@ You are optimizing this CV for a Project Management or Coordination role.
 HIGH-VALUE KEYWORDS:
 Agile, Scrum, cross-functional collaboration, budget tracking, timeline management, stakeholder engagement, risk management.
 
-BEFORE/AFTER EXAMPLES:
-PATTERN: "[Management verb] + [scope of camp/audience] + [logistics/outreach outcome]"
-Example: "Directed daily broadcasting schedules for a camp of [Number]+ corps members, improving info dissemination and coordinating logistics for [Number] major events"`
+PATTERN: "[Management verb] + [scope of camp/audience from CVFacts] + [logistics/outreach outcome from CVFacts]"`
 
 	case "data-analysis":
 		return `[DATA ANALYSIS / BUSINESS INTELLIGENCE CONTEXT]
@@ -193,8 +179,8 @@ HIGH-VALUE KEYWORDS:
 Data visualization, PowerBI, Tableau, Advanced Excel, SQL, statistical modeling, data cleaning, actionable insights, predictive algorithms.
 
 NYSC FRAMING:
-- If the candidate's NYSC PPA was a data, tech, or analytics role: treat it as a full corporate role. Do not apply teaching translation. Use the original role title with (NYSC) appended.
-- If the candidate's NYSC PPA was a teaching role: "Digitized student performance records utilizing Excel, generating insight reports that improved grading efficiency for the faculty."`
+- If the candidate's NYSC PPA was a data, analytics, or tech role: treat it as a full corporate role. Do not apply teaching translation. Use the original role title with (NYSC) appended.
+- If the candidate's NYSC PPA was a teaching role: frame classroom data work as: "[Action verb] student performance records using [tool from CVFacts], generating insights that improved [measurable outcome] for the faculty."`
 
 	default:
 		return `[GENERAL PROFESSIONAL ROLE CONTEXT]

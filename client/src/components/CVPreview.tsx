@@ -115,13 +115,20 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
     : 'optimized-cv.pdf';
 
   // Helper to get bullets for a role
-  const getBulletsForRole = (role: CVRole) => {
+  const normalizeStr = (str: string) => str.toLowerCase().replace(/\s+/g, " ").trim();
+
+  const getTailoredBullets = (role: CVRole) => {
     const roleKey = `${role.title} @ ${role.company}`;
-    const tailored = draftBullets.filter(b => b.role === roleKey);
-    if (tailored.length > 0) {
-      return tailored.map(b => b.bullet);
-    }
-    return role.original_bullets;
+    return draftBullets.filter(b => {
+      if (normalizeStr(b.role) === normalizeStr(roleKey)) return true;
+      const normalizedBulletRole = normalizeStr(b.role);
+      const normalizedTitle = normalizeStr(role.title);
+      const normalizedCompany = normalizeStr(role.company);
+      return (
+        normalizedBulletRole.includes(normalizedTitle) &&
+        normalizedBulletRole.includes(normalizedCompany)
+      );
+    });
   };
 
   const contactText = [
@@ -263,22 +270,29 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
           {draftFacts.roles.map((role, idx) => (
             <div key={idx}>
               <div className="flex justify-between items-baseline underline-offset-4">
-                <h3 className="font-bold text-slate-900" style={{ fontSize: '11pt' }}>
-                  <Editable 
-                    value={role.title} 
-                    onSave={(val) => {
-                      const oldKey = `${role.title} @ ${role.company}`;
-                      const newRoles = [...draftFacts.roles];
-                      newRoles[idx] = { ...role, title: val };
-                      const newKey = `${val} @ ${role.company}`;
-                      const nextFacts = { ...draftFacts, roles: newRoles };
-                      const nextBullets = draftBullets.map(b => b.role === oldKey ? { ...b, role: newKey } : b);
-                      setDraftFacts(nextFacts); setPdfFacts(nextFacts);
-                      setDraftBullets(nextBullets); setPdfBullets(nextBullets);
-                      setIsOriginal(false);
-                    }} 
-                  />
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-bold text-slate-900" style={{ fontSize: '11pt' }}>
+                    <Editable 
+                      value={role.title} 
+                      onSave={(val) => {
+                        const oldKey = `${role.title} @ ${role.company}`;
+                        const newRoles = [...draftFacts.roles];
+                        newRoles[idx] = { ...role, title: val };
+                        const newKey = `${val} @ ${role.company}`;
+                        const nextFacts = { ...draftFacts, roles: newRoles };
+                        const nextBullets = draftBullets.map(b => b.role === oldKey ? { ...b, role: newKey } : b);
+                        setDraftFacts(nextFacts); setPdfFacts(nextFacts);
+                        setDraftBullets(nextBullets); setPdfBullets(nextBullets);
+                        setIsOriginal(false);
+                      }} 
+                    />
+                  </h3>
+                  {getTailoredBullets(role).length === 0 && role.original_bullets.length > 0 && (
+                    <span className="px-1.5 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded text-[7pt] font-bold uppercase tracking-wider print:hidden select-none">
+                      Original bullets
+                    </span>
+                  )}
+                </div>
                 <span className="font-bold text-slate-600" style={{ fontSize: '10pt' }}>
                   <Editable 
                     value={role.duration} 
@@ -308,28 +322,23 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
                 />
               </div>
               <ul className="mt-2 space-y-1">
-                {getBulletsForRole(role).map((bullet, bIdx) => (
+                {(getTailoredBullets(role).length > 0 
+                  ? getTailoredBullets(role).map(b => b.bullet) 
+                  : role.original_bullets
+                ).map((bullet, bIdx) => (
                   <li key={bIdx} className="flex gap-2 text-slate-800" style={{ fontSize: '10pt' }}>
                     <span className="flex-shrink-0">—</span>
                     <Editable 
                       value={bullet} 
                       multiline
                       onSave={(val) => {
-                        const roleKey = `${role.title} @ ${role.company}`;
-                        const tailored = draftBullets.filter(b => b.role === roleKey);
+                        const tailored = getTailoredBullets(role);
                         if (tailored.length > 0) {
-                          // Find this specific bullet in draftBullets
-                          let foundCount = 0;
-                          const nextBullets = draftBullets.map(b => {
-                            if (b.role === roleKey) {
-                              if (foundCount === bIdx) {
-                                foundCount++;
-                                return { ...b, bullet: val };
-                              }
-                              foundCount++;
-                            }
-                            return b;
-                          });
+                          // Find this specific tailored bullet and update it
+                          const targetBulletObj = tailored[bIdx];
+                          const nextBullets = draftBullets.map(b => 
+                            b === targetBulletObj ? { ...b, bullet: val } : b
+                          );
                           setDraftBullets(nextBullets); setPdfBullets(nextBullets);
                         } else {
                           // Edit original bullet in draftFacts

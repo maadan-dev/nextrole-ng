@@ -5,7 +5,7 @@ import './index.css'
 import App from './App.tsx'
 
 Sentry.init({
-  dsn: import.meta.env.VITE_SENTRY_DSN || "YOUR_SENTRY_DSN_HERE",
+  dsn: import.meta.env.VITE_SENTRY_DSN,
   integrations: [
     Sentry.browserTracingIntegration(),
     Sentry.replayIntegration(),
@@ -13,7 +13,7 @@ Sentry.init({
   // Performance Monitoring
   tracesSampleRate: 1.0, 
   // Automatically capture failed API responses to the backend
-  tracePropagationTargets: ["localhost", /^\/process/, /^https:\/\/nextrole-ng\.onrender\.com/],
+  tracePropagationTargets: ["localhost", "nextrole-ng.onrender.com"],
   
   // Session Replay
   replaysSessionSampleRate: 0.1, 

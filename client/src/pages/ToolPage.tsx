@@ -45,7 +45,7 @@ function ToolPage() {
 
   const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
 
-  const { hasReachedLimit, usesLeft, incrementUsage, unlockWithFeedback } = useUsageLimit()
+  const { userId, usageLimit, hasReachedLimit, usesLeft, incrementUsage, unlockWithFeedback } = useUsageLimit()
 
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
@@ -160,6 +160,8 @@ function ToolPage() {
     }
     formData.append('job_description', jobDescription)
     formData.append('target_role', targetRole)
+    const userId = localStorage.getItem("nr_user_id") || "";
+    formData.append("user_id", userId);
 
     const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '')
     try {
@@ -167,9 +169,9 @@ function ToolPage() {
         method: 'POST',
         body: formData,
       })
-
-      let errMessage = `Server error: ${response.statusText}`
+ 
       if (!response.ok) {
+        let errMessage = `Server error: ${response.statusText}`
         try {
           const errData = await response.json()
           if (errData.error === 'free_limit_reached') {
@@ -185,10 +187,52 @@ function ToolPage() {
         throw new Error(errMessage)
       }
 
-      const data = await response.json()
-      incrementUsage()
-      setLoadingProgress(100)
-      setTimeout(() => setResult(data), 400);
+      // SSE Streaming Reader
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let currentEvent = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine) continue;
+
+          if (trimmedLine.startsWith("event: ")) {
+            currentEvent = trimmedLine.slice(7).trim();
+          } else if (trimmedLine.startsWith("data: ")) {
+            const data = JSON.parse(trimmedLine.slice(6));
+
+            if (currentEvent === "phase1_complete") {
+              // Extraction complete - Update UI immediately
+              setLoadingMessageIdx(ROLES.findIndex(r => r.value === targetRole) >= 0 ? 3 : 2); // Transition to Analysing role fit
+              setLoadingProgress(35);
+              console.log("Phase 1 Complete:", data);
+            } else if (currentEvent === "phase2_complete") {
+              // Strategy & Generation complete
+              setResult(data);
+              incrementUsage();
+              setLoadingProgress(100);
+            } else if (currentEvent === "error") {
+              if (data.error === "free_limit_reached") {
+                throw new Error("free_limit_reached");
+              }
+              throw new Error(data.message);
+            }
+            // We usually don't reset currentEvent here in standard SSE if multiple data lines can follow,
+            // but since our backend sends event: for every data: block, it's fine. 
+            // However, resetting it safely after processing data is good practice.
+            currentEvent = "";
+          }
+        }
+      }
     } catch (err: any) {
       setError(err.message || 'Processing failure. Please try again.')
     } finally {
@@ -257,7 +301,7 @@ function ToolPage() {
       <main className="max-w-3xl mx-auto px-4 md:px-6 py-8 md:py-16">
         {/* ─── LIMIT SCREEN OVERLAY ─── */}
         {currentStep === 'LIMIT' && (
-          <UsageLimitScreen unlockWithFeedback={unlockWithFeedback} />
+          <UsageLimitScreen userId={userId} usageLimit={usageLimit} unlockWithFeedback={unlockWithFeedback} />
         )}
 
         {/* ─── STEP 1: UPLOAD ─── */}
@@ -494,7 +538,7 @@ function ToolPage() {
             ) : error === 'free_limit_reached' ? (
               <div className="max-w-md mx-auto text-center space-y-8 py-12">
                 <div className="space-y-4">
-                  <p className="text-xl font-bold text-white">You've used your 3 free optimizations.</p>
+                  <p className="text-xl font-bold text-white">You've used your {usageLimit} free optimizations.</p>
                   <p className="text-white/50 font-medium text-lg">Want more? Message me directly.</p>
                 </div>
                 <div className="flex flex-col gap-4">
@@ -556,7 +600,7 @@ function ToolPage() {
                     New Analysis
                   </button>
                 </div>
-                <AnalysisResult data={result} />
+                <AnalysisResult data={result} targetRole={targetRole} />
               </div>
             ) : null}
           </div>

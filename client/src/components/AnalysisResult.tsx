@@ -78,6 +78,7 @@ export interface AnalysisResponse {
   strategy?: Strategy;
   tailored_summary: string;
   honest_advice: string;
+  improved_bullet_points: ImprovedBullet[];
   cv_facts: CVFacts;
 }
 
@@ -88,12 +89,67 @@ const getScoreLabel = (score: number) => {
   return { text: 'Needs Work', color: 'text-red-400' };
 };
 
-const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
+const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRole: string }) => {
   const [activeTab, setActiveTab] = useState<'report' | 'cv'>('report');
   const [showFullStrategy, setShowFullStrategy] = useState(false);
   const isAtsRisk = data.ats_readability_score < 70;
   const isLowMatch = data.match_score < 45;
   const scoreLabel = getScoreLabel(data.match_score);
+
+  const [shareId, setShareId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+
+  const handleShare = async () => {
+    if (shareId) return shareId;
+    setSharing(true);
+    try {
+      const response = await fetch(`${apiBaseUrl}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          score: data.match_score,
+          role: targetRole || data.cv_facts.contact.title || 'Professional Role',
+          status: data.candidate_status || scoreLabel.text,
+          alignment: data.strategy?.alignment || 'Moderate'
+        })
+      });
+      if (response.ok) {
+        const result = await response.json();
+        setShareId(result.id);
+        return result.id;
+      }
+    } catch (err: any) {
+      console.error('Share failed:', err);
+      alert('Failed to generate share link: ' + (err.message || 'Unknown error'));
+    } finally {
+      setSharing(false);
+    }
+    return null;
+  };
+
+  const copyShareLink = async () => {
+    const id = await handleShare();
+    if (id) {
+      const url = `${window.location.origin}/share/${id}`;
+      navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const shareToWhatsApp = async () => {
+    const id = await handleShare();
+    if (id) {
+      const url = `${window.location.origin}/share/${id}`;
+      const score = data.match_score;
+      const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
+      const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+  };
 
   return (
     <div className="space-y-8 text-left">
@@ -145,10 +201,13 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
 
           {/* Score + Summary Card */}
           <div className="minimal-card p-8 md:p-10 overflow-hidden relative">
-            <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
+            
+            {/* Top Section: Gauge & Share Card */}
+            <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 border-b border-white/5 pb-10 mb-8 w-full">
+              
               {/* Circular Progress */}
               <div className="relative flex items-center justify-center flex-shrink-0">
-                <svg className="w-36 h-36 md:w-44 md:h-44 transform -rotate-90" viewBox="0 0 192 192">
+                <svg className="w-40 h-40 md:w-48 md:h-48 transform -rotate-90" viewBox="0 0 192 192">
                   <circle
                     className="text-white/5"
                     strokeWidth="12"
@@ -172,42 +231,74 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
-                  <span className="text-4xl md:text-5xl font-extrabold text-white leading-none">{data.match_score}%</span>
-                  <span className={`text-xs font-bold uppercase tracking-widest mt-1.5 ${scoreLabel.text}`}>{data.candidate_status || scoreLabel.text}</span>
-                  {data.strategy?.confidence_score && (
-                    <div className="absolute -bottom-4 bg-charcoal-900 border border-white/10 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg">
-                      <span className="text-[8px] font-bold text-white/40 uppercase tracking-tighter">Confidence</span>
-                      <span className="text-[9px] font-bold text-accent-500">{data.strategy.confidence_score}%</span>
-                    </div>
-                  )}
+                  <span className="text-5xl md:text-6xl font-extrabold text-white leading-none tracking-tighter">{data.match_score}%</span>
+                  <span className={`text-[10px] md:text-xs font-bold uppercase tracking-widest mt-2 text-center max-w-[120px] ${scoreLabel.text}`}>{data.candidate_status || scoreLabel.text}</span>
                 </div>
-              </div>
-
-              <div className="flex-1 text-left space-y-4">
-                <div className="inline-flex px-3 py-1 bg-accent-500/10 border border-accent-500/20 rounded-full text-[10px] font-bold text-accent-500 uppercase tracking-widest">
-                  Executive Summary
-                </div>
-                <p className="text-base md:text-lg text-white/70 leading-relaxed font-medium border-l-4 border-accent-500/40 pl-5 italic">
-                  "{data.tailored_summary}"
-                </p>
-                {data.strategy && (
-                  <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/5">
-                    <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[14px] text-accent-500">my_location</span>
-                      <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Alignment: <span className="text-white capitalize">{data.strategy.alignment}</span></span>
-                    </div>
-                    <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[14px] text-accent-500">business_center</span>
-                      <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Tier: <span className="text-white capitalize">{data.strategy.market_tier?.replace('_', ' ')}</span></span>
-                    </div>
-                    <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[14px] text-accent-500">trending_up</span>
-                      <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Target: <span className="text-white capitalize">{data.strategy.recommended_action?.replace('_', ' ')}</span></span>
-                    </div>
+                {/* Confidence Metric moved to bottom edge of SVG wrapper to prevent overlap */}
+                {data.strategy?.confidence_score && (
+                  <div className="absolute -bottom-3 bg-charcoal-900 border border-white/10 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-xl z-10">
+                    <span className="text-[9px] font-bold text-white/40 uppercase tracking-tighter">Confidence</span>
+                    <span className="text-[10px] font-black text-accent-500">{data.strategy.confidence_score}%</span>
                   </div>
                 )}
               </div>
+
+              {/* Share Card */}
+              <div className="w-full max-w-sm">
+                <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/5 space-y-4 shadow-inner">
+                  <div className="text-center md:text-left">
+                    <h4 className="text-base font-bold text-white tracking-tight">Share your score</h4>
+                    <p className="text-xs text-white/40 font-medium leading-relaxed">Let your network know how you stack up for this role.</p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row md:flex-col gap-3">
+                    <button 
+                      onClick={shareToWhatsApp}
+                      disabled={sharing}
+                      className="flex-1 py-3 px-4 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10 active:scale-[0.98]"
+                    >
+                      <span className="material-symbols-outlined text-base">chat</span>
+                      {sharing ? 'Generating...' : 'Share to WhatsApp'}
+                    </button>
+                    <button 
+                      onClick={copyShareLink}
+                      disabled={sharing}
+                      className={`flex-1 py-3 px-4 bg-white/5 hover:bg-white/10 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all border border-white/5 flex items-center justify-center gap-2 active:scale-[0.98] ${copied ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/5' : ''}`}
+                    >
+                      <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
+                      {copied ? 'Copied!' : sharing ? 'Generating...' : 'Copy Link'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
             </div>
+
+            {/* Bottom Row: Executive Summary */}
+            <div className="text-left space-y-5 w-full">
+              <div className="inline-flex px-3 py-1 bg-accent-500/10 border border-accent-500/20 rounded-full text-[10px] font-bold text-accent-500 uppercase tracking-widest">
+                Executive Summary
+              </div>
+              <p className="text-base md:text-lg text-white/70 leading-relaxed font-medium border-l-4 border-accent-500/40 pl-5 italic">
+                "{data.tailored_summary}"
+              </p>
+              {data.strategy && (
+                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/5">
+                  <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[14px] text-accent-500">my_location</span>
+                    <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Alignment: <span className="text-white capitalize">{data.strategy.alignment}</span></span>
+                  </div>
+                  <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[14px] text-accent-500">business_center</span>
+                    <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Tier: <span className="text-white capitalize">{data.strategy.market_tier?.replace('_', ' ')}</span></span>
+                  </div>
+                  <div className="px-3 py-1.5 bg-white/[0.03] border border-white/5 rounded-lg flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[14px] text-accent-500">trending_up</span>
+                    <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider">Target: <span className="text-white capitalize">{data.strategy.recommended_action?.replace('_', ' ')}</span></span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
             {/* Risk Flags & Weaknesses */}
             <div className="mt-8 p-6 rounded-xl bg-white/[0.03] border border-white/5">
@@ -237,7 +328,6 @@ const AnalysisResult = ({ data }: { data: AnalysisResponse }) => {
                 <p className="text-white/60 leading-relaxed font-medium text-sm">No critical gaps identified.</p>
               )}
             </div>
-          </div>
 
           {!isLowMatch ? (
             <div className="space-y-8">

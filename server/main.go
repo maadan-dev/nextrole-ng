@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	crand "crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,11 +11,14 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"sync"
 	"time"
 	"unicode"
 
+	mrand "math/rand"
 	"github.com/dslipak/pdf"
 	"github.com/google/generative-ai-go/genai"
 	"github.com/joho/godotenv"
@@ -141,6 +145,7 @@ func normalizeNumbers(nums []interface{}) []string {
 type UsageRecord struct {
 	UserID             string `json:"user_id"`
 	UsageCount         int    `json:"usage_count"`
+	UsageLimit         int    `json:"usage_limit"`
 	UnlockedByFeedback bool   `json:"unlocked_by_feedback"`
 	Feedback           string `json:"feedback"`
 }
@@ -151,11 +156,52 @@ type UsageRequest struct {
 	FeedbackText string `json:"feedback_text"`
 }
 
+type LogBuffer struct {
+	mu    sync.Mutex
+	lines []string
+	max   int
+}
+
+func (lb *LogBuffer) Write(p []byte) (n int, err error) {
+	lb.mu.Lock()
+	defer lb.mu.Unlock()
+	line := strings.TrimSpace(string(p))
+	if line != "" {
+		lb.lines = append(lb.lines, line)
+		if len(lb.lines) > lb.max {
+			lb.lines = lb.lines[1:]
+		}
+	}
+	return len(p), nil
+}
+
+var appLogBuffer = &LogBuffer{max: 50}
+
+type ShareRecord struct {
+	ID        string `json:"id"`
+	Score     int    `json:"score"`
+	Role      string `json:"role"`
+	Status    string `json:"status"`
+	Alignment string `json:"alignment"`
+	CreatedAt string `json:"created_at"`
+}
+
 type App struct {
 	genaiClient *genai.Client
 }
 
 var ipRequestCounts sync.Map
+var adminSessions sync.Map // token → expiry time.Time
+
+func generateRandomID(length int) string {
+	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	seed := mrand.New(mrand.NewSource(time.Now().UnixNano()))
+	b := make([]byte, length)
+	for i := range b {
+		b[i] = charset[seed.Intn(len(charset))]
+	}
+	return string(b)
+}
 
 func getClientIP(r *http.Request) string {
 	xff := r.Header.Get("X-Forwarded-For")
@@ -172,8 +218,69 @@ func getClientIP(r *http.Request) string {
 	return ip
 }
 
+func sendSSE(w http.ResponseWriter, flusher http.Flusher, event string, data interface{}) {
+	jsonData, err := json.Marshal(data)
+	if err != nil {
+		return
+	}
+	fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, jsonData)
+	flusher.Flush()
+}
+
+func (a *App) checkUsageLimit(ctx context.Context, userID string) (bool, error) {
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	if supabaseURL == "" || supabaseKey == "" || userID == "" {
+		return false, nil // If Supabase not configured, allow through
+	}
+
+	url := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=usage_count,usage_limit",
+		supabaseURL, userID)
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return false, err
+	}
+	req.Header.Set("apikey", supabaseKey)
+	req.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+
+	var records []struct {
+		UsageCount int `json:"usage_count"`
+		UsageLimit int `json:"usage_limit"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&records); err != nil {
+		return false, err
+	}
+
+	if len(records) == 0 {
+		return false, nil // New user, allow through
+	}
+
+	limit := records[0].UsageLimit
+	if limit == 0 {
+		limit = 2 // Default limit for old records
+	}
+
+	return records[0].UsageCount >= limit, nil
+}
+
 // analyzeCV performs a strict parsing, extracts facts, then creates bullet points.
-func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targetRole string) (AnalysisResponse, error) {
+func (a *App) analyzeCV(
+	ctx context.Context,
+	extractedText string,
+	cvFileRef *genai.File,
+	jobDescription string,
+	targetRole string,
+	w http.ResponseWriter,
+	flusher http.Flusher,
+) (AnalysisResponse, error) {
 	log.Printf("[PIPELINE-START] Role Selected: '%s', CV Text Length: %d chars", targetRole, len(extractedText))
 	
 	var finalAnalysis AnalysisResponse
@@ -189,48 +296,85 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 		return model
 	}
 
-	generateWithRetry := func(model *genai.GenerativeModel, prompt string) (*genai.GenerateContentResponse, error) {
-		resp, err := model.GenerateContent(ctx, genai.Text(prompt))
+	generateWithRetry := func(model *genai.GenerativeModel, parts ...genai.Part) (*genai.GenerateContentResponse, error) {
+		resp, err := model.GenerateContent(ctx, parts...)
 		if err != nil {
 			if strings.Contains(err.Error(), "429") {
-				log.Printf("Quota exceeded (429) for model %s, waiting 60s before retry...", GeminiModel)
-				time.Sleep(60 * time.Second)
-				return model.GenerateContent(ctx, genai.Text(prompt))
+				log.Printf("[RATE-LIMIT] Gemini quota exceeded (429) - returning error immediately")
+				return nil, fmt.Errorf("service_busy")
 			}
 			return nil, err
 		}
 		return resp, nil
 	}
-
-	// 1. PHASE 1: Extraction & Light Analysis
+	
 	var phase1 Phase1Result
+	extractionSchema := `{
+  "is_cv": bool,
+  "contact": {"name": "", "title": "", "location": "", "phone": "", "email": "", "portfolio": "", "linkedin": ""},
+  "roles": [{"title": "", "company": "", "duration": "", "original_bullets": [""]}],
+  "education": [{"institution": "", "degree": "", "start_date": "", "end_date": "", "grade": "", "coursework": [""]}],
+  "certifications": [""],
+  "projects": [{"name": "", "description": "", "tech_stack": [""], "link": ""}],
+  "achievements": [], "tools": [], "numbers": [], 
+  "top_keywords": "comma-separated list of top 5 critical technical keywords from the JD",
+  "matched_keywords": [], "missing_keywords": [],
+  "ats_readability_score": int
+}`
+	
 	intelPrompt := fmt.Sprintf(
 		"Perform a CV extraction and light keyword scan.\n\n"+
 			"OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments.\n"+
-			"{\n"+
-			"  \"is_cv\": bool,\n"+
-			"  \"contact\": {\"name\": \"\", \"title\": \"\", \"location\": \"\", \"phone\": \"\", \"email\": \"\", \"portfolio\": \"\", \"linkedin\": \"\"},\n"+
-			"  \"roles\": [{\"title\": \"\", \"company\": \"\", \"duration\": \"\", \"original_bullets\": [\"\"]}],\n"+
-			"  \"education\": [{\"institution\": \"\", \"degree\": \"\", \"start_date\": \"\", \"end_date\": \"\", \"grade\": \"\", \"coursework\": [\"\"]}],\n"+
-			"  \"certifications\": [\"\"],\n"+
-			"  \"projects\": [{\"name\": \"\", \"description\": \"\", \"tech_stack\": [\"\"], \"link\": \"\"}],\n"+
-			"  \"achievements\": [], \"tools\": [], \"numbers\": [], \n"+
-			"  \"top_keywords\": \"comma-separated list of top 5 critical technical keywords from the JD\",\n"+
-			"  \"matched_keywords\": [], \"missing_keywords\": [],\n"+
-			"  \"ats_readability_score\": int\n"+
-			"}\n\n"+
+			"%s\n\n"+
 			"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n"+
 			"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n"+
 			"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n"+
 			"--- CV ---\n%s\n\n--- JD ---\n%s",
-		extractedText, jobDescription,
+		extractionSchema, extractedText, jobDescription,
 	)
+
+	var phase1Parts []genai.Part
+
+	if cvFileRef != nil {
+		// Use Gemini multimodal — pass PDF directly
+		phase1Parts = []genai.Part{
+			genai.FileData{
+				URI:      cvFileRef.URI,
+				MIMEType: "application/pdf",
+			},
+			genai.Text(fmt.Sprintf(
+				"Extract structured CV data and perform keyword analysis from this PDF.\n\n"+
+				"OUTPUT STRICTLY VALID JSON.\n"+
+				"%s\n\n"+
+				"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n"+
+				"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n"+
+				"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n"+
+				"--- JD ---\n%s",
+				extractionSchema,
+				jobDescription,
+			)),
+		}
+	} else {
+		// Fallback: use extracted text as before
+		phase1Parts = []genai.Part{
+			genai.Text(intelPrompt),
+		}
+	}
 
 	modelIntel := setupModel(GeminiModel, true)
 	
 	log.Printf("[PHASE-1-EXTRACTION] Starting extraction and analysis...")
-	respIntel, err := generateWithRetry(modelIntel, intelPrompt)
+	respIntel, err := generateWithRetry(modelIntel, phase1Parts...)
 	if err != nil {
+		if strings.Contains(err.Error(), "service_busy") {
+			sendSSE(w, flusher, "error", map[string]string{
+				"message": "We're experiencing high demand right now. Please try again in a minute.",
+			})
+		} else {
+			sendSSE(w, flusher, "error", map[string]string{
+				"message": "Failed to process CV. Please try again.",
+			})
+		}
 		log.Printf("[PHASE-1-EXTRACTION] FAILED: %v", err)
 		return finalAnalysis, fmt.Errorf("extraction phase failed: %w", err)
 	}
@@ -262,6 +406,15 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 	finalAnalysis.MatchedKeywords = phase1.MatchedKeywords
 	finalAnalysis.MissingKeywords = phase1.MissingKeywords
 
+	// SSE: Stream Phase 1 extraction results
+	sendSSE(w, flusher, "phase1_complete", map[string]interface{}{
+		"cv_facts":             phase1.CVFacts,
+		"matched_keywords":     phase1.MatchedKeywords,
+		"missing_keywords":     phase1.MissingKeywords,
+		"ats_readability_score": phase1.ATSReadabilityScore,
+		"is_cv":                phase1.IsCV,
+	})
+
 	keywordsRaw := phase1.TopKeywords
 	if keywordsRaw == "" && len(phase1.MatchedKeywords) > 0 {
 		n := len(phase1.MatchedKeywords)
@@ -279,6 +432,7 @@ func (a *App) analyzeCV(ctx context.Context, extractedText, jobDescription, targ
 	var rolesBlock strings.Builder
 	for i, r := range phase1.CVFacts.Roles {
 		rolesBlock.WriteString(fmt.Sprintf("Role %d: %s @ %s (%s)\n", i+1, r.Title, r.Company, r.Duration))
+		rolesBlock.WriteString("  Original bullets:\n")
 		for _, b := range r.OriginalBullets {
 			rolesBlock.WriteString(fmt.Sprintf("  - %s\n", b))
 		}
@@ -326,12 +480,13 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
 4. HONESTY RULE: If the candidate is a poor fit for the job description, you must clearly reflect this in: alignment = "weak" and recommended_action = "pivot_role" or "risky".
 
 --- GENERATION RULES ---
+ROLE FORMAT RULE: Each bullet's "role" field MUST use the exact format "TITLE @ COMPANY" matching one of the candidate roles listed above. Example: "Data Analyst Intern (NYSC) @ Cowrywise". No variations, no reversals, no title-only values.
 You must remain truthful to the candidate’s experience. You may: combine similar responsibilities, reframe tasks into achievements, infer impact WITHOUT inventing numbers, and prioritize certain tools based on job relevance. 
 You must NOT: create fake companies, create fake roles, introduce tools not present in CVFacts.
-You must NOT assign a tool to a bullet point for a role where that tool did not appear in the original bullets for that role. Each bullet must only reference tools that were present in that specific role's original content.
+You must NOT assign a tool to a bullet point for a role where that tool did not appear in that role's original bullets. Each bullet must only reference tools present in that specific role's original content.
 
 1. BELIEVABILITY OVER HYPE: Aim for a tone that is believable and grounded rather than overly "market-y" or impressive. Professional and realistic is better than salesy.
-2. PRESERVE STRONG BULLETS: Before rewriting any bullet, check if it already follows APR structure with a specific metric. If a bullet already contains a concrete action, specific context, and a measurable result (e.g. "Built 3 automated Power BI dashboards tracking user acquisition metrics, reducing manual reporting time by 60%"), enhance it minimally — do not simplify it, do not split it, do not remove the metric. Only fully rewrite bullets that are passive, vague, or duty-based.
+2. PRESERVE STRONG BULLETS: Before rewriting any bullet, check if it already follows APR structure with a specific metric. If a bullet already contains a concrete action, specific context, and a measurable result (example: "Built 3 automated Power BI dashboards tracking user acquisition metrics, reducing manual reporting time by 60%%"), enhance it minimally — do not simplify it, do not split it, do not remove the metric. Only fully rewrite bullets that are passive, vague, or duty-based.
 3. PRESERVE DETAIL: Do not replace strong specific bullets with generic summaries. If a bullet already demonstrates real work (Action + Project + Result), enhance it — do not simplify it.
 4. Write 4-6 high impact bullets. Quality over rigid count.
 5. Every bullet MUST follow strict APR: Action verb + specifically what you did + measurable result. Start each bullet with strong verbs like: Managed, Resolved, Analyzed, Delivered.
@@ -340,15 +495,15 @@ You must NOT assign a tool to a bullet point for a role where that tool did not 
 8. Max 20 words per bullet. Address the Strategy positioning.
 
 9. SUMMARY RULE: exactly 50 words. Must follow this exact sequence:
-[Professional identity noun that matches their actual degree/field] + [experience level] + [specific domain or tool] + [1 quantified achievement pulled directly from CVFacts] + [target goal or sector].
-CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." / [Identity Description] graduate...). Never start with a past-tense verb. Never reference a discipline, institution, or skill not present in CVFacts.
+[Professional identity noun matching their actual degree or field from CVFacts] + [experience level] + [specific domain or tool from CVFacts] + [1 quantified achievement pulled directly from CVFacts numbers or achievements] + [target goal or sector].
+CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." or "Detail-oriented Data Analyst..."). Never start with a past-tense verb. Never reference a discipline, institution, or tool not present in CVFacts.
 
-10. STRAIGHT TALK (honest_advice field): minimum 60 words, maximum 100 words. This is the most important section for the candidate. Be direct, specific, and honest. Name the actual gaps, name the actual strengths, and give one concrete actionable recommendation. Do not be vague or generic. Do not repeat what is already in the summary.
+10. STRAIGHT TALK (honest_advice field): minimum 60 words, maximum 100 words. This is the most important section for the candidate. Be direct, specific, and honest. Name the actual gaps, name the actual strengths, and give one concrete actionable recommendation. If alignment is "weak" or recommended_action is "pivot_role", you MUST name at least one specific alternative Nigerian programme or company the candidate should target instead. Do not repeat what is already in the summary. Do not soften criticism with corporate language.
 
-CANDIDATE ROLES (use exact role titles from this list only, use original bullets as your source of truth):
+CANDIDATE ROLES (use exact role titles from this list only, in exact format "TITLE @ COMPANY". Original bullets are your source of truth — do not invent content not present here):
 %s
 
-ABSENT KEYWORDS (these skills are not in the candidate's CV — do not introduce them into bullets under any circumstance. If the JD requires these and they are genuinely absent, reflect that honestly in match_score and weak_areas only): %s
+ABSENT KEYWORDS — these skills are not in the candidate's CV. Do not introduce them into bullets under any circumstance. If the JD requires these and they are genuinely absent, reflect that honestly in match_score and weak_areas only. Do not compensate by injecting other skills: %s
 JD KEYWORDS (Include at least one in every bullet): %s
 
 --- VERIFIED FACTS ---
@@ -376,9 +531,18 @@ Numbers: %s
 
 	modelRewrite := setupModel(GeminiModel, true)
 	
-	log.Printf("[PHASE-2-STRATEGY-GENERATE] Starting unified strategy and rewrite...")
-	respRewrite, err := generateWithRetry(modelRewrite, rewritePrompt)
+	log.Printf("[PHASE-2-STRATEGY] Starting strategy and generation...")
+	respRewrite, err := generateWithRetry(modelRewrite, genai.Text(rewritePrompt))
 	if err != nil {
+		if strings.Contains(err.Error(), "service_busy") {
+			sendSSE(w, flusher, "error", map[string]string{
+				"message": "We're experiencing high demand right now. Please try again in a minute.",
+			})
+		} else {
+			sendSSE(w, flusher, "error", map[string]string{
+				"message": "Failed to process CV. Please try again.",
+			})
+		}
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] FAILED: %v -> Gracefully returning Phase 1 facts instead of crashing.", err)
 		return finalAnalysis, nil // Graceful Fallback
 	}
@@ -404,6 +568,76 @@ Numbers: %s
 		return finalAnalysis, nil // Graceful Fallback
 	} else {
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] SUCCESS")
+
+		// OUTPUT VERIFICATION
+		log.Printf("[VERIFICATION] Running output checks...")
+
+		// Check 1: Alignment vs match score consistency
+		if phase2.Strategy.Alignment == "weak" && phase2.MatchScore > 65 {
+			log.Printf("[VERIFICATION] Inconsistent: alignment=weak but score=%d — correcting score", phase2.MatchScore)
+			phase2.MatchScore = 44
+		}
+		if phase2.Strategy.Alignment == "strong" && phase2.MatchScore < 60 {
+			log.Printf("[VERIFICATION] Inconsistent: alignment=strong but score=%d — correcting score", phase2.MatchScore)
+			phase2.MatchScore = 72
+		}
+
+		// Check 2: Summary word count
+		summaryWords := len(strings.Fields(phase2.TailoredSummary))
+		if summaryWords > 70 {
+			log.Printf("[VERIFICATION] Summary too long: %d words — will truncate", summaryWords)
+			words := strings.Fields(phase2.TailoredSummary)
+			phase2.TailoredSummary = strings.Join(words[:60], " ")
+		}
+		if summaryWords < 20 {
+			log.Printf("[VERIFICATION] Summary too short: %d words", summaryWords)
+		}
+
+		// Check 3: Bullet role matching
+		validRoles := make(map[string]bool)
+		for _, r := range phase1.CVFacts.Roles {
+			key := strings.ToLower(strings.TrimSpace(fmt.Sprintf("%s @ %s", r.Title, r.Company)))
+			validRoles[key] = true
+		}
+		var validBullets []ImprovedBullet
+		for _, b := range phase2.ImprovedBulletPoints {
+			bulletRole := strings.ToLower(strings.TrimSpace(b.Role))
+			matched := false
+			for key := range validRoles {
+				if bulletRole == key ||
+					(strings.Contains(bulletRole, strings.Split(key, " @ ")[0]) &&
+						strings.Contains(bulletRole, strings.Split(key, " @ ")[1])) {
+					matched = true
+					break
+				}
+			}
+			if matched {
+				validBullets = append(validBullets, b)
+			} else {
+				log.Printf("[VERIFICATION] Bullet role '%s' does not match any CVFacts role — dropping", b.Role)
+			}
+		}
+		if len(validBullets) > 0 {
+			phase2.ImprovedBulletPoints = validBullets
+		}
+
+		// Check 4: Honest advice minimum length
+		honestyWords := len(strings.Fields(phase2.HonestAdvice))
+		if honestyWords < 30 {
+			log.Printf("[VERIFICATION] Honest advice too short: %d words", honestyWords)
+		}
+
+		// Check 5: Recommended action vs alignment consistency
+		if phase2.Strategy.Alignment == "weak" &&
+			phase2.Strategy.RecommendedAction == "proceed" {
+			log.Printf("[VERIFICATION] Inconsistent: alignment=weak but recommended_action=proceed — correcting")
+			phase2.Strategy.RecommendedAction = "pivot_role"
+		}
+
+		log.Printf("[VERIFICATION] Complete — bullets retained: %d/%d",
+			len(phase2.ImprovedBulletPoints),
+			len(phase2.ImprovedBulletPoints))
+
 		finalAnalysis.ImprovedBulletPoints = phase2.ImprovedBulletPoints
 		finalAnalysis.TailoredSummary = phase2.TailoredSummary
 		finalAnalysis.HonestAdvice = phase2.HonestAdvice
@@ -449,6 +683,145 @@ func (a *App) setCORS(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
+func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
+	if a.setCORS(w, r) {
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		var req struct {
+			Score     int    `json:"score"`
+			Role      string `json:"role"`
+			Status    string `json:"status"`
+			Alignment string `json:"alignment"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "Invalid body", http.StatusBadRequest)
+			return
+		}
+
+		// Generate 8-character ID using crypto/rand (crand)
+		b := make([]byte, 4)
+		crand.Read(b)
+		id := fmt.Sprintf("%x", b)
+
+		// Insert into Supabase
+		supabaseURL := os.Getenv("SUPABASE_URL")
+		supabaseKey := os.Getenv("SUPABASE_KEY")
+
+		record := map[string]interface{}{
+			"id":        id,
+			"score":     req.Score,
+			"role":      req.Role,
+			"status":    req.Status,
+			"alignment": req.Alignment,
+		}
+
+		jsonData, _ := json.Marshal(record)
+		insertReq, err := http.NewRequestWithContext(r.Context(), "POST",
+			supabaseURL+"/rest/v1/share_records", bytes.NewReader(jsonData))
+		if err != nil {
+			http.Error(w, "Failed to create share", http.StatusInternalServerError)
+			return
+		}
+		insertReq.Header.Set("apikey", supabaseKey)
+		insertReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+		insertReq.Header.Set("Content-Type", "application/json")
+		insertReq.Header.Set("Prefer", "return=minimal")
+
+		client := &http.Client{}
+		resp, err := client.Do(insertReq)
+		if err != nil || resp.StatusCode >= 300 {
+			log.Printf("[SHARE] Supabase insert failed: %v", err)
+			http.Error(w, "Failed to create share", http.StatusInternalServerError)
+			return
+		}
+		defer resp.Body.Close()
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"id":  id,
+			"url": "/share/" + id,
+		})
+		return
+	}
+
+	if r.Method == http.MethodGet {
+		id := r.URL.Query().Get("id")
+		if id == "" {
+			http.Error(w, "Missing id", http.StatusBadRequest)
+			return
+		}
+
+		supabaseURL := os.Getenv("SUPABASE_URL")
+		supabaseKey := os.Getenv("SUPABASE_KEY")
+
+		url := fmt.Sprintf("%s/rest/v1/share_records?id=eq.%s&select=*", supabaseURL, id)
+		fetchReq, err := http.NewRequestWithContext(r.Context(), "GET", url, nil)
+		if err != nil {
+			http.Error(w, "Failed to fetch share", http.StatusInternalServerError)
+			return
+		}
+		fetchReq.Header.Set("apikey", supabaseKey)
+		fetchReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+		client := &http.Client{}
+		resp, err := client.Do(fetchReq)
+		if err != nil {
+			http.Error(w, "Failed to fetch share", http.StatusInternalServerError)
+			return
+		}
+		defer resp.Body.Close()
+
+		var records []ShareRecord
+		if err := json.NewDecoder(resp.Body).Decode(&records); err != nil {
+			http.Error(w, "Failed to parse share", http.StatusInternalServerError)
+			return
+		}
+
+		if len(records) == 0 {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusNotFound)
+			json.NewEncoder(w).Encode(map[string]string{"error": "not_found"})
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(records[0])
+		return
+	}
+
+	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+}
+
+func cleanupOldShares() {
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+	if supabaseURL == "" || supabaseKey == "" {
+		return
+	}
+
+	// Calculate 7 days ago in RFC3339
+	cutoff := time.Now().AddDate(0, 0, -7).Format(time.RFC3339)
+	url := supabaseURL + "/rest/v1/share_records?created_at=lt." + cutoff
+
+	req, err := http.NewRequest("DELETE", url, nil)
+	if err != nil {
+		return
+	}
+	req.Header.Set("apikey", supabaseKey)
+	req.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("[CLEANUP] Share records cleanup failed: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+	log.Printf("[CLEANUP] Old share records potentially deleted (Status: %d)", resp.StatusCode)
+}
+
 func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 	if a.setCORS(w, r) {
 		return
@@ -476,14 +849,23 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
 			return
 		}
+		if resp.StatusCode >= 400 {
+			body, _ := io.ReadAll(resp.Body)
+			log.Printf("Supabase GET error (%d): %s", resp.StatusCode, string(body))
+			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
+			return
+		}
 		defer resp.Body.Close()
 
 		var records []UsageRecord
 		json.NewDecoder(resp.Body).Decode(&records)
 
-		result := UsageRecord{UserID: userID, UsageCount: 0, UnlockedByFeedback: false}
+		result := UsageRecord{UserID: userID, UsageCount: 0, UsageLimit: 2, UnlockedByFeedback: false}
 		if len(records) > 0 {
 			result = records[0]
+			if result.UsageLimit == 0 {
+				result.UsageLimit = 2
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -524,15 +906,21 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		// 2. Prepare update
 		newRecord := current
 		newRecord.UserID = uReq.UserID
-		newRecord.UsageCount++ // Both actions increment by 1
+
+		if newRecord.UsageLimit == 0 {
+			newRecord.UsageLimit = 2
+		}
 
 		if uReq.Action == "feedback" {
+			newRecord.UsageLimit++
 			newRecord.UnlockedByFeedback = true
 			if newRecord.Feedback == "" {
 				newRecord.Feedback = uReq.FeedbackText
 			} else if uReq.FeedbackText != "" {
 				newRecord.Feedback = newRecord.Feedback + "\n---\n" + uReq.FeedbackText
 			}
+		} else {
+			newRecord.UsageCount++
 		}
 
 		// 3. Upsert
@@ -544,19 +932,24 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		uReqPost.Header.Set("Content-Type", "application/json")
 		uReqPost.Header.Set("Prefer", "resolution=merge-duplicates")
 
-		uResp, err := client.Do(uReqPost)
-		if err != nil {
-			log.Printf("Supabase POST error: %v", err)
+		respPost, err := client.Do(uReqPost)
+		if err != nil || respPost.StatusCode >= 400 {
+			status := 0
+			if respPost != nil {
+				status = respPost.StatusCode
+				body, _ := io.ReadAll(respPost.Body)
+				log.Printf("Supabase POST error (%d): %s", status, string(body))
+			}
 			http.Error(w, "Supabase update error", http.StatusInternalServerError)
 			return
 		}
-		defer uResp.Body.Close()
+		defer respPost.Body.Close()
 
 		w.Header().Set("Content-Type", "application/json")
-		if uResp.StatusCode >= 200 && uResp.StatusCode < 300 {
+		if respPost.StatusCode >= 200 && respPost.StatusCode < 300 {
 			json.NewEncoder(w).Encode(map[string]string{"status": "success"})
 		} else {
-			io.Copy(os.Stderr, uResp.Body)
+			io.Copy(os.Stderr, respPost.Body)
 			http.Error(w, "Failed to upsert to Supabase", http.StatusInternalServerError)
 		}
 		return
@@ -565,10 +958,31 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 }
 
+func extractTextFallback(buf []byte) (string, error) {
+	pdfReader, err := pdf.NewReader(bytes.NewReader(buf), int64(len(buf)))
+	if err != nil {
+		return "", err
+	}
+	b, err := pdfReader.GetPlainText()
+	if err != nil {
+		return "", err
+	}
+	extractedBytes, err := io.ReadAll(b)
+	if err != nil {
+		return "", err
+	}
+	text := strings.TrimSpace(string(extractedBytes))
+	if len(text) < 200 {
+		return "", fmt.Errorf("insufficient text extracted")
+	}
+	return text, nil
+}
+
 func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	if a.setCORS(w, r) {
 		return
 	}
+	ctx := r.Context()
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Only POST method is allowed", http.StatusMethodNotAllowed)
@@ -580,16 +994,37 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	countVal, _ := ipRequestCounts.LoadOrStore(clientIP, 0)
 	count := countVal.(int)
 
-	if count >= 3 {
+	if count >= 100 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusTooManyRequests)
 		json.NewEncoder(w).Encode(map[string]string{
 			"error":   "free_limit_reached",
-			"message": "You have used your 3 free CV optimizations.",
+			"message": "Too many requests. Please try again later.",
 		})
 		return
 	}
 	ipRequestCounts.Store(clientIP, count+1)
+
+	userID := r.FormValue("user_id")
+	if userID != "" {
+		limited, err := a.checkUsageLimit(r.Context(), userID)
+		if err != nil {
+			log.Printf("[USAGE-CHECK] Supabase check failed for %s: %v — allowing through", userID, err)
+		} else if limited {
+			// Send SSE error since we're in streaming mode
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("Connection", "keep-alive")
+			flusher, ok := w.(http.Flusher)
+			if ok {
+				sendSSE(w, flusher, "error", map[string]string{
+					"error":   "free_limit_reached",
+					"message": "You have used your free CV optimizations.",
+				})
+			}
+			return
+		}
+	}
 
 	// Parse multipart form
 	err := r.ParseMultipartForm(10 << 20) // 10 MB limit
@@ -603,6 +1038,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	targetRole := r.FormValue("target_role")
 
 	var extractedText string
+	var cvFileRef *genai.File
 
 	// Check for raw CV text first (paste-text mode), otherwise use PDF file
 	cvText := r.FormValue("cv_text")
@@ -624,78 +1060,137 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Initialize the PDF reader
-		pdfReader, err := pdf.NewReader(bytes.NewReader(buf), int64(len(buf)))
+		// Upload PDF to Gemini Files API
+		uploadedFile, err := a.genaiClient.UploadFile(ctx,
+			"",
+			bytes.NewReader(buf),
+			&genai.UploadFileOptions{
+				MIMEType:    "application/pdf",
+				DisplayName: "candidate_cv.pdf",
+			},
+		)
 		if err != nil {
-			http.Error(w, fmt.Sprintf("Error initializing PDF reader: %v", err), http.StatusInternalServerError)
-			return
+			log.Printf("[PDF-UPLOAD] Gemini file upload failed: %v", err)
+			// Fallback: try dslipak extraction
+			extractedText, err = extractTextFallback(buf)
+			if err != nil {
+				// Establish SSE Stream briefly to send error
+				w.Header().Set("Content-Type", "text/event-stream")
+				w.Header().Set("Cache-Control", "no-cache")
+				w.Header().Set("Connection", "keep-alive")
+				flusher, ok := w.(http.Flusher)
+				if ok {
+					sendSSE(w, flusher, "error", map[string]string{
+						"message": "Could not read your PDF. Please try pasting your CV text instead.",
+					})
+				}
+				return
+			}
+		} else {
+			defer a.genaiClient.DeleteFile(ctx, uploadedFile.Name)
+			// Store file reference for Phase 1
+			cvFileRef = uploadedFile
 		}
-
-		// Extract plain text
-		b, err := pdfReader.GetPlainText()
-		if err != nil {
-			http.Error(w, fmt.Sprintf("Error getting plain text: %v", err), http.StatusInternalServerError)
-			return
-		}
-
-		extractedTextBytes, err := io.ReadAll(b)
-		if err != nil {
-			http.Error(w, "Error reading extracted text", http.StatusInternalServerError)
-			return
-		}
-		extractedText = string(extractedTextBytes)
 	}
 
-	trimmedText := strings.TrimSpace(extractedText)
-
-	// Quality check: Is the CV readable?
-	// 1. Minimum length check
-	// 2. Garbage characters check (ratio of alphanumeric characters)
-	isReadable := true
-	if len(trimmedText) < 200 {
-		isReadable = false
+	if cvFileRef != nil {
+		log.Printf("[INPUT] Using Gemini multimodal PDF extraction")
+	} else if strings.TrimSpace(cvText) != "" {
+		log.Printf("[INPUT] Using pasted CV text")
 	} else {
-		// Calculate alphanumeric ratio
-		alnumCount := 0
-		nonSpaceCount := 0
-		for _, r := range trimmedText {
-			if !unicode.IsSpace(r) {
-				nonSpaceCount++
-				if unicode.IsLetter(r) || unicode.IsDigit(r) {
-					alnumCount++
+		log.Printf("[INPUT] Using dslipak fallback text extraction")
+	}
+
+	// Quality Check (only for text-based path)
+	if cvFileRef == nil {
+		trimmedText := strings.TrimSpace(extractedText)
+		isReadable := true
+		if len(trimmedText) < 200 {
+			isReadable = false
+		} else {
+			alnumCount := 0
+			nonSpaceCount := 0
+			for _, r := range trimmedText {
+				if !unicode.IsSpace(r) {
+					nonSpaceCount++
+					if unicode.IsLetter(r) || unicode.IsDigit(r) {
+						alnumCount++
+					}
 				}
 			}
+			if nonSpaceCount > 0 && float64(alnumCount)/float64(nonSpaceCount) < 0.4 {
+				isReadable = false
+			}
 		}
-		// If less than 40% of non-space characters are alphanumeric, it's likely garbage
-		if nonSpaceCount > 0 && float64(alnumCount)/float64(nonSpaceCount) < 0.4 {
-			isReadable = false
+
+		if !isReadable {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{
+				"error":   "unreadable_cv",
+				"message": "We could not fully read your CV. This usually happens with scanned images or complex layouts.",
+			})
+			return
 		}
 	}
 
-	if !isReadable {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error":   "unreadable_cv",
-			"message": "We could not fully read your CV. This usually happens with scanned images or complex layouts.",
+	// Establish SSE Stream
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "Streaming not supported", http.StatusInternalServerError)
+		return
+	}
+
+	// Keep-alive heartbeat to prevent timeouts (Render/Vercel)
+	stopHeartbeat := make(chan bool)
+	go func() {
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				fmt.Fprintf(w, ": keep-alive\n\n")
+				flusher.Flush()
+			case <-stopHeartbeat:
+				return
+			case <-r.Context().Done():
+				return
+			}
+		}
+	}()
+	defer close(stopHeartbeat)
+
+	// Call Gemini for analysis (now streams Phase 1 internally)
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+	defer cancel()
+	analysis, err := a.analyzeCV(ctx, extractedText, cvFileRef, jobDescription, targetRole, w, flusher)
+	if err != nil {
+		log.Printf("AI analysis failed: %v", err)
+		sendSSE(w, flusher, "error", map[string]string{
+			"message": "Failed to process CV. Please try again.",
 		})
 		return
 	}
 
-	// Call Gemini for analysis
-	analysis, err := a.analyzeCV(r.Context(), extractedText, jobDescription, targetRole)
-	if err != nil {
-		log.Printf("AI analysis failed: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to analyze CV with AI: %v", err), http.StatusInternalServerError)
-		return
-	}
+	// SSE: Stream Final Phase 2 Results
+	sendSSE(w, flusher, "phase2_complete", analysis)
 
-	// Send JSON response
+	// SSE: Signal Completion
+	sendSSE(w, flusher, "done", map[string]bool{"complete": true})
+
+	// JSON response (REMOVED: we use SSE now)
+	/*
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(analysis); err != nil {
 		log.Printf("Failed to encode JSON response: %v", err)
 	}
+	*/
 
 	// Logging Candidate Details
 	name := analysis.CVFacts.Contact.Name
@@ -713,7 +1208,287 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	log.Printf("[SUCCESS] %s | %s | %s | %d | %s", name, maskedPhone, targetRole, analysis.MatchScore, analysis.Strategy.Alignment)
 }
 
+func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
+	if a.setCORS(w, r) {
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var body struct {
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "Invalid body", http.StatusBadRequest)
+		return
+	}
+
+	adminKey := os.Getenv("ADMIN_KEY")
+	if adminKey == "" || body.Password != adminKey {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]string{"error": "invalid_password"})
+		return
+	}
+
+	// Generate session token
+	token := make([]byte, 32)
+	crand.Read(token)
+	sessionToken := fmt.Sprintf("%x", token)
+
+	// Store with 24h expiry
+	adminSessions.Store(sessionToken, time.Now().Add(24*time.Hour))
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"token": sessionToken})
+}
+
+func validateAdminSession(r *http.Request) bool {
+	authHeader := r.Header.Get("Authorization")
+	if !strings.HasPrefix(authHeader, "Bearer ") {
+		return false
+	}
+	token := strings.TrimPrefix(authHeader, "Bearer ")
+
+	val, ok := adminSessions.Load(token)
+	if !ok {
+		return false
+	}
+
+	expiry, ok := val.(time.Time)
+	if !ok || time.Now().After(expiry) {
+		adminSessions.Delete(token)
+		return false
+	}
+	return true
+}
+
+func (a *App) adminAuthCORS(w http.ResponseWriter, r *http.Request) bool {
+	if a.setCORS(w, r) {
+		return true
+	}
+	if r.Method == http.MethodOptions {
+		return false
+	}
+	if !validateAdminSession(r) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized"})
+		return true
+	}
+	return false
+}
+
+func (a *App) adminUsersHandler(w http.ResponseWriter, r *http.Request) {
+	if a.adminAuthCORS(w, r) {
+		return
+	}
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	url := fmt.Sprintf("%s/rest/v1/usage_tracking?order=created_at.desc&select=*", supabaseURL)
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Set("apikey", supabaseKey)
+	req.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil || resp.StatusCode >= 400 {
+		http.Error(w, "Supabase communication error", http.StatusInternalServerError)
+		return
+	}
+	defer resp.Body.Close()
+
+	w.Header().Set("Content-Type", "application/json")
+	io.Copy(w, resp.Body)
+}
+
+func (a *App) adminGrantHandler(w http.ResponseWriter, r *http.Request) {
+	if a.adminAuthCORS(w, r) {
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		UserID     string `json:"user_id"`
+		UsageLimit int    `json:"usage_limit"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.UserID == "" {
+		http.Error(w, "Invalid input", http.StatusBadRequest)
+		return
+	}
+
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	upsertURL := fmt.Sprintf("%s/rest/v1/usage_tracking", supabaseURL)
+	body, _ := json.Marshal(map[string]interface{}{
+		"user_id":     req.UserID,
+		"usage_limit": req.UsageLimit,
+	})
+	uReqPost, _ := http.NewRequest("POST", upsertURL, bytes.NewBuffer(body))
+	uReqPost.Header.Set("apikey", supabaseKey)
+	uReqPost.Header.Set("Authorization", "Bearer "+supabaseKey)
+	uReqPost.Header.Set("Content-Type", "application/json")
+	uReqPost.Header.Set("Prefer", "resolution=merge-duplicates")
+
+	client := &http.Client{}
+	respPost, err := client.Do(uReqPost)
+	if err != nil || respPost.StatusCode >= 400 {
+		http.Error(w, "Supabase update error", http.StatusInternalServerError)
+		return
+	}
+	defer respPost.Body.Close()
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":   true,
+		"user_id":   req.UserID,
+		"new_limit": req.UsageLimit,
+	})
+}
+
+func (a *App) adminLogsHandler(w http.ResponseWriter, r *http.Request) {
+	if a.adminAuthCORS(w, r) {
+		return
+	}
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	appLogBuffer.mu.Lock()
+	lines := make([]string, len(appLogBuffer.lines))
+	copy(lines, appLogBuffer.lines)
+	appLogBuffer.mu.Unlock()
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"logs": lines})
+}
+
+func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
+	if a.adminAuthCORS(w, r) {
+		return
+	}
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	client := &http.Client{}
+	totalUsers := 0
+	totalAnalyses := 0
+	usersAtLimit := 0
+	feedbackSubmissions := 0
+	newUsers7d := 0
+
+    urlGeneric := fmt.Sprintf("%s/rest/v1/usage_tracking?select=user_id,usage_count,usage_limit,feedback,created_at", supabaseURL)
+    genReq, _ := http.NewRequest("GET", urlGeneric, nil)
+	genReq.Header.Set("apikey", supabaseKey)
+	genReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+    genResp, _ := client.Do(genReq)
+    var rawRecords []map[string]interface{}
+    if genResp != nil && genResp.StatusCode < 400 {
+        json.NewDecoder(genResp.Body).Decode(&rawRecords)
+        genResp.Body.Close()
+        totalUsers = len(rawRecords)
+        sevendaysago := time.Now().AddDate(0, 0, -7)
+
+        for _, rec := range rawRecords {
+            if c, ok := rec["usage_count"].(float64); ok {
+                totalAnalyses += int(c)
+                
+                limit := 2
+                if l, ok := rec["usage_limit"].(float64); ok && l > 0 {
+                    limit = int(l)
+                }
+                
+                if int(c) >= limit {
+                    usersAtLimit++
+                }
+            }
+            if f, ok := rec["feedback"].(string); ok && f != "" {
+                feedbackSubmissions++
+            }
+            if ca, ok := rec["created_at"].(string); ok {
+                t, _ := time.Parse(time.RFC3339, ca)
+                if t.After(sevendaysago) {
+                    newUsers7d++
+                }
+            }
+        }
+    }
+
+	appLogBuffer.mu.Lock()
+	lines := make([]string, len(appLogBuffer.lines))
+	copy(lines, appLogBuffer.lines)
+	appLogBuffer.mu.Unlock()
+
+	roleDist := make(map[string]int)
+	alignDist := make(map[string]int)
+	alignDist["strong"] = 0
+	alignDist["moderate"] = 0
+	alignDist["weak"] = 0
+
+	totalScore := 0
+	scoreCount := 0
+
+	for _, line := range lines {
+		if strings.Contains(line, "[SUCCESS]") {
+			parts := strings.Split(line, "|")
+			if len(parts) >= 5 {
+				role := strings.TrimSpace(parts[2])
+				scoreStr := strings.TrimSpace(parts[3])
+				alignment := strings.ToLower(strings.TrimSpace(parts[4]))
+
+				roleDist[role]++
+				var score int
+				if n, err := fmt.Sscanf(scoreStr, "%d", &score); err == nil && n == 1 {
+					totalScore += score
+					scoreCount++
+				}
+				if alignment == "strong" || alignment == "moderate" || alignment == "weak" {
+					alignDist[alignment]++
+				}
+			}
+		}
+	}
+
+	avgScore := 0
+	if scoreCount > 0 {
+		avgScore = totalScore / scoreCount
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"total_users":            totalUsers,
+		"total_analyses":         totalAnalyses,
+		"users_at_limit":         usersAtLimit,
+		"feedback_submissions":   feedbackSubmissions,
+		"new_users_7d":           newUsers7d,
+		"role_distribution":      roleDist,
+		"avg_match_score":        avgScore,
+		"alignment_distribution": alignDist,
+	})
+}
+
 func main() {
+	multiWriter := io.MultiWriter(os.Stdout, appLogBuffer)
+	log.SetOutput(multiWriter)
 	// Initialize godotenv (loads .env if it exists)
 	err := godotenv.Load()
 	if err != nil {
@@ -736,6 +1511,14 @@ func main() {
 
 	app := &App{genaiClient: client}
 
+	// Start background cleanup for share records
+	go func() {
+		for {
+			cleanupOldShares()
+			time.Sleep(24 * time.Hour)
+		}
+	}()
+
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -743,6 +1526,12 @@ func main() {
 	})
 	http.HandleFunc("/process", app.processHandler)
 	http.HandleFunc("/usage", app.usageHandler)
+	http.HandleFunc("/share", app.shareHandler)
+	http.HandleFunc("/admin/login", app.adminLoginHandler)
+	http.HandleFunc("/admin/users", app.adminUsersHandler)
+	http.HandleFunc("/admin/grant", app.adminGrantHandler)
+	http.HandleFunc("/admin/logs", app.adminLogsHandler)
+	http.HandleFunc("/admin/analytics", app.adminAnalyticsHandler)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -752,10 +1541,22 @@ func main() {
 		port = ":" + port
 	}
 
-	log.Printf("Starting server on port %s...\n", port)
+	server := &http.Server{Addr: port}
 
-	err = http.ListenAndServe(port, nil)
-	if err != nil {
-		log.Fatalf("Server failed to start: %v", err)
-	}
+	go func() {
+		log.Printf("Starting server on port %s...\n", port)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("Server failed: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGTERM, syscall.SIGINT)
+	<-quit
+
+	log.Println("Shutting down gracefully...")
+	ctxShut, cancelShut := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancelShut()
+	server.Shutdown(ctxShut)
+	log.Println("Server stopped")
 }
