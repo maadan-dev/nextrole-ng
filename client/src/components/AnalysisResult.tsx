@@ -134,9 +134,24 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
     const id = await handleShare();
     if (id) {
       const url = `${window.location.origin}/share/${id}`;
-      navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          // Fallback for older browsers or non-secure contexts
+          const textArea = document.createElement("textarea");
+          textArea.value = url;
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textArea);
+        }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch (err) {
+        console.error('Failed to copy', err);
+      }
     }
   };
 
@@ -147,7 +162,27 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
       const score = data.match_score;
       const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
       const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      
+      // Try native share API first (good for mobile)
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'NextRole NG Score',
+            text: text,
+          });
+          return;
+        } catch (err) {
+          console.log('Native share cancelled or failed, falling back...');
+        }
+      }
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      // If mobile, use location.href to avoid popup blocker
+      if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+        window.location.href = waUrl;
+      } else {
+        window.open(waUrl, '_blank');
+      }
     }
   };
 
