@@ -218,6 +218,7 @@ const LandingPage = () => {
                 height="400"
                 frameBorder="0"
                 title="Join Waitlist"
+                loading="lazy"
                 style={{ border: 'none' }}
               ></iframe>
             </div>

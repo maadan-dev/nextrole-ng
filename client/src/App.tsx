@@ -1,20 +1,32 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import LandingPage from './pages/LandingPage';
-import ToolPage from './pages/ToolPage';
-import SharePage from './pages/SharePage';
-import AdminPage from './pages/AdminPage';
 import ScrollToTop from './components/ScrollToTop';
+
+// Lazy loading components to reduce initial JS bundle size
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const ToolPage = lazy(() => import('./pages/ToolPage'));
+const SharePage = lazy(() => import('./pages/SharePage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+// Simple loading fallback
+const PageLoader = () => (
+  <div className="min-h-screen bg-charcoal-900 flex items-center justify-center">
+    <div className="w-8 h-8 rounded-full border-2 border-accent-500 border-t-transparent animate-spin"></div>
+  </div>
+);
 
 function App() {
   return (
     <Router>
       <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/tool" element={<ToolPage />} />
-        <Route path="/share/:id" element={<SharePage />} />
-        <Route path="/admin" element={<AdminPage />} />
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/tool" element={<ToolPage />} />
+          <Route path="/share/:id" element={<SharePage />} />
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </Suspense>
     </Router>
   )
 }
