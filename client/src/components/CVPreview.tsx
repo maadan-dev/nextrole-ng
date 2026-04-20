@@ -11,6 +11,8 @@ interface CVPreviewProps {
   cvFacts: CVFacts;
   improvedBullets: ImprovedBullet[];
   tailoredSummary: string;
+  targetRole?: string;
+  seniorityLevel?: string;
 }
 
 const Editable = ({ 
@@ -87,7 +89,19 @@ const Editable = ({
   );
 };
 
-const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps) => {
+const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary, targetRole, seniorityLevel }: CVPreviewProps) => {
+  const isGraduateTrainee = targetRole === 'graduate-trainee';
+
+  // Seniority-aware summary label
+  const getSummaryLabel = () => {
+    if (isGraduateTrainee) return 'Professional Statement';
+    if (seniorityLevel) {
+      const level = seniorityLevel.toLowerCase();
+      if (level.includes('senior') || level.includes('executive') || level.includes('director') || level.includes('lead')) return 'Executive Summary';
+    }
+    return 'Professional Summary';
+  };
+  const summaryLabel = getSummaryLabel();
   // Live UI state
   const [draftFacts, setDraftFacts] = useState(cvFacts);
   const [draftBullets, setDraftBullets] = useState(improvedBullets);
@@ -156,7 +170,9 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
             <CVDocument 
               cvFacts={pdfFacts} 
               improvedBullets={pdfBullets} 
-              tailoredSummary={pdfSummary} 
+              tailoredSummary={pdfSummary}
+              targetRole={targetRole}
+              seniorityLevel={seniorityLevel}
             />
           }
           fileName={fileName}
@@ -227,10 +243,10 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </p>
       </header>
 
-      {/* Professional Summary */}
+      {/* === SECTION: Professional Summary / Statement === */}
       <section className="mb-6">
         <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
-          Professional Summary
+          {summaryLabel}
         </h2>
         <div className="mt-2 text-justify" style={{ fontSize: '10.5pt', lineHeight: '1.4' }}>
           <Editable 
@@ -243,7 +259,162 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </div>
       </section>
 
-      {/* Core Technical Skills */}
+      {/* === Graduate Trainee: Education FIRST === */}
+      {isGraduateTrainee && draftFacts.education && draftFacts.education.length > 0 && (
+        <section className="mb-6">
+          <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+            Education
+          </h2>
+          <div className="mt-3 space-y-3">
+            {draftFacts.education.map((edu, idx) => (
+              <div key={idx}>
+                <div className="flex justify-between items-baseline">
+                  <div>
+                    <h3 className="font-bold" style={{ fontSize: '11pt' }}>
+                      <Editable 
+                        value={edu.degree} 
+                        onSave={(val) => {
+                          const newEdu = [...draftFacts.education];
+                          newEdu[idx] = { ...edu, degree: val };
+                          const next = { ...draftFacts, education: newEdu };
+                          setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                        }} 
+                      />
+                    </h3>
+                    <div style={{ fontSize: '10.5pt' }}>
+                      <span className="italic text-slate-600 font-medium">
+                        <Editable 
+                          value={edu.institution} 
+                          onSave={(val) => {
+                            const newEdu = [...draftFacts.education];
+                            newEdu[idx] = { ...edu, institution: val };
+                            const next = { ...draftFacts, education: newEdu };
+                            setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                          }} 
+                          className="inline-block"
+                        />
+                      </span>
+                      {edu.grade && (
+                         <span className="italic text-slate-500 ml-2 flex inline-flex gap-1">
+                          — 
+                          <Editable 
+                            value={edu.grade} 
+                            onSave={(val) => {
+                              const newEdu = [...draftFacts.education];
+                              newEdu[idx] = { ...edu, grade: val };
+                              const next = { ...draftFacts, education: newEdu };
+                              setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                            }} 
+                          />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-slate-600" style={{ fontSize: '10pt' }}>
+                      <Editable 
+                        value={`${edu.start_date} ${edu.start_date && edu.end_date ? "–" : ""} ${edu.end_date}`} 
+                        onSave={(val) => {
+                          const parts = val.split(/[–-]/);
+                          const newEdu = [...draftFacts.education];
+                          newEdu[idx] = { ...edu, start_date: parts[0]?.trim() || "", end_date: parts[1]?.trim() || "" };
+                          const next = { ...draftFacts, education: newEdu };
+                          setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                        }} 
+                      />
+                    </div>
+                  </div>
+                </div>
+                {/* Relevant Coursework */}
+                {edu.coursework && edu.coursework.filter(Boolean).length > 0 && (
+                  <div className="mt-1.5 text-slate-600" style={{ fontSize: '9.5pt' }}>
+                    <span className="font-bold text-slate-500">Relevant Coursework: </span>
+                    <Editable
+                      value={edu.coursework.filter(Boolean).join(", ")}
+                      onSave={(val) => {
+                        const newEdu = [...draftFacts.education];
+                        newEdu[idx] = { ...edu, coursework: val.split(",").map(c => c.trim()).filter(Boolean) };
+                        const next = { ...draftFacts, education: newEdu };
+                        setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                      }}
+                      className="inline"
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* === Graduate Trainee: Academic Projects SECOND === */}
+      {isGraduateTrainee && draftFacts.projects && draftFacts.projects.length > 0 && (
+        <section className="mb-6">
+          <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
+            Academic Projects
+          </h2>
+          <div className="mt-3 space-y-4">
+            {draftFacts.projects.map((proj, idx) => (
+              <div key={idx}>
+                <div className="flex justify-between items-baseline">
+                  <h3 className="font-bold" style={{ fontSize: '11pt' }}>
+                    <Editable 
+                      value={proj.name} 
+                      onSave={(val) => {
+                        const newProjs = [...draftFacts.projects];
+                        newProjs[idx] = { ...proj, name: val };
+                        const next = { ...draftFacts, projects: newProjs };
+                        setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                      }} 
+                    />
+                  </h3>
+                  {proj.link && (
+                    <span className="text-blue-700 underline" style={{ fontSize: '9pt' }}>
+                      <Editable 
+                        value={proj.link} 
+                        onSave={(val) => {
+                          const newProjs = [...draftFacts.projects];
+                          newProjs[idx] = { ...proj, link: val };
+                          const next = { ...draftFacts, projects: newProjs };
+                          setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                        }} 
+                      />
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '10.5pt' }}>
+                  <Editable 
+                    value={proj.description} 
+                    multiline
+                    onSave={(val) => {
+                      const newProjs = [...draftFacts.projects];
+                      newProjs[idx] = { ...proj, description: val };
+                      const next = { ...draftFacts, projects: newProjs };
+                      setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                    }} 
+                  />
+                </div>
+                {proj.tech_stack && proj.tech_stack.length > 0 && (
+                  <div className="mt-1 font-bold text-slate-500 flex gap-1" style={{ fontSize: '9pt' }}>
+                    <span>Stack:</span>
+                    <Editable 
+                      value={proj.tech_stack.join(", ")} 
+                      onSave={(val) => {
+                        const newProjs = [...draftFacts.projects];
+                        newProjs[idx] = { ...proj, tech_stack: val.split(",").map(s => s.trim()).filter(Boolean) };
+                        const next = { ...draftFacts, projects: newProjs };
+                        setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                      }} 
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* === Core Technical Skills === */}
       {draftFacts.tools && draftFacts.tools.length > 0 && (
         <section className="mb-6">
           <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
@@ -261,7 +432,7 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </section>
       )}
 
-      {/* Professional Experience */}
+      {/* === Professional Experience === */}
       <section className="mb-6">
         <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
           Professional Experience
@@ -334,14 +505,12 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
                       onSave={(val) => {
                         const tailored = getTailoredBullets(role);
                         if (tailored.length > 0) {
-                          // Find this specific tailored bullet and update it
                           const targetBulletObj = tailored[bIdx];
                           const nextBullets = draftBullets.map(b => 
                             b === targetBulletObj ? { ...b, bullet: val } : b
                           );
                           setDraftBullets(nextBullets); setPdfBullets(nextBullets);
                         } else {
-                          // Edit original bullet in draftFacts
                           const newRoles = [...draftFacts.roles];
                           const newOriginalBullets = [...role.original_bullets];
                           newOriginalBullets[bIdx] = val;
@@ -360,8 +529,8 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </div>
       </section>
 
-      {/* Key Projects */}
-      {draftFacts.projects && draftFacts.projects.length > 0 && (
+      {/* === Non-Graduate: Key Projects (after Experience) === */}
+      {!isGraduateTrainee && draftFacts.projects && draftFacts.projects.length > 0 && (
         <section className="mb-6">
           <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
             Key Projects
@@ -427,78 +596,95 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary }: CVPreviewProps
         </section>
       )}
 
-      {/* Education */}
-      {draftFacts.education && draftFacts.education.length > 0 && (
+      {/* === Non-Graduate: Education (after Experience + Projects) === */}
+      {!isGraduateTrainee && draftFacts.education && draftFacts.education.length > 0 && (
         <section className="mb-6">
           <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>
             Education
           </h2>
           <div className="mt-3 space-y-3">
             {draftFacts.education.map((edu, idx) => (
-              <div key={idx} className="flex justify-between items-baseline">
-                <div>
-                  <h3 className="font-bold" style={{ fontSize: '11pt' }}>
-                    <Editable 
-                      value={edu.degree} 
-                      onSave={(val) => {
-                        const newEdu = [...draftFacts.education];
-                        newEdu[idx] = { ...edu, degree: val };
-                        const next = { ...draftFacts, education: newEdu };
-                        setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
-                      }} 
-                    />
-                  </h3>
-                  <div style={{ fontSize: '10.5pt' }}>
-                    <span className="italic text-slate-600 font-medium">
+              <div key={idx}>
+                <div className="flex justify-between items-baseline">
+                  <div>
+                    <h3 className="font-bold" style={{ fontSize: '11pt' }}>
                       <Editable 
-                        value={edu.institution} 
+                        value={edu.degree} 
                         onSave={(val) => {
                           const newEdu = [...draftFacts.education];
-                          newEdu[idx] = { ...edu, institution: val };
+                          newEdu[idx] = { ...edu, degree: val };
                           const next = { ...draftFacts, education: newEdu };
                           setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
                         }} 
-                        className="inline-block"
                       />
-                    </span>
-                    {edu.grade && (
-                       <span className="italic text-slate-500 ml-2 flex inline-flex gap-1">
-                        — 
+                    </h3>
+                    <div style={{ fontSize: '10.5pt' }}>
+                      <span className="italic text-slate-600 font-medium">
                         <Editable 
-                          value={edu.grade} 
+                          value={edu.institution} 
                           onSave={(val) => {
                             const newEdu = [...draftFacts.education];
-                            newEdu[idx] = { ...edu, grade: val };
+                            newEdu[idx] = { ...edu, institution: val };
                             const next = { ...draftFacts, education: newEdu };
                             setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
                           }} 
+                          className="inline-block"
                         />
                       </span>
-                    )}
+                      {edu.grade && (
+                         <span className="italic text-slate-500 ml-2 flex inline-flex gap-1">
+                          — 
+                          <Editable 
+                            value={edu.grade} 
+                            onSave={(val) => {
+                              const newEdu = [...draftFacts.education];
+                              newEdu[idx] = { ...edu, grade: val };
+                              const next = { ...draftFacts, education: newEdu };
+                              setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                            }} 
+                          />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-slate-600" style={{ fontSize: '10pt' }}>
+                      <Editable 
+                        value={`${edu.start_date} ${edu.start_date && edu.end_date ? "–" : ""} ${edu.end_date}`} 
+                        onSave={(val) => {
+                          const parts = val.split(/[–-]/);
+                          const newEdu = [...draftFacts.education];
+                          newEdu[idx] = { ...edu, start_date: parts[0]?.trim() || "", end_date: parts[1]?.trim() || "" };
+                          const next = { ...draftFacts, education: newEdu };
+                          setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
+                        }} 
+                      />
+                    </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-bold text-slate-600" style={{ fontSize: '10pt' }}>
-                    <Editable 
-                      value={`${edu.start_date} ${edu.start_date && edu.end_date ? "–" : ""} ${edu.end_date}`} 
+                {/* Relevant Coursework */}
+                {edu.coursework && edu.coursework.filter(Boolean).length > 0 && (
+                  <div className="mt-1.5 text-slate-600" style={{ fontSize: '9.5pt' }}>
+                    <span className="font-bold text-slate-500">Relevant Coursework: </span>
+                    <Editable
+                      value={edu.coursework.filter(Boolean).join(", ")}
                       onSave={(val) => {
-                        // Simple split by dash
-                        const parts = val.split(/[–-]/);
                         const newEdu = [...draftFacts.education];
-                        newEdu[idx] = { ...edu, start_date: parts[0]?.trim() || "", end_date: parts[1]?.trim() || "" };
+                        newEdu[idx] = { ...edu, coursework: val.split(",").map(c => c.trim()).filter(Boolean) };
                         const next = { ...draftFacts, education: newEdu };
                         setDraftFacts(next); setPdfFacts(next); setIsOriginal(false);
-                      }} 
+                      }}
+                      className="inline"
                     />
                   </div>
-                </div>
+                )}
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* Certifications */}
+      {/* === Certifications === */}
       {draftFacts.certifications && draftFacts.certifications.length > 0 && (
         <section className="mb-6">
           <h2 className="uppercase font-bold mb-1 border-b border-slate-300" style={{ fontSize: '9pt', letterSpacing: '0.15em' }}>

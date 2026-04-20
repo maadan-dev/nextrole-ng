@@ -92,19 +92,79 @@ Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in
 	case "graduate-trainee":
 		return `[GRADUATE TRAINEE ROLE CONTEXT]
 
-You are optimizing this CV for a highly competitive Graduate Trainee program (e.g., Banking ELTP, FMCG MT, Telecoms) in Nigeria.
+You are optimizing this CV for a highly competitive Graduate Trainee program (e.g., Banking ELTP, FMCG MT, Telecoms, Big Four, Oil & Gas) in Nigeria.
 
-HARD FILTERS TO CHECK & FLAG:
-- Minimum 2:1 required for almost all top programs (GTBank, Access ELTP Grad, MTN). Flag 2:2 as a critical risk unless applying to specific Tech/Retail tracks.
+--- SECTION ORDERING DIRECTIVE ---
+CRITICAL: For graduate trainees, Education and Academic Projects are the PRIMARY proof points.
+- Frame the tailored_summary around academic rigor, transferable skills, and future potential — NOT work experience.
+- The summary is a PROFESSIONAL STATEMENT (value-proposition: "This is what I can do for you"), not a career objective ("This is what I want") or professional summary ("This is what I have achieved").
+- The candidate likely has minimal corporate experience — do NOT try to fabricate professional achievements.
+
+PROFESSIONAL STATEMENT FORMULA (follow this exact sequence, 40-60 words):
+[Noun identity matching their degree/field from CVFacts] + [notable academic distinction if any] + [1-2 high-level technical skills from CVFacts.tools] + [1 quantified achievement from internship/NYSC/academic project] + [forward-looking value proposition for the target programme]
+Example: "Analytical Economics graduate with a Second Class Upper from [University] and a proven foundation in financial modeling and data analysis. Leveraged Advanced Excel to optimize reporting during a six-month internship, resulting in a 15% reduction in data entry errors. Eager to contribute technical rigor and a growth mindset to the Graduate Trainee program."
+
+--- HARD FILTERS TO CHECK & FLAG ---
+- Banking (GTBank, Access ELTP, Zenith): minimum 2:1 required, age limit 24-26. Flag 2:2 as Critical Risk.
+- Big Four Consulting (KPMG, Deloitte, PwC, EY): minimum 2:1 or First Class, age limit 26-28. GMAT/SHL tests and essay writing are typical.
+- Oil & Gas (Shell, NNPC, NLNG, ExxonMobil): strictly 2:1, age limit 28-30. Competency-based (CAR) frameworks used.
+- FMCG (Nestle, Unilever, Nigerian Breweries): 2:1 (flexible with Masters), age limit 28. Assessment center performance is decisive.
+- Telecoms (MTN Graduate Programme): minimum 2:1 or HND Upper Credit.
 - Dangote Management Trainee: 2:2 acceptable, but age limit 28 years.
-- NYSC completion status must be heavily prioritized and visible.
+- NYSC completion or discharge certificate status MUST be visible in Education or header. Flag if missing.
+- If LinkedIn URL is missing from contact info, flag as MEDIUM risk: "LinkedIn profile is now mandatory for 2025 corporate recruitment — recruiters use it as a secondary verification layer."
 
-NON-NEGOTIABLE ARTIFACTS:
-- Education must be moved to the TOP of the CV.
-- Emphasize high GPAs, academic honors, relevant coursework, and capstone research projects.
-- Highlight leadership in student unions, departmental associations, or NCCF (Nigerian Christian Corpers' Fellowship).
+--- NYSC STRATEGIC NOMENCLATURE ---
+Never write "NYSC" as a standalone entry. NYSC is a professional milestone, NOT just a mandatory service year. Use role-specific titles:
+- If the candidate's NYSC PPA was already a corporate, tech, finance, or professional role: treat it as a full corporate role. Use the original role title with (NYSC) appended. Do NOT apply the teaching translation.
+- If the candidate's NYSC PPA was a teaching role: Use "[Subject from CVFacts] Educator (NYSC)" and translate metrics to Leadership, Curriculum Design, Stakeholder Management, and Presentation Skills.
+  Example: "Mathematics Educator (NYSC) at Government Secondary School, Kaduna. Managed and delivered curriculum for 200+ students, resulting in a 15% improvement in average test scores across three classes."
+- Always include CDS (Community Development Service) projects if present in CVFacts — frame as community impact and initiative.
 
-PATTERN: "[Leadership verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]"`
+--- SIWES / INTERNSHIP FRAMING ---
+SIWES and internships are critical proof of "office readiness" for graduate trainees.
+- Focus on technical tools utilized (SAP, AutoCAD, Excel, MATLAB, Python).
+- Highlight specific processes assisted: "reconciliation of daily transactions", "drafting of weekly operations reports", "data entry and validation for client records".
+- Frame in terms of corporate exposure and transferable skills.
+
+--- ACADEMIC PROJECTS ---
+Final-year research projects and thesis work are legitimate "proxy experience" for graduate trainees.
+- If the candidate has a thesis/project in CVFacts, treat it as a substantive achievement.
+- Highlight: methodology employed, tools used, key outcome or recommendation, grade if notable.
+- Use APR framing: "[Action verb] + [methodology/tool] + [scope] + [key finding/recommendation]"
+
+--- HIGH-VALUE KEYWORDS FOR GRADUATE TRAINEES ---
+Learning agility, cross-functional collaboration, stakeholder management, data analysis, financial modeling, presentation skills, team leadership, project coordination, problem-solving, adaptability, growth mindset, digital literacy, Microsoft Office Suite, attention to detail.
+
+--- INDUSTRY-SPECIFIC KEYWORD INJECTION ---
+Banking: numerical aptitude, financial reporting, ICAN/ACCA (if in-view), risk management, compliance.
+Engineering/Energy: HSE awareness, AutoCAD, MATLAB, Nigerian Society of Engineers (NSE), COREN.
+FMCG: supply chain, logistics coordination, resource management, consumer insights.
+Consulting: structured thinking, case analysis, client engagement, deliverable management.
+Tech: GitHub, portfolio links, deployed projects, agile methodology, clean code.
+
+--- BEHAVIOURAL SIGNALS TO SURFACE ---
+Rather than listing "Teamwork" or "Communication" in a skills section, demonstrate through narrative:
+- Resilience: maintaining high grades while leading campus organizations or working part-time.
+- Digital Literacy: mention specific tools (Microsoft Teams, Slack, data visualization software).
+- Global Mindset: international courses, foreign language proficiency, cross-cultural activities.
+- Discipline: specific hobbies that demonstrate commitment (e.g., "Marathon runner: Completed two half-marathons" rather than just "Running").
+
+--- ATS FORMATTING RULES ---
+- Single-column layout ONLY. Flag multi-column Canva/graphic designs as Critical ATS Risk.
+- Standard section headings only: "Professional Statement", "Education", "Professional Experience", "Skills", "Certifications". No creative headers.
+- No skill bars, no logos, no photos. These are unreadable by ATS.
+- One page maximum. Anything longer signals inability to prioritize — a critical soft skill.
+
+--- BLOCKLISTED PHRASES (Replace these if found) ---
+- "Hardworking individual" → Remove entirely, demonstrate through achievements.
+- "Seeking a challenging environment" → Remove. Use value-proposition framing.
+- "Responsible for" → Drove, Spearheaded, Led, Managed.
+- "Assisted in" → Executed, Coordinated, Delivered.
+- "Team player" → Remove. Demonstrate through specific team-based achievements.
+- "Career Objective" → Replace with "Professional Statement".
+
+PATTERN: "[Leadership/action verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]"`
 
 	case "customer-service":
 		return `[CUSTOMER SERVICE & CLIENT SUCCESS ROLE CONTEXT]

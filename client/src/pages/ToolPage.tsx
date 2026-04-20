@@ -19,7 +19,7 @@ const LOADING_MESSAGES = [
 ];
 
 const ROLES = [
-  { value: "", label: "General", icon: "work" },
+  { value: "", label: "Other / Not Listed", icon: "more_horiz" },
   { value: "sales", label: "Sales & BD", icon: "trending_up" },
   { value: "tech", label: "Tech & Engineering", icon: "code" },
   { value: "admin", label: "Admin & Operations", icon: "folder_managed" },
@@ -454,6 +454,23 @@ function ToolPage() {
                   </button>
                 ))}
               </div>
+              {/* Role Intelligence Nudge */}
+              {targetRole === '' ? (
+                <div className="mt-4 p-4 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-3">
+                  <span className="material-symbols-outlined text-amber-400 text-lg mt-0.5 flex-shrink-0">lightbulb</span>
+                  <div>
+                    <p className="text-sm font-bold text-amber-300/90 mb-1">You're using generic mode</p>
+                    <p className="text-xs text-white/40 font-medium leading-relaxed">
+                      Picking a specific role unlocks <span className="text-white/60 font-bold">industry-specific intelligence</span> — tailored keywords, recruiter insights, NYSC framing rules, and formatting standards for your sector.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-3 text-[10px] text-white/25 font-medium flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-accent-500 text-xs">check_circle</span>
+                  Role-specific intelligence will be applied to your analysis.
+                </p>
+              )}
             </div>
 
             {/* JD Input */}

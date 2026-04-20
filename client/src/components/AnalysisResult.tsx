@@ -552,6 +552,7 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
                   cvFacts={data.cv_facts}
                   improvedBullets={data.improved_bullet_points}
                   tailoredSummary={data.tailored_summary}
+                  targetRole={targetRole}
                 />
               }
               fileName={data.cv_facts.contact.name ? `${data.cv_facts.contact.name.replace(/\s+/g, '-').toLowerCase()}-optimized-cv.pdf` : 'optimized-cv.pdf'}
@@ -580,6 +581,8 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
               cvFacts={data.cv_facts}
               improvedBullets={data.improved_bullet_points}
               tailoredSummary={data.tailored_summary}
+              targetRole={targetRole}
+              seniorityLevel={data.strategy?.seniority_level}
             />
           </div>
         </div>

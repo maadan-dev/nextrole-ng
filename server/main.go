@@ -142,6 +142,48 @@ func normalizeNumbers(nums []interface{}) []string {
 	return result
 }
 
+func formatEducation(education []Education) string {
+	var sb strings.Builder
+	for i, edu := range education {
+		sb.WriteString(fmt.Sprintf("Education %d: %s at %s", i+1, edu.Degree, edu.Institution))
+		if edu.Grade != "" {
+			sb.WriteString(fmt.Sprintf(" (Grade: %s)", edu.Grade))
+		}
+		if edu.StartDate != "" || edu.EndDate != "" {
+			sb.WriteString(fmt.Sprintf(" [%s - %s]", edu.StartDate, edu.EndDate))
+		}
+		if len(edu.Coursework) > 0 {
+			sb.WriteString(fmt.Sprintf("\n  Relevant Coursework: %s", strings.Join(edu.Coursework, ", ")))
+		}
+		sb.WriteString("\n")
+	}
+	if sb.Len() == 0 {
+		return "None provided"
+	}
+	return sb.String()
+}
+
+func formatProjects(projects []Project) string {
+	var sb strings.Builder
+	for i, proj := range projects {
+		sb.WriteString(fmt.Sprintf("Project %d: %s", i+1, proj.Name))
+		if proj.Description != "" {
+			sb.WriteString(fmt.Sprintf(" — %s", proj.Description))
+		}
+		if len(proj.TechStack) > 0 {
+			sb.WriteString(fmt.Sprintf(" [Stack: %s]", strings.Join(proj.TechStack, ", ")))
+		}
+		if proj.Link != "" {
+			sb.WriteString(fmt.Sprintf(" (%s)", proj.Link))
+		}
+		sb.WriteString("\n")
+	}
+	if sb.Len() == 0 {
+		return "None provided"
+	}
+	return sb.String()
+}
+
 type UsageRecord struct {
 	UserID             string `json:"user_id"`
 	UsageCount         int    `json:"usage_count"`
@@ -500,6 +542,8 @@ CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." or
 
 10. STRAIGHT TALK (honest_advice field): minimum 60 words, maximum 100 words. This is the most important section for the candidate. Be direct, specific, and honest. Name the actual gaps, name the actual strengths, and give one concrete actionable recommendation. If alignment is "weak" or recommended_action is "pivot_role", you MUST name at least one specific alternative Nigerian programme or company the candidate should target instead. Do not repeat what is already in the summary. Do not soften criticism with corporate language.
 
+11. LINKEDIN WARNING: If the candidate's LinkedIn field is empty or missing, add a risk_flag with issue: "No LinkedIn profile detected — this is now considered mandatory by most Nigerian corporate recruiters for verification and endorsement visibility." and severity: "medium".
+
 CANDIDATE ROLES (use exact role titles from this list only, in exact format "TITLE @ COMPANY". Original bullets are your source of truth — do not invent content not present here):
 %s
 
@@ -512,6 +556,8 @@ Roles:
 Achievements: %s
 Tools: %s
 Numbers: %s
+Education: %s
+Projects: %s
 
 --- ROLE CONTEXT RULES (STRICTLY APPLY THESE TO YOUR OUTPUT) ---
 %s
@@ -525,6 +571,8 @@ Numbers: %s
 		strings.Join(phase1.CVFacts.Achievements, "; "),
 		strings.Join(phase1.CVFacts.Tools, ", "),
 		strings.Join(numbersCleaned, ", "),
+		formatEducation(phase1.CVFacts.Education),
+		formatProjects(phase1.CVFacts.Projects),
 		getRoleContext(targetRole),
 		jobDescription,
 	)
