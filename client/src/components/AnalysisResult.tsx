@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import CVPreview from './CVPreview';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CVDocument from './CVDocument';
-import CompanyIntelligenceCards from './CompanyIntelligence';
+// import CompanyIntelligenceCards from './CompanyIntelligence';
 import FeedbackModal from './FeedbackModal';
 
 export interface CVContact {
@@ -92,7 +92,7 @@ const getScoreLabel = (score: number) => {
 };
 
 const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRole: string }) => {
-  const [activeTab, setActiveTab] = useState<'preview' | 'strategy' | 'market'>('strategy');
+  const [activeTab, setActiveTab] = useState<'preview' | 'strategy'>('strategy');
   const [showFullStrategy, setShowFullStrategy] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [hasSeenFeedback, setHasSeenFeedback] = useState(false);
