@@ -7,6 +7,8 @@ const LandingPage = lazy(() => import('./pages/LandingPage'));
 const ToolPage = lazy(() => import('./pages/ToolPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
 
 // Simple loading fallback
 const PageLoader = () => (
@@ -25,6 +27,8 @@ function App() {
           <Route path="/tool" element={<ToolPage />} />
           <Route path="/share/:id" element={<SharePage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
         </Routes>
       </Suspense>
     </Router>

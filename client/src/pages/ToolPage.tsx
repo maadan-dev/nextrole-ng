@@ -4,6 +4,7 @@ import AnalysisResult from '../components/AnalysisResult'
 import type { AnalysisResponse } from '../components/AnalysisResult'
 import { useUsageLimit } from '../hooks/useUsageLimit'
 import UsageLimitScreen from '../components/UsageLimitScreen'
+import Footer from '../components/Footer'
 
 type Step = 'UPLOAD' | 'ROLE_JD' | 'RESULTS' | 'LIMIT'
 type InputMode = 'file' | 'paste'
@@ -634,6 +635,7 @@ function ToolPage() {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   )
 }

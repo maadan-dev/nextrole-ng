@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import FeedbackModal from '../components/FeedbackModal';
+import Footer from '../components/Footer';
 
 const LandingPage = () => {
   return (
@@ -7,12 +9,10 @@ const LandingPage = () => {
       {/* Navbar */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-charcoal-900/80 backdrop-blur-md border-b border-white/5">
         <nav className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-accent-500 rounded-lg flex items-center justify-center">
-              <span className="material-symbols-outlined text-white font-bold text-lg">architecture</span>
-            </div>
-            <span className="text-lg font-bold tracking-tight text-white font-display">NextRole <span className="text-accent-500">NG</span></span>
-          </div>
+          <Link to="/" className="text-2xl font-black tracking-tighter flex items-center gap-3">
+            <img src="/logo.png" alt="Logo" className="w-10 h-10 rounded-xl object-contain bg-white" />
+            NextRole<span className="text-accent-500">NG</span>
+          </Link>
           <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-white/50">
             <a href="#how-it-works" className="hover:text-accent-500 transition-colors">Process</a>
             <a href="#demo" className="hover:text-accent-500 transition-colors">Demo</a>
@@ -52,34 +52,12 @@ const LandingPage = () => {
             {/* Preview Card */}
             <div className="relative animate-fade-up" style={{ animationDelay: '0.15s' }}>
               <div className="absolute inset-0 bg-accent-500/20 blur-[100px] rounded-full -z-10"></div>
-              <div className="minimal-card p-4 md:p-6 shadow-2xl relative overflow-hidden">
-                <div className="flex gap-4 items-stretch h-[400px]">
-                  {/* Before */}
-                  <div className="flex-1 bg-white/5 rounded-xl p-4 border border-white/5 grayscale opacity-40">
-                    <div className="w-12 h-2 bg-white/20 mb-4"></div>
-                    <div className="space-y-2">
-                       <div className="w-full h-1.5 bg-white/10"></div>
-                       <div className="w-full h-1.5 bg-white/10"></div>
-                       <div className="w-3/4 h-1.5 bg-white/10"></div>
-                    </div>
-                    <div className="mt-8 text-[8px] font-bold uppercase tracking-widest text-white/30 text-center">Before</div>
-                  </div>
-                  {/* After */}
-                  <div className="flex-1 bg-white/10 rounded-xl p-4 border border-accent-500/30 ring-1 ring-accent-500/20">
-                     <div className="w-16 h-2 bg-accent-500/40 mb-4 rounded-full"></div>
-                     <div className="space-y-3">
-                        <div className="w-full h-2 bg-white/20 rounded-full"></div>
-                        <div className="w-full h-2 bg-white/20 rounded-full"></div>
-                        <div className="w-5/6 h-2 bg-accent-500/30 rounded-full"></div>
-                        <div className="w-full h-2 bg-white/20 rounded-full"></div>
-                     </div>
-                     <div className="mt-12 space-y-2">
-                        <div className="w-full h-1.5 bg-white/10 rounded-full"></div>
-                        <div className="w-3/4 h-1.5 bg-white/10 rounded-full"></div>
-                     </div>
-                     <div className="mt-12 text-[10px] font-black uppercase tracking-[0.2em] text-accent-500 text-center">Optimized for Sales Role</div>
-                  </div>
-                </div>
+              <div className="minimal-card p-2 md:p-3 shadow-2xl relative overflow-hidden group">
+                <img 
+                  src="/hero-mockup.png" 
+                  alt="NextRole CV Transformation Mockup" 
+                  className="w-full h-auto rounded-xl shadow-2xl transform group-hover:scale-[1.02] transition-transform duration-700"
+                />
               </div>
             </div>
           </div>
@@ -239,17 +217,7 @@ const LandingPage = () => {
         </section>
       </main>
 
-      <footer className="py-12 px-4 md:px-6 border-t border-white/5 bg-charcoal-950">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-8">
-          <div>
-            <div className="text-lg font-extrabold tracking-tight mb-2 text-white">NextRole <span className="text-accent-500">NG</span></div>
-            <p className="text-white/30 text-[10px] font-bold uppercase tracking-widest">Built for Nigerian job seekers.</p>
-          </div>
-          <div className="text-[10px] font-bold text-white/20 uppercase tracking-widest">
-            © 2026 NextRole NG
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };
