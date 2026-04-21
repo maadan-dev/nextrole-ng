@@ -187,11 +187,16 @@ func formatProjects(projects []Project) string {
 }
 
 type UsageRecord struct {
-	UserID             string `json:"user_id"`
-	UsageCount         int    `json:"usage_count"`
-	UsageLimit         int    `json:"usage_limit"`
-	UnlockedByFeedback bool   `json:"unlocked_by_feedback"`
-	Feedback           string `json:"feedback"`
+	UserID             string    `json:"user_id"`
+	UsageCount         int       `json:"usage_count"`
+	UsageLimit         int       `json:"usage_limit"`
+	Feedback           string    `json:"feedback"`
+	UnlockedByFeedback bool      `json:"unlocked_by_feedback"`
+	Name               string    `json:"name"`
+	LastRole           string    `json:"last_role"`
+	LastScore          int       `json:"last_score"`
+	LastAlignment      string    `json:"last_alignment"`
+	CreatedAt          time.Time `json:"created_at,omitempty"`
 }
 
 type UsageRequest struct {
@@ -1305,14 +1310,29 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	// SSE: Signal Completion
 	sendSSE(w, flusher, "done", map[string]bool{"complete": true})
 
-	// JSON response (REMOVED: we use SSE now)
-	/*
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	if err := json.NewEncoder(w).Encode(analysis); err != nil {
-		log.Printf("Failed to encode JSON response: %v", err)
+	// Save results to Supabase usage record
+	if userID != "" {
+		supabaseURL := os.Getenv("SUPABASE_URL")
+		supabaseKey := os.Getenv("SUPABASE_KEY")
+		if supabaseURL != "" && supabaseKey != "" {
+			upsertURL := fmt.Sprintf("%s/rest/v1/usage_tracking", supabaseURL)
+			data := map[string]interface{}{
+				"user_id":        userID,
+				"name":           analysis.CVFacts.Contact.Name,
+				"last_role":      targetRole,
+				"last_score":     analysis.MatchScore,
+				"last_alignment": analysis.Strategy.Alignment,
+			}
+			body, _ := json.Marshal(data)
+			req, _ := http.NewRequest("POST", upsertURL, bytes.NewBuffer(body))
+			req.Header.Set("apikey", supabaseKey)
+			req.Header.Set("Authorization", "Bearer "+supabaseKey)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Prefer", "resolution=merge-duplicates")
+			client := &http.Client{}
+			client.Do(req)
+		}
 	}
-	*/
 
 	// Logging Candidate Details
 	name := analysis.CVFacts.Contact.Name
@@ -1526,75 +1546,57 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 	usersAtLimit := 0
 	feedbackSubmissions := 0
 	newUsers7d := 0
-
-    urlGeneric := fmt.Sprintf("%s/rest/v1/usage_tracking?select=user_id,usage_count,usage_limit,feedback,created_at", supabaseURL)
-    genReq, _ := http.NewRequest("GET", urlGeneric, nil)
-	genReq.Header.Set("apikey", supabaseKey)
-	genReq.Header.Set("Authorization", "Bearer "+supabaseKey)
-    genResp, _ := client.Do(genReq)
-    var rawRecords []map[string]interface{}
-    if genResp != nil && genResp.StatusCode < 400 {
-        json.NewDecoder(genResp.Body).Decode(&rawRecords)
-        genResp.Body.Close()
-        totalUsers = len(rawRecords)
-        sevendaysago := time.Now().AddDate(0, 0, -7)
-
-        for _, rec := range rawRecords {
-            if c, ok := rec["usage_count"].(float64); ok {
-                totalAnalyses += int(c)
-                
-                limit := 2
-                if l, ok := rec["usage_limit"].(float64); ok && l > 0 {
-                    limit = int(l)
-                }
-                
-                if int(c) >= limit {
-                    usersAtLimit++
-                }
-            }
-            if f, ok := rec["feedback"].(string); ok && f != "" {
-                feedbackSubmissions++
-            }
-            if ca, ok := rec["created_at"].(string); ok {
-                t, err := time.Parse(time.RFC3339Nano, ca)
-                if err == nil && t.After(sevendaysago) {
-                    newUsers7d++
-                }
-            }
-        }
-    }
-
-	appLogBuffer.mu.Lock()
-	lines := make([]string, len(appLogBuffer.lines))
-	copy(lines, appLogBuffer.lines)
-	appLogBuffer.mu.Unlock()
-
+	totalScore := 0
+	scoreCount := 0
 	roleDist := make(map[string]int)
 	alignDist := make(map[string]int)
 	alignDist["strong"] = 0
 	alignDist["moderate"] = 0
 	alignDist["weak"] = 0
 
-	totalScore := 0
-	scoreCount := 0
+	sevendaysago := time.Now().Add(-7 * 24 * time.Hour)
 
-	for _, line := range lines {
-		if strings.Contains(line, "[SUCCESS]") {
-			parts := strings.Split(line, "|")
-			if len(parts) >= 5 {
-				role := strings.TrimSpace(parts[2])
-				scoreStr := strings.TrimSpace(parts[3])
-				alignment := strings.ToLower(strings.TrimSpace(parts[4]))
+	urlGeneric := fmt.Sprintf("%s/rest/v1/usage_tracking?select=user_id,usage_count,usage_limit,feedback,created_at,last_role,last_score,last_alignment", supabaseURL)
+	genReq, _ := http.NewRequest("GET", urlGeneric, nil)
+	genReq.Header.Set("apikey", supabaseKey)
+	genReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+	genResp, _ := client.Do(genReq)
 
+	if genResp != nil && genResp.StatusCode < 400 {
+		var records []map[string]interface{}
+		json.NewDecoder(genResp.Body).Decode(&records)
+		genResp.Body.Close()
+
+		totalUsers = len(records)
+		for _, rec := range records {
+			if count, ok := rec["usage_count"].(float64); ok {
+				totalAnalyses += int(count)
+			}
+			limit := 2
+			if l, ok := rec["usage_limit"].(float64); ok && l > 0 {
+				limit = int(l)
+			}
+			if count, ok := rec["usage_count"].(float64); ok && int(count) >= limit {
+				usersAtLimit++
+			}
+			if f, ok := rec["feedback"].(string); ok && f != "" {
+				feedbackSubmissions++
+			}
+			if ca, ok := rec["created_at"].(string); ok {
+				t, err := time.Parse(time.RFC3339Nano, ca)
+				if err == nil && t.After(sevendaysago) {
+					newUsers7d++
+				}
+			}
+			if role, ok := rec["last_role"].(string); ok && role != "" {
 				roleDist[role]++
-				var score int
-				if n, err := fmt.Sscanf(scoreStr, "%d", &score); err == nil && n == 1 {
-					totalScore += score
-					scoreCount++
-				}
-				if alignment == "strong" || alignment == "moderate" || alignment == "weak" {
-					alignDist[alignment]++
-				}
+			}
+			if score, ok := rec["last_score"].(float64); ok && score > 0 {
+				totalScore += int(score)
+				scoreCount++
+			}
+			if align, ok := rec["last_alignment"].(string); ok && align != "" {
+				alignDist[strings.ToLower(align)]++
 			}
 		}
 	}
