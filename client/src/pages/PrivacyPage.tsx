@@ -5,10 +5,8 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-charcoal-900 text-white pb-20">
       <nav className="border-b border-white/5 py-6">
         <div className="max-w-4xl mx-auto px-6 flex justify-between items-center">
-          <Link to="/" className="text-xl font-bold tracking-tighter flex items-center gap-2">
-            <span className="w-8 h-8 bg-accent-500 rounded-lg flex items-center justify-center">
-                <span className="material-symbols-outlined text-white text-lg">bolt</span>
-            </span>
+          <Link to="/" className="text-xl font-bold tracking-tighter flex items-center gap-3">
+            <img src="/logo.png" alt="NextRole NG" className="w-8 h-8 object-contain" />
             NextRole<span className="text-accent-500">NG</span>
           </Link>
           <Link to="/" className="text-xs font-bold uppercase tracking-widest text-white/40 hover:text-white transition-colors">Back to Home</Link>

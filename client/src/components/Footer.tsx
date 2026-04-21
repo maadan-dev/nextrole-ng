@@ -8,8 +8,8 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-6">
         <div className="grid md:grid-cols-4 gap-12 mb-16">
           <div className="md:col-span-2">
-            <Link to="/" className="text-2xl font-bold tracking-tighter flex items-center gap-3 mb-6">
-              <img src="/logo.png" alt="NextRole NG" className="w-10 h-10 rounded-xl object-contain bg-white" />
+            <Link to="/" className="text-xl font-bold tracking-tighter flex items-center gap-3 mb-6">
+              <img src="/logo.png" alt="NextRole NG" className="w-8 h-8 object-contain" />
               NextRole<span className="text-accent-500">NG</span>
             </Link>
             <p className="text-white/40 max-w-sm leading-relaxed text-sm">

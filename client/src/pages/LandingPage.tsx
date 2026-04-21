@@ -10,7 +10,7 @@ const LandingPage = () => {
       <header className="fixed top-0 left-0 right-0 z-50 bg-charcoal-900/80 backdrop-blur-md border-b border-white/5">
         <nav className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
           <Link to="/" className="text-2xl font-black tracking-tighter flex items-center gap-3">
-            <img src="/logo.png" alt="Logo" className="w-10 h-10 rounded-xl object-contain bg-white" />
+            <img src="/logo.png" alt="Logo" className="w-10 h-10 object-contain" />
             NextRole<span className="text-accent-500">NG</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-white/50">
@@ -50,14 +50,29 @@ const LandingPage = () => {
             </div>
 
             {/* Preview Card */}
-            <div className="relative animate-fade-up" style={{ animationDelay: '0.15s' }}>
-              <div className="absolute inset-0 bg-accent-500/20 blur-[100px] rounded-full -z-10"></div>
-              <div className="minimal-card p-2 md:p-3 shadow-2xl relative overflow-hidden group">
-                <img 
-                  src="/hero-mockup.png" 
-                  alt="NextRole CV Transformation Mockup" 
-                  className="w-full h-auto rounded-xl shadow-2xl transform group-hover:scale-[1.02] transition-transform duration-700"
-                />
+            <div className="relative animate-fade-up group" style={{ animationDelay: '0.15s' }}>
+              <div className="absolute inset-0 bg-accent-500/15 blur-[120px] rounded-full -z-10 group-hover:bg-accent-500/25 transition-colors duration-700"></div>
+              
+              <div className="relative">
+                {/* Creative Labels */}
+                <div className="absolute top-6 left-6 z-20 px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-white/40 select-none">
+                  Initial CV
+                </div>
+                <div className="absolute top-6 right-6 z-20 px-3 py-1.5 bg-accent-500/20 backdrop-blur-md border border-accent-500/30 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-accent-500 shadow-[0_0_20px_rgba(20,184,166,0.2)] select-none flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-accent-500 rounded-full animate-pulse"></span>
+                  Optimized
+                </div>
+
+                <div className="minimal-card p-2 md:p-3 shadow-2xl relative overflow-hidden transition-all duration-700 group-hover:border-accent-500/30 group-hover:shadow-accent-500/10">
+                  <img 
+                    src="/cv-mockup.png" 
+                    alt="NextRole CV Transformation Mockup" 
+                    className="w-full h-auto rounded-xl opacity-95 group-hover:opacity-100 transition-all duration-700"
+                  />
+                  
+                  {/* Subtle Scan Overlay Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-accent-500/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none"></div>
+                </div>
               </div>
             </div>
           </div>
