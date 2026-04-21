@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	crand "crypto/rand"
@@ -12,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
 	"syscall"
 	"sync"
@@ -338,7 +340,7 @@ func (a *App) analyzeCV(
 		return model
 	}
 
-	generateWithRetry := func(model *genai.GenerativeModel, parts ...genai.Part) (*genai.GenerateContentResponse, error) {
+	generateWithRetry := func(ctx context.Context, model *genai.GenerativeModel, parts ...genai.Part) (*genai.GenerateContentResponse, error) {
 		resp, err := model.GenerateContent(ctx, parts...)
 		if err != nil {
 			if strings.Contains(err.Error(), "429") {
@@ -364,37 +366,30 @@ func (a *App) analyzeCV(
   "ats_readability_score": int
 }`
 	
-	intelPrompt := fmt.Sprintf(
-		"Perform a CV extraction and light keyword scan.\n\n"+
-			"OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments.\n"+
-			"%s\n\n"+
-			"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n"+
-			"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n"+
-			"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n"+
-			"--- CV ---\n%s\n\n--- JD ---\n%s",
-		extractionSchema, extractedText, jobDescription,
-	)
+	intelPrompt := "Perform a CV extraction and light keyword scan.\n\n" +
+		"OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments.\n" +
+		extractionSchema + "\n\n" +
+		"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n" +
+		"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n" +
+		"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n" +
+		"--- CV ---\n" + extractedText + "\n\n--- JD ---\n" + jobDescription
 
 	var phase1Parts []genai.Part
 
 	if cvFileRef != nil {
-		// Use Gemini multimodal — pass PDF directly
+		// Use Gemini multimodal — pass document directly
 		phase1Parts = []genai.Part{
 			genai.FileData{
 				URI:      cvFileRef.URI,
-				MIMEType: "application/pdf",
+				MIMEType: cvFileRef.MIMEType,
 			},
-			genai.Text(fmt.Sprintf(
-				"Extract structured CV data and perform keyword analysis from this PDF.\n\n"+
-				"OUTPUT STRICTLY VALID JSON.\n"+
-				"%s\n\n"+
-				"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n"+
-				"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n"+
-				"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n"+
-				"--- JD ---\n%s",
-				extractionSchema,
-				jobDescription,
-			)),
+			genai.Text("Extract structured CV data and perform keyword analysis from this document.\n\n" +
+				"OUTPUT STRICTLY VALID JSON.\n" +
+				extractionSchema + "\n\n" +
+				"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n" +
+				"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n" +
+				"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n" +
+				"--- JD ---\n" + jobDescription),
 		}
 	} else {
 		// Fallback: use extracted text as before
@@ -405,8 +400,15 @@ func (a *App) analyzeCV(
 
 	modelIntel := setupModel(GeminiModel, true)
 	
-	log.Printf("[PHASE-1-EXTRACTION] Starting extraction and analysis...")
-	respIntel, err := generateWithRetry(modelIntel, phase1Parts...)
+	phase1Ctx, phase1Cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer phase1Cancel()
+
+	if cvFileRef != nil {
+		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with file: URI=%s, MIME=%s", cvFileRef.URI, cvFileRef.MIMEType)
+	} else {
+		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with text (length: %d)", len(extractedText))
+	}
+	respIntel, err := generateWithRetry(phase1Ctx, modelIntel, phase1Parts...)
 	if err != nil {
 		if strings.Contains(err.Error(), "service_busy") {
 			sendSSE(w, flusher, "error", map[string]string{
@@ -542,7 +544,7 @@ CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." or
 
 10. STRAIGHT TALK (honest_advice field): minimum 60 words, maximum 100 words. This is the most important section for the candidate. Be direct, specific, and honest. Name the actual gaps, name the actual strengths, and give one concrete actionable recommendation. If alignment is "weak" or recommended_action is "pivot_role", you MUST name at least one specific alternative Nigerian programme or company the candidate should target instead. Do not repeat what is already in the summary. Do not soften criticism with corporate language.
 
-11. LINKEDIN WARNING: If the candidate's LinkedIn field is empty or missing, add a risk_flag with issue: "No LinkedIn profile detected — this is now considered mandatory by most Nigerian corporate recruiters for verification and endorsement visibility." and severity: "medium".
+11. LINKEDIN WARNING: If the candidate's LinkedIn field is empty or missing, check if the word "LinkedIn" exists in the CV text. If the word exists but the URL is missing (likely due to it being a hidden hyperlink), do not flag it as missing. Instead, add a risk_flag with issue: "Visible LinkedIn URL recommended — keeping your profile as a hidden hyperlink can prevent some legacy ATS systems from correctly indexing your profile." and severity: "low". Only flag as "medium" severity if the word "LinkedIn" is completely absent.
 
 CANDIDATE ROLES (use exact role titles from this list only, in exact format "TITLE @ COMPANY". Original bullets are your source of truth — do not invent content not present here):
 %s
@@ -579,8 +581,11 @@ Projects: %s
 
 	modelRewrite := setupModel(GeminiModel, true)
 	
+	phase2Ctx, phase2Cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer phase2Cancel()
+
 	log.Printf("[PHASE-2-STRATEGY] Starting strategy and generation...")
-	respRewrite, err := generateWithRetry(modelRewrite, genai.Text(rewritePrompt))
+	respRewrite, err := generateWithRetry(phase2Ctx, modelRewrite, genai.Text(rewritePrompt))
 	if err != nil {
 		if strings.Contains(err.Error(), "service_busy") {
 			sendSSE(w, flusher, "error", map[string]string{
@@ -1020,17 +1025,70 @@ func extractTextFallback(buf []byte) (string, error) {
 		return "", err
 	}
 	text := strings.TrimSpace(string(extractedBytes))
+
+	// Technical Fix: Scan raw PDF buffer for hidden LinkedIn URLs
+	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+linkedin\.com/[^\s"()<>]+`)
+	links := urlRe.FindAllString(string(buf), -1)
+	if len(links) > 0 {
+		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
+	}
+
 	if len(text) < 200 {
 		return "", fmt.Errorf("insufficient text extracted")
 	}
 	return text, nil
 }
 
+// extractDocxText is a lightweight native Go DOCX to text extractor.
+func extractDocxText(buf []byte) (string, error) {
+	reader, err := zip.NewReader(bytes.NewReader(buf), int64(len(buf)))
+	if err != nil {
+		return "", err
+	}
+	var docContent string
+	for _, f := range reader.File {
+		if f.Name == "word/document.xml" {
+			rc, err := f.Open()
+			if err != nil {
+				return "", err
+			}
+			defer rc.Close()
+			content, _ := io.ReadAll(rc)
+			docContent = string(content)
+			break
+		}
+	}
+	if docContent == "" {
+		return "", fmt.Errorf("could not find word/document.xml")
+	}
+	// Strip XML tags and unescape basic entities
+	re := regexp.MustCompile("<[^>]*>")
+	text := re.ReplaceAllString(docContent, " ")
+	text = strings.ReplaceAll(text, "&amp;", "&")
+	text = strings.ReplaceAll(text, "&lt;", "<")
+	text = strings.ReplaceAll(text, "&gt;", ">")
+	text = strings.ReplaceAll(text, "&quot;", "\"")
+	text = strings.ReplaceAll(text, "&apos;", "'")
+	
+	// Clean up whitespace
+	spaceRe := regexp.MustCompile(`\s+`)
+	text = strings.TrimSpace(spaceRe.ReplaceAllString(text, " "))
+
+	// Technical Fix: Scan for raw URLs in the XML attributes to capture hidden hyperlinks (like LinkedIn)
+	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+linkedin\.com/[^\s"<]+`)
+	links := urlRe.FindAllString(docContent, -1)
+	if len(links) > 0 {
+		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
+	}
+	
+	return text, nil
+}
+
 func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	if a.setCORS(w, r) {
 		return
 	}
-	ctx := r.Context()
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Only POST method is allowed", http.StatusMethodNotAllowed)
@@ -1094,7 +1152,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		log.Println("[INPUT] Using pasted CV text (raw text mode)")
 		extractedText = cvText
 	} else {
-		file, _, err := r.FormFile("file")
+		file, header, err := r.FormFile("file")
 		if err != nil {
 			http.Error(w, "Missing 'file' or 'cv_text' field in form", http.StatusBadRequest)
 			return
@@ -1108,41 +1166,59 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Upload PDF to Gemini Files API
-		uploadedFile, err := a.genaiClient.UploadFile(ctx,
-			"",
-			bytes.NewReader(buf),
-			&genai.UploadFileOptions{
-				MIMEType:    "application/pdf",
-				DisplayName: "candidate_cv.pdf",
-			},
-		)
-		if err != nil {
-			log.Printf("[PDF-UPLOAD] Gemini file upload failed: %v", err)
-			// Fallback: try dslipak extraction
-			extractedText, err = extractTextFallback(buf)
-			if err != nil {
-				// Establish SSE Stream briefly to send error
-				w.Header().Set("Content-Type", "text/event-stream")
-				w.Header().Set("Cache-Control", "no-cache")
-				w.Header().Set("Connection", "keep-alive")
-				flusher, ok := w.(http.Flusher)
-				if ok {
-					sendSSE(w, flusher, "error", map[string]string{
-						"message": "Could not read your PDF. Please try pasting your CV text instead.",
-					})
-				}
-				return
+		mimeType := "application/pdf"
+		if strings.HasSuffix(strings.ToLower(header.Filename), ".docx") {
+			mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+		}
+
+		// Special Handling for DOCX: extract text locally if needed
+		if strings.HasSuffix(strings.ToLower(header.Filename), ".docx") {
+			log.Printf("[DOCX-PREPROCESS] Extracting text from DOCX locally")
+			extractedText, err = extractDocxText(buf)
+			if err == nil {
+				log.Printf("[DOCX-PREPROCESS] Local extraction successful (length: %d)", len(extractedText))
+				// We have the text, so we don't strictly need the Files API upload for DOCX
+			} else {
+				log.Printf("[DOCX-PREPROCESS] Local extraction failed: %v — attempting Gemini upload anyway", err)
 			}
-		} else {
-			defer a.genaiClient.DeleteFile(ctx, uploadedFile.Name)
-			// Store file reference for Phase 1
-			cvFileRef = uploadedFile
+		}
+
+		// Only upload to Gemini if we didn't already extract text, or if it's a PDF
+		if extractedText == "" {
+			uploadedFile, err := a.genaiClient.UploadFile(ctx,
+				"",
+				bytes.NewReader(buf),
+				&genai.UploadFileOptions{
+					MIMEType:    mimeType,
+					DisplayName: "document",
+				},
+			)
+			if err != nil {
+				log.Printf("[UPLOAD-FAILED] Gemini file upload failed: %v", err)
+				// Fallback for PDF
+				extractedText, err = extractTextFallback(buf)
+				if err != nil {
+					// Establish SSE Stream briefly to send error
+					w.Header().Set("Content-Type", "text/event-stream")
+					w.Header().Set("Cache-Control", "no-cache")
+					w.Header().Set("Connection", "keep-alive")
+					flusher, ok := w.(http.Flusher)
+					if ok {
+						sendSSE(w, flusher, "error", map[string]string{
+							"message": "Could not read your document. Please try pasting your CV text instead.",
+						})
+					}
+					return
+				}
+			} else {
+				defer a.genaiClient.DeleteFile(ctx, uploadedFile.Name)
+				cvFileRef = uploadedFile
+			}
 		}
 	}
 
 	if cvFileRef != nil {
-		log.Printf("[INPUT] Using Gemini multimodal PDF extraction")
+		log.Printf("[INPUT] Using Gemini multimodal document extraction")
 	} else if strings.TrimSpace(cvText) != "" {
 		log.Printf("[INPUT] Using pasted CV text")
 	} else {
@@ -1214,9 +1290,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	defer close(stopHeartbeat)
 
 	// Call Gemini for analysis (now streams Phase 1 internally)
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
-	defer cancel()
-	analysis, err := a.analyzeCV(ctx, extractedText, cvFileRef, jobDescription, targetRole, w, flusher)
+	analysis, err := a.analyzeCV(r.Context(), extractedText, cvFileRef, jobDescription, targetRole, w, flusher)
 	if err != nil {
 		log.Printf("AI analysis failed: %v", err)
 		sendSSE(w, flusher, "error", map[string]string{
@@ -1253,7 +1327,16 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		maskedPhone = "****" + phone[len(phone)-1:]
 	}
 	
-	log.Printf("[SUCCESS] %s | %s | %s | %d | %s", name, maskedPhone, targetRole, analysis.MatchScore, analysis.Strategy.Alignment)
+	logRole := targetRole
+	if logRole == "" {
+		logRole = "unspecified"
+	}
+	logAlignment := analysis.Strategy.Alignment
+	if logAlignment == "" {
+		logAlignment = "N/A"
+	}
+	
+	log.Printf("[SUCCESS] %s | %s | %s | %d | %s", name, maskedPhone, logRole, analysis.MatchScore, logAlignment)
 }
 
 func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
@@ -1473,8 +1556,8 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
                 feedbackSubmissions++
             }
             if ca, ok := rec["created_at"].(string); ok {
-                t, _ := time.Parse(time.RFC3339, ca)
-                if t.After(sevendaysago) {
+                t, err := time.Parse(time.RFC3339Nano, ca)
+                if err == nil && t.After(sevendaysago) {
                     newUsers7d++
                 }
             }

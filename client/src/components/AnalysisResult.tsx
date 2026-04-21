@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import CVPreview from './CVPreview';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CVDocument from './CVDocument';
+import CompanyIntelligenceCards from './CompanyIntelligence';
+import FeedbackModal from './FeedbackModal';
 
 export interface CVContact {
   name: string;
@@ -90,8 +92,10 @@ const getScoreLabel = (score: number) => {
 };
 
 const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRole: string }) => {
-  const [activeTab, setActiveTab] = useState<'report' | 'cv'>('report');
+  const [activeTab, setActiveTab] = useState<'preview' | 'strategy' | 'market'>('strategy');
   const [showFullStrategy, setShowFullStrategy] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [hasSeenFeedback, setHasSeenFeedback] = useState(false);
   const isAtsRisk = data.ats_readability_score < 70;
   const isLowMatch = data.match_score < 45;
   const scoreLabel = getScoreLabel(data.match_score);
@@ -109,6 +113,17 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!hasSeenFeedback && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 150) {
+        setFeedbackOpen(true);
+        setHasSeenFeedback(true);
+      }
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [hasSeenFeedback]);
 
   const handleShare = async () => {
     if (shareId) return shareId;
@@ -207,33 +222,32 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
 
   return (
     <div className="space-y-8 text-left">
-      {/* Tab Switcher */}
-      <div className="flex p-1 bg-white/5 rounded-xl w-fit border border-white/10">
+      <div className="flex p-1 bg-white/5 rounded-xl w-fit border border-white/10 flex-wrap gap-1">
         <button
-          onClick={() => setActiveTab('report')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-200 ${
-            activeTab === 'report'
+          onClick={() => setActiveTab('strategy')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-200 ${
+            activeTab === 'strategy'
               ? 'bg-accent-500 text-white shadow-md'
               : 'text-white/40 hover:text-white/60'
           }`}
         >
           <span className="material-symbols-outlined text-sm">analytics</span>
-          Report
+          Strategy & Fixes
         </button>
         <button
-          onClick={() => setActiveTab('cv')}
-          className={`hidden md:flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-200 ${
-            activeTab === 'cv'
+          onClick={() => setActiveTab('preview')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all duration-200 ${
+            activeTab === 'preview'
               ? 'bg-accent-500 text-white shadow-md'
               : 'text-white/40 hover:text-white/60'
           }`}
         >
           <span className="material-symbols-outlined text-sm">description</span>
-          Optimized CV
+          CV Preview
         </button>
       </div>
 
-      {activeTab === 'report' ? (
+      {activeTab === 'strategy' && (
         <div className="space-y-8 animate-slide-right">
           {/* ATS Readability Alert */}
           {isAtsRisk && (
@@ -573,7 +587,9 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
             </p>
           </div>
         </div>
-      ) : (
+      )}
+
+      {activeTab === 'preview' && (
         <div className="animate-slide-right">
           {/* CV Preview stays light — it's a paper document */}
           <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
@@ -587,6 +603,8 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
           </div>
         </div>
       )}
+
+      <FeedbackModal isOpen={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 };

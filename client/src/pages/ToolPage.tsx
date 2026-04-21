@@ -320,7 +320,7 @@ function ToolPage() {
           <div className="animate-fade-up space-y-8">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Upload your CV</h2>
-              <p className="text-white/40 text-base font-medium">Upload a PDF or paste your CV text to get started.</p>
+              <p className="text-white/40 text-base font-medium">Upload a PDF, DOCX, or paste your CV text to get started.</p>
             </div>
 
             {/* Input mode toggle */}
@@ -335,7 +335,7 @@ function ToolPage() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-sm">upload_file</span>
-                  PDF File
+                  PDF / DOCX
                 </button>
                 <button
                   onClick={() => setInputMode('paste')}
@@ -363,7 +363,7 @@ function ToolPage() {
                 >
                   <input
                     type="file"
-                    accept=".pdf"
+                    accept=".pdf,.docx"
                     title=""
                     onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30"
@@ -388,7 +388,7 @@ function ToolPage() {
                         {file ? file.name : 'Drop your CV here or click to browse'}
                       </p>
                       <p className="text-xs text-white/30 font-semibold uppercase tracking-widest mt-2">
-                        {file ? 'Click to replace' : 'PDF format only'}
+                        {file ? 'Click to replace' : 'PDF or DOCX format'}
                       </p>
                     </div>
                   </div>

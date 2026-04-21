@@ -95,7 +95,7 @@ const LandingPage = () => {
 
             <div className="grid md:grid-cols-3 gap-8">
               {[
-                { icon: "upload_file", title: "Upload CV", desc: "Upload your PDF or paste your text — we handle the extraction." },
+                { icon: "upload_file", title: "Upload CV", desc: "Upload your PDF, Word (.docx), or paste your text — we handle the extraction." },
                 { icon: "target", title: "Choose job role", desc: "Select from tech, sales, or banking roles tailored for Nigeria." },
                 { icon: "auto_awesome", title: "Get optimized CV", desc: "Download your PDF optimized for ATS and human recruiters." }
               ].map((item, idx) => (
@@ -203,7 +203,7 @@ const LandingPage = () => {
             </div>
             <h2 className="text-3xl md:text-4xl font-extrabold mb-6 tracking-tight">Start with 2 free credits</h2>
             <p className="text-white/50 text-lg font-medium leading-relaxed mb-4 max-w-2xl mx-auto">
-              Every user gets <span className="text-white font-bold">2 free credits</span> — no signup, no card required. Upload your CV, pick a role, and get a fully optimized version in under 2 minutes.
+              Every user gets <span className="text-white font-bold">2 free credits</span> — no signup, no card required. Plus, get <span className="text-accent-500 font-bold">+1 extra credit</span> just by leaving a quick review after your first optimization.
             </p>
             <p className="text-white/40 text-base font-medium leading-relaxed mb-10 max-w-2xl mx-auto">
               We're building premium plans with unlimited optimizations and priority processing. Join the waitlist for early access and launch pricing.
