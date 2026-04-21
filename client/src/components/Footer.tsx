@@ -21,7 +21,7 @@ export default function Footer() {
             <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-white mb-6">Platform</h4>
             <ul className="space-y-4 text-sm text-white/40">
               <li><Link to="/tool" className="hover:text-accent-500 transition-colors">Analyzer</Link></li>
-              <li><Link to="/" className="#features" className="hover:text-accent-500 transition-colors">Features</Link></li>
+              <li><Link to="/" className="hover:text-accent-500 transition-colors">Features</Link></li>
               <li><Link to="/admin/login" className="hover:text-accent-500 transition-colors">Admin Panel</Link></li>
             </ul>
           </div>

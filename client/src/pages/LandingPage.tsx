@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import FeedbackModal from '../components/FeedbackModal';
 import Footer from '../components/Footer';
 
 const LandingPage = () => {
