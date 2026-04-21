@@ -40,6 +40,7 @@ function ToolPage() {
   const [pastedText, setPastedText] = useState('')
   const [jobDescription, setJobDescription] = useState('')
   const [targetRole, setTargetRole] = useState('')
+  const [agreedToTerms, setAgreedToTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -513,14 +514,36 @@ function ToolPage() {
               </button>
               <button
                 onClick={handleSubmit}
-                disabled={!jobDescription.trim()}
+                disabled={!jobDescription.trim() || !agreedToTerms}
                 className={`btn-primary text-base px-10 py-4 gap-3 ${
-                  !jobDescription.trim() ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : ''
+                  (!jobDescription.trim() || !agreedToTerms) ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : ''
                 }`}
               >
                 <span className="material-symbols-outlined text-lg">architecture</span>
                 Tailor My CV
               </button>
+            </div>
+
+            {/* Legal Disclaimer with Checkbox */}
+            <div className="flex justify-center pt-8 pb-2">
+              <label className="flex items-start gap-3 cursor-pointer group max-w-xs">
+                <div className="relative mt-0.5">
+                  <input 
+                    type="checkbox" 
+                    className="sr-only" 
+                    checked={agreedToTerms}
+                    onChange={(e) => setAgreedToTerms(e.target.checked)}
+                  />
+                  <div className={`w-5 h-5 rounded border transition-all flex items-center justify-center ${
+                    agreedToTerms ? 'bg-accent-500 border-accent-500' : 'bg-white/5 border-white/10 group-hover:border-white/20'
+                  }`}>
+                    {agreedToTerms && <span className="material-symbols-outlined text-white text-[14px] font-bold">check</span>}
+                  </div>
+                </div>
+                <span className="text-[10px] md:text-xs font-medium text-white/30 leading-relaxed text-left">
+                  I agree to the <a href="/terms" target="_blank" className="text-white/50 hover:text-accent-500 underline transition-colors">Terms of Service</a> and <a href="/privacy" target="_blank" className="text-white/50 hover:text-accent-500 underline transition-colors">Privacy Policy</a>.
+                </span>
+              </label>
             </div>
           </div>
         )}
