@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import CVPreview from './CVPreview';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CVDocument from './CVDocument';
@@ -98,6 +98,7 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
   const [hasSeenFeedback, setHasSeenFeedback] = useState(false);
   const isAtsRisk = data.ats_readability_score < 70;
   const isLowMatch = data.match_score < 45;
+  const straightTalkRef = useRef<HTMLDivElement>(null);
   const scoreLabel = getScoreLabel(data.match_score);
 
   const [shareId, setShareId] = useState<string | null>(null);
@@ -116,7 +117,12 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
 
   useEffect(() => {
     const handleScroll = () => {
-      if (!hasSeenFeedback && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 150) {
+      if (hasSeenFeedback || !straightTalkRef.current) return;
+      
+      const rect = straightTalkRef.current.getBoundingClientRect();
+      const isVisible = rect.top <= window.innerHeight - 100;
+      
+      if (isVisible) {
         setFeedbackOpen(true);
         setHasSeenFeedback(true);
       }
@@ -504,7 +510,7 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
               </div>
 
               {/* Straight Talk */}
-              <div className="minimal-card p-6 md:p-10 bg-charcoal-950 border-accent-500/10 relative overflow-hidden">
+              <div ref={straightTalkRef} className="minimal-card p-6 md:p-10 bg-charcoal-950 border-accent-500/10 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-48 h-48 bg-accent-500/5 rounded-full -mr-24 -mt-24 blur-3xl"></div>
                 <div className="flex flex-col lg:flex-row gap-6 lg:gap-10 relative z-10">
                   <div className="lg:w-1/3">
