@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 
 interface ShareRecord {
   score: number;
@@ -117,18 +118,42 @@ export default function SharePage() {
             </p>
           </div>
 
-          <div className="pt-8 border-t border-white/5 space-y-6">
+          <div className="pt-8 border-t border-white/5 space-y-4">
             <p className="text-white/60 font-medium italic">How do you compare?</p>
-            <Link 
-              to="/tool"
-              className="w-full inline-block py-4 px-8 bg-accent-500 hover:bg-accent-400 text-white rounded-xl font-bold transition-all shadow-lg shadow-accent-500/20 active:scale-[0.98] flex items-center justify-center gap-2"
-            >
-              Optimize my CV free
-              <span className="material-symbols-outlined text-lg">arrow_forward</span>
-            </Link>
+            <div className="flex flex-col gap-3">
+              <Link 
+                to="/tool"
+                className="w-full inline-block py-4 px-8 bg-accent-500 hover:bg-accent-400 text-white rounded-xl font-bold transition-all shadow-lg shadow-accent-500/20 active:scale-[0.98] flex items-center justify-center gap-2"
+              >
+                Optimize my CV free
+                <span className="material-symbols-outlined text-lg">arrow_forward</span>
+              </Link>
+              
+              <a 
+                href={`${apiBaseUrl}/share-image?id=${id}`}
+                download={`NextRole_NG_Score_${id}.png`}
+                className="w-full inline-block py-3 px-8 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm"
+              >
+                <span className="material-symbols-outlined text-base">download</span>
+                Download Score Card
+              </a>
+            </div>
           </div>
         </div>
       </div>
+
+      {data && (
+        <Helmet>
+          <title>{`NextRole NG | I scored ${data.score}%`}</title>
+          <meta property="og:title" content={`I scored ${data.score}% on NextRole NG`} />
+          <meta property="og:description" content={`${data.alignment} match for ${data.role} roles in the Nigerian job market`} />
+          <meta property="og:image" content={`${apiBaseUrl}/share-image?id=${id}`} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:type" content="website" />
+          <meta name="twitter:card" content="summary_large_image" />
+        </Helmet>
+      )}
       
       <p className="mt-8 text-white/20 text-[10px] font-bold uppercase tracking-widest">
         Professional AI CV Optimization • nextrole-ng.vercel.app

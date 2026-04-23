@@ -199,7 +199,7 @@ export default function AdminPage() {
             System Analytics
           </h2>
           {analytics ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white/5 border border-white/5 rounded-2xl p-6">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-2">Total Users</p>
                 <p className="text-4xl font-black text-white">{analytics.total_users}</p>
@@ -218,6 +218,11 @@ export default function AdminPage() {
                 <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-2">Engagement</p>
                 <p className="text-4xl font-black text-emerald-500">{analytics.feedback_submissions}</p>
                 <div className="mt-2 text-[10px] text-white/40 font-bold uppercase tracking-widest">Feedback Count</div>
+              </div>
+              <div className="bg-white/5 border border-white/5 rounded-2xl p-6">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-2">Total Referrals</p>
+                <p className="text-4xl font-black text-blue-500">{analytics.total_referrals || 0}</p>
+                <div className="mt-2 text-[10px] text-white/40 font-bold uppercase tracking-widest">Successful</div>
               </div>
             </div>
           ) : (

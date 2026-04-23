@@ -7,8 +7,11 @@ import (
 	crand "crypto/rand"
 	"encoding/json"
 	"fmt"
+	"image/color"
+	"image/png"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -20,6 +23,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/fogleman/gg"
 	mrand "math/rand"
 	"github.com/dslipak/pdf"
 	"github.com/google/generative-ai-go/genai"
@@ -57,6 +61,7 @@ type RiskFlag struct {
 
 type AnalysisResponse struct {
 	IsCV                 bool             `json:"is_cv"`
+	Degraded             bool             `json:"degraded"`
 	MatchScore           int              `json:"match_score"`
 	ATSReadabilityScore  int              `json:"ats_readability_score"`
 	MatchedKeywords      []string         `json:"matched_keywords"`
@@ -130,7 +135,11 @@ type Phase1Result struct {
 
 type Phase2Result struct {
 	Strategy             Strategy         `json:"strategy"`
-	MatchScore           int              `json:"match_score"`
+	MatchedKeywordCount  int              `json:"matched_keyword_count"`
+	TotalJDKeywords      int              `json:"total_jd_keywords"`
+	AlignmentLevel       string           `json:"alignment_level"`
+	RiskFlagCount        int              `json:"risk_flag_count"`
+	BulletQuality        string           `json:"bullet_quality"`
 	ImprovedBulletPoints []ImprovedBullet `json:"improved_bullet_points"`
 	TailoredSummary      string           `json:"tailored_summary"`
 	HonestAdvice         string           `json:"honest_advice"`
@@ -499,7 +508,11 @@ Based on the candidate's CV facts and the job description, formulate a strategic
 
 OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments. Do not include explanations outside the JSON.
 {
-  "match_score": int,
+  "matched_keyword_count": int,
+  "total_jd_keywords": int,
+  "alignment_level": "string (none, weak, moderate, strong, excellent)",
+  "risk_flag_count": int,
+  "bullet_quality": "string (poor, fair, good, strong)",
   "strategy": {
     "target_positioning": "string",
     "narrative_angle": "string",
@@ -514,7 +527,6 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
     "bullet_focus": "string",
     "ats_strategy": "string",
     "confidence_score": int,
-    "alignment": "string (strong, moderate, weak)",
     "recommended_action": "string (proceed, upskill, pivot_role, risky)"
   },
   "improved_bullet_points": [
@@ -525,10 +537,12 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
 }
 
 --- STRATEGY RULES ---
-1. Enforcement: alignment must be exactly one of: strong, moderate, weak.
-2. Enforcement: recommended_action must be exactly one of: proceed, upskill, pivot_role, risky.
-3. Enforcement: market_tier must be exactly one of: tier_1, tier_2, tier_3.
-4. HONESTY RULE: If the candidate is a poor fit for the job description, you must clearly reflect this in: alignment = "weak" and recommended_action = "pivot_role" or "risky".
+1. Enforcement: alignment_level must be exactly one of: none, weak, moderate, strong, excellent.
+2. Enforcement: bullet_quality must be exactly one of: poor, fair, good, strong.
+3. Enforcement: recommended_action must be exactly one of: proceed, upskill, pivot_role, risky.
+4. Enforcement: market_tier must be exactly one of: tier_1, tier_2, tier_3.
+5. HONESTY RULE: If the candidate is a poor fit for the job description, you must clearly reflect this in: alignment_level = "none" or "weak" and recommended_action = "pivot_role" or "risky".
+6. matched_keyword_count = number of JD keywords that appear in the candidate's CV. total_jd_keywords = total number of distinct technical/role keywords extracted from the JD. risk_flag_count = total number of risk_flags entries.
 
 --- GENERATION RULES ---
 ROLE FORMAT RULE: Each bullet's "role" field MUST use the exact format "TITLE @ COMPANY" matching one of the candidate roles listed above. Example: "Data Analyst Intern (NYSC) @ Cowrywise". No variations, no reversals, no title-only values.
@@ -553,14 +567,11 @@ CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." or
 
 11. LINKEDIN WARNING: If the candidate's LinkedIn field is empty or missing, check if the word "LinkedIn" exists in the CV text. If the word exists but the URL is missing (likely due to it being a hidden hyperlink), do not flag it as missing. Instead, add a risk_flag with issue: "Visible LinkedIn URL recommended — keeping your profile as a hidden hyperlink can prevent some legacy ATS systems from correctly indexing your profile." and severity: "low". Only flag as "medium" severity if the word "LinkedIn" is completely absent.
 
-CANDIDATE ROLES (use exact role titles from this list only, in exact format "TITLE @ COMPANY". Original bullets are your source of truth — do not invent content not present here):
-%s
-
-ABSENT KEYWORDS — these skills are not in the candidate's CV. Do not introduce them into bullets under any circumstance. If the JD requires these and they are genuinely absent, reflect that honestly in match_score and weak_areas only. Do not compensate by injecting other skills: %s
+ABSENT KEYWORDS — these skills are not in the candidate's CV. Do not introduce them into bullets under any circumstance. If the JD requires these and they are genuinely absent, reflect that honestly in alignment_level and weak_areas only. Do not compensate by injecting other skills: %s
 JD KEYWORDS (Include at least one in every bullet): %s
 
 --- VERIFIED FACTS ---
-Roles: 
+Roles (use exact role titles from this list only, in exact format "TITLE @ COMPANY". Original bullets are your source of truth — do not invent content not present here): 
 %s
 Achievements: %s
 Tools: %s
@@ -573,7 +584,6 @@ Projects: %s
 
 --- JD ---
 %s`,
-		rolesBlock.String(),
 		missingKeywordsStr,
 		keywordsRaw,
 		rolesBlock.String(),
@@ -604,6 +614,7 @@ Projects: %s
 			})
 		}
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] FAILED: %v -> Gracefully returning Phase 1 facts instead of crashing.", err)
+		finalAnalysis.Degraded = true
 		return finalAnalysis, nil // Graceful Fallback
 	}
 
@@ -625,24 +636,54 @@ Projects: %s
 	if err := json.Unmarshal([]byte(rewriteRaw), &phase2); err != nil {
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] JSON PARSING FAILED: %v\nRaw Output: %s", err, rewriteRaw)
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] Gracefully returning Phase 1 facts instead of crashing.")
+		finalAnalysis.Degraded = true
 		return finalAnalysis, nil // Graceful Fallback
 	} else {
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] SUCCESS")
 
+		// DETERMINISTIC SCORE COMPUTATION from raw signals
+		alignmentScoreMap := map[string]float64{
+			"none": 0, "weak": 0.2, "moderate": 0.5,
+			"strong": 0.8, "excellent": 1.0,
+		}
+		bulletScoreMap := map[string]float64{
+			"poor": 0, "fair": 0.3, "good": 0.7, "strong": 1.0,
+		}
+
+		keywordRatio := 0.5 // default when no JD keywords
+		if phase2.TotalJDKeywords > 0 {
+			keywordRatio = float64(phase2.MatchedKeywordCount) / float64(phase2.TotalJDKeywords)
+		}
+
+		alignVal := alignmentScoreMap[strings.ToLower(phase2.AlignmentLevel)]
+		bulletVal := bulletScoreMap[strings.ToLower(phase2.BulletQuality)]
+		riskPenalty := math.Max(0, 1.0-float64(phase2.RiskFlagCount)*0.2)
+
+		rawScore := (0.4 * keywordRatio) +
+			(0.3 * alignVal) +
+			(0.2 * bulletVal) +
+			(0.1 * riskPenalty)
+
+		computedScore := int(math.Round(rawScore * 100))
+		log.Printf("[SCORING] kwRatio=%.2f align=%s(%.1f) bullet=%s(%.1f) riskFlags=%d penalty=%.1f -> score=%d",
+			keywordRatio, phase2.AlignmentLevel, alignVal, phase2.BulletQuality, bulletVal, phase2.RiskFlagCount, riskPenalty, computedScore)
+
+		// Derive alignment label from alignment_level signal
+		alignmentLabel := "moderate"
+		switch strings.ToLower(phase2.AlignmentLevel) {
+		case "none", "weak":
+			alignmentLabel = "weak"
+		case "moderate":
+			alignmentLabel = "moderate"
+		case "strong", "excellent":
+			alignmentLabel = "strong"
+		}
+		phase2.Strategy.Alignment = alignmentLabel
+
 		// OUTPUT VERIFICATION
 		log.Printf("[VERIFICATION] Running output checks...")
 
-		// Check 1: Alignment vs match score consistency
-		if phase2.Strategy.Alignment == "weak" && phase2.MatchScore > 65 {
-			log.Printf("[VERIFICATION] Inconsistent: alignment=weak but score=%d — correcting score", phase2.MatchScore)
-			phase2.MatchScore = 44
-		}
-		if phase2.Strategy.Alignment == "strong" && phase2.MatchScore < 60 {
-			log.Printf("[VERIFICATION] Inconsistent: alignment=strong but score=%d — correcting score", phase2.MatchScore)
-			phase2.MatchScore = 72
-		}
-
-		// Check 2: Summary word count
+		// Check 1: Summary word count
 		summaryWords := len(strings.Fields(phase2.TailoredSummary))
 		if summaryWords > 70 {
 			log.Printf("[VERIFICATION] Summary too long: %d words — will truncate", summaryWords)
@@ -653,7 +694,7 @@ Projects: %s
 			log.Printf("[VERIFICATION] Summary too short: %d words", summaryWords)
 		}
 
-		// Check 3: Bullet role matching
+		// Check 2: Bullet role matching
 		validRoles := make(map[string]bool)
 		for _, r := range phase1.CVFacts.Roles {
 			key := strings.ToLower(strings.TrimSpace(fmt.Sprintf("%s @ %s", r.Title, r.Company)))
@@ -681,14 +722,14 @@ Projects: %s
 			phase2.ImprovedBulletPoints = validBullets
 		}
 
-		// Check 4: Honest advice minimum length
+		// Check 3: Honest advice minimum length
 		honestyWords := len(strings.Fields(phase2.HonestAdvice))
 		if honestyWords < 30 {
 			log.Printf("[VERIFICATION] Honest advice too short: %d words", honestyWords)
 		}
 
-		// Check 5: Recommended action vs alignment consistency
-		if phase2.Strategy.Alignment == "weak" &&
+		// Check 4: Recommended action vs alignment consistency
+		if alignmentLabel == "weak" &&
 			phase2.Strategy.RecommendedAction == "proceed" {
 			log.Printf("[VERIFICATION] Inconsistent: alignment=weak but recommended_action=proceed — correcting")
 			phase2.Strategy.RecommendedAction = "pivot_role"
@@ -702,12 +743,12 @@ Projects: %s
 		finalAnalysis.TailoredSummary = phase2.TailoredSummary
 		finalAnalysis.HonestAdvice = phase2.HonestAdvice
 		finalAnalysis.Strategy = phase2.Strategy
-		finalAnalysis.MatchScore = phase2.MatchScore
+		finalAnalysis.MatchScore = computedScore
 		
-		// Map Status String explicitly internally
-		if finalAnalysis.MatchScore >= 75 && finalAnalysis.Strategy.Alignment == "strong" {
+		// Map Status String from deterministic score + derived alignment
+		if computedScore >= 75 && alignmentLabel == "strong" {
 			finalAnalysis.CandidateStatus = "High Potential"
-		} else if finalAnalysis.MatchScore < 50 || finalAnalysis.Strategy.Alignment == "weak" {
+		} else if computedScore < 50 || alignmentLabel == "weak" {
 			finalAnalysis.CandidateStatus = "Misaligned"
 		} else {
 			finalAnalysis.CandidateStatus = "Needs Work"
@@ -852,6 +893,157 @@ func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+}
+
+func (a *App) shareImageHandler(w http.ResponseWriter, r *http.Request) {
+	if a.setCORS(w, r) {
+		return
+	}
+
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		a.renderGenericShareImage(w)
+		return
+	}
+
+	// Fetch share record from Supabase
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	url := fmt.Sprintf("%s/rest/v1/share_records?id=eq.%s&select=*", supabaseURL, id)
+	fetchReq, err := http.NewRequestWithContext(r.Context(), "GET", url, nil)
+	if err != nil {
+		a.renderGenericShareImage(w)
+		return
+	}
+	fetchReq.Header.Set("apikey", supabaseKey)
+	fetchReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Do(fetchReq)
+	if err != nil {
+		a.renderGenericShareImage(w)
+		return
+	}
+	defer resp.Body.Close()
+
+	var records []ShareRecord
+	if err := json.NewDecoder(resp.Body).Decode(&records); err != nil || len(records) == 0 {
+		a.renderGenericShareImage(w)
+		return
+	}
+
+	rec := records[0]
+	a.renderScoreCard(w, rec.Score, rec.Status, rec.Role, rec.Alignment)
+}
+
+func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string) {
+	const W, H = 1200, 630
+	dc := gg.NewContext(W, H)
+
+	// Background
+	dc.SetColor(color.RGBA{26, 26, 46, 255})
+	dc.Clear()
+
+	// Decorative arc behind score
+	tealColor := color.RGBA{0, 212, 170, 255}
+	dc.SetColor(color.RGBA{0, 212, 170, 30})
+	dc.SetLineWidth(4)
+	dc.DrawArc(W/2, H/2-20, 160, -math.Pi*0.8, math.Pi*0.8)
+	dc.Stroke()
+	dc.SetColor(color.RGBA{0, 212, 170, 15})
+	dc.SetLineWidth(2)
+	dc.DrawArc(W/2, H/2-20, 200, -math.Pi*0.6, math.Pi*0.6)
+	dc.Stroke()
+
+	// Top-left: NextRole NG logo text
+	dc.SetColor(tealColor)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28); err != nil {
+		dc.LoadFontFace("", 28) // fallback
+	}
+	dc.DrawStringAnchored("NextRole NG", 50, 45, 0, 0.5)
+
+	// Center: Large score
+	dc.SetColor(color.White)
+	scoreText := fmt.Sprintf("%d%%", score)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 120); err != nil {
+		dc.LoadFontFace("", 120)
+	}
+	dc.DrawStringAnchored(scoreText, W/2, H/2-50, 0.5, 0.5)
+
+	// Below score: Status label
+	dc.SetColor(tealColor)
+	statusText := strings.ToUpper(status)
+	if statusText == "" {
+		statusText = strings.ToUpper(alignment)
+	}
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24); err != nil {
+		dc.LoadFontFace("", 24)
+	}
+	dc.DrawStringAnchored(statusText, W/2, H/2+50, 0.5, 0.5)
+
+	// Below that: Role
+	dc.SetColor(color.RGBA{160, 160, 180, 255})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18); err != nil {
+		dc.LoadFontFace("", 18)
+	}
+	if role != "" {
+		dc.DrawStringAnchored(role, W/2, H/2+90, 0.5, 0.5)
+	}
+
+	// Bottom-left: URL
+	dc.SetColor(color.RGBA{100, 100, 120, 255})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14); err != nil {
+		dc.LoadFontFace("", 14)
+	}
+	dc.DrawStringAnchored("nextrole-ng.vercel.app", 50, H-30, 0, 0.5)
+
+	// Bottom-right: Powered by
+	dc.DrawStringAnchored("Powered by Gemini AI \u2022 Made for Nigeria", W-50, H-30, 1, 0.5)
+
+	// Encode and send
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	var buf bytes.Buffer
+	png.Encode(&buf, dc.Image())
+	w.Write(buf.Bytes())
+}
+
+func (a *App) renderGenericShareImage(w http.ResponseWriter) {
+	const W, H = 1200, 630
+	dc := gg.NewContext(W, H)
+
+	// Background
+	dc.SetColor(color.RGBA{26, 26, 46, 255})
+	dc.Clear()
+
+	tealColor := color.RGBA{0, 212, 170, 255}
+
+	// Center: Brand
+	dc.SetColor(tealColor)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 48); err != nil {
+		dc.LoadFontFace("", 48)
+	}
+	dc.DrawStringAnchored("NextRole NG", W/2, H/2-40, 0.5, 0.5)
+
+	dc.SetColor(color.RGBA{160, 160, 180, 255})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22); err != nil {
+		dc.LoadFontFace("", 22)
+	}
+	dc.DrawStringAnchored("AI-Powered CV Optimization for Nigeria", W/2, H/2+20, 0.5, 0.5)
+
+	// Bottom
+	dc.SetColor(color.RGBA{100, 100, 120, 255})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14); err != nil {
+		dc.LoadFontFace("", 14)
+	}
+	dc.DrawStringAnchored("nextrole-ng.vercel.app", W/2, H-30, 0.5, 0.5)
+
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	var buf bytes.Buffer
+	png.Encode(&buf, dc.Image())
+	w.Write(buf.Bytes())
 }
 
 func cleanupOldShares() {
@@ -1835,6 +2027,7 @@ func main() {
 	http.HandleFunc("/process", app.processHandler)
 	http.HandleFunc("/usage", app.usageHandler)
 	http.HandleFunc("/share", app.shareHandler)
+	http.HandleFunc("/share-image", app.shareImageHandler)
 	http.HandleFunc("/waitlist", app.waitlistHandler)
 	http.HandleFunc("/admin/login", app.adminLoginHandler)
 	http.HandleFunc("/admin/users", app.adminUsersHandler)

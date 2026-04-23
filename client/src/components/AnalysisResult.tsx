@@ -73,6 +73,7 @@ export interface Strategy {
 
 export interface AnalysisResponse {
   is_cv: boolean;
+  degraded: boolean;
   match_score: number;
   ats_readability_score: number;
   matched_keywords: string[];
@@ -92,7 +93,7 @@ const getScoreLabel = (score: number) => {
   return { text: 'Needs Work', color: 'text-red-400' };
 };
 
-const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRole: string }) => {
+const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisResponse, targetRole: string, onStartNew?: () => void }) => {
   const [activeTab, setActiveTab] = useState<'preview' | 'strategy'>('strategy');
   const [showFullStrategy, setShowFullStrategy] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -230,6 +231,31 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
 
   return (
     <div className="space-y-8 text-left">
+      {/* Degraded Result Banner */}
+      {data.degraded && (
+        <div className="minimal-card p-5 md:p-6 border-amber-500/30 bg-amber-500/[0.06] flex flex-col sm:flex-row items-start sm:items-center gap-4 animate-fade-up">
+          <div className="flex items-start gap-3 flex-1">
+            <div className="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center border border-amber-500/20 flex-shrink-0">
+              <span className="material-symbols-outlined text-amber-400 text-xl">warning</span>
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-amber-300 mb-1">⚠️ Partial Analysis</h4>
+              <p className="text-xs text-white/40 font-medium leading-relaxed">
+                We extracted your CV but couldn’t complete the full optimization. Your facts are shown below. Please try again for the full analysis.
+              </p>
+            </div>
+          </div>
+          {onStartNew && (
+            <button
+              onClick={onStartNew}
+              className="flex items-center gap-2 px-5 py-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 rounded-xl font-bold text-xs transition-all border border-amber-500/20 active:scale-[0.98] flex-shrink-0 whitespace-nowrap"
+            >
+              Try Again
+              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex p-1 bg-white/5 rounded-xl w-fit border border-white/10 flex-wrap gap-1">
         <button
           onClick={() => setActiveTab('strategy')}
@@ -326,23 +352,36 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
                     <h4 className="text-base font-bold text-white tracking-tight">Share your score</h4>
                     <p className="text-xs text-white/40 font-medium leading-relaxed">Let your network know how you stack up for this role.</p>
                   </div>
-                  <div className="flex flex-col sm:flex-row md:flex-col gap-3">
+                  <div className="flex flex-col gap-3">
                     <button 
                       onClick={shareToWhatsApp}
                       disabled={sharing}
-                      className="flex-1 py-3 px-4 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10 active:scale-[0.98]"
+                      className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10 active:scale-[0.98]"
                     >
                       <span className="material-symbols-outlined text-base">chat</span>
                       {sharing ? 'Generating...' : 'Share to WhatsApp'}
                     </button>
-                    <button 
-                      onClick={copyShareLink}
-                      disabled={sharing}
-                      className={`flex-1 py-3 px-4 bg-white/5 hover:bg-white/10 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all border border-white/5 flex items-center justify-center gap-2 active:scale-[0.98] ${copied ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/5' : ''}`}
-                    >
-                      <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
-                      {copied ? 'Copied!' : sharing ? 'Generating...' : 'Copy Link'}
-                    </button>
+                    <div className="flex gap-3">
+                      <button 
+                        onClick={copyShareLink}
+                        disabled={sharing}
+                        className={`flex-1 py-3 px-4 bg-white/5 hover:bg-white/10 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all border border-white/5 flex items-center justify-center gap-2 active:scale-[0.98] ${copied ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/5' : ''}`}
+                      >
+                        <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
+                        {copied ? 'Copied!' : sharing ? 'Generating...' : 'Copy Link'}
+                      </button>
+                      
+                      {shareId && (
+                        <a 
+                          href={`${apiBaseUrl}/share-image?id=${shareId}`}
+                          download={`NextRole_NG_Score_${shareId}.png`}
+                          className="flex-1 py-3 px-4 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold transition-all border border-white/5 flex items-center justify-center gap-2 active:scale-[0.98]"
+                        >
+                          <span className="material-symbols-outlined text-base">download</span>
+                          Save
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

@@ -19,19 +19,27 @@ const LOADING_MESSAGES = [
   "Almost done..."
 ];
 
-const ROLES = [
-  { value: "", label: "Other / Not Listed", icon: "more_horiz" },
-  { value: "sales", label: "Sales & BD", icon: "trending_up" },
-  { value: "tech", label: "Tech & Engineering", icon: "code" },
-  { value: "admin", label: "Admin & Operations", icon: "folder_managed" },
+const ROLES_POPULAR = [
   { value: "graduate-trainee", label: "Graduate Trainee", icon: "school" },
-  { value: "customer-service", label: "Customer Service", icon: "support_agent" },
-  { value: "marketing", label: "Marketing & Digital", icon: "campaign" },
-  { value: "finance", label: "Finance & Audit", icon: "account_balance" },
-  { value: "hr", label: "HR & Talent", icon: "groups" },
-  { value: "project-management", label: "Project Management", icon: "timeline" },
-  { value: "data-analysis", label: "Data & BI", icon: "bar_chart" },
+  { value: "tech", label: "Tech & Engineering", icon: "code" },
+  { value: "sales", label: "Sales & Business Dev", icon: "trending_up" },
 ];
+
+const ROLES_ALL = [
+  { value: "admin", label: "Admin & Operations", icon: "folder_managed" },
+  { value: "customer-service", label: "Customer Service", icon: "support_agent" },
+  { value: "marketing", label: "Marketing", icon: "campaign" },
+  { value: "finance", label: "Finance & Accounting", icon: "account_balance" },
+  { value: "hr", label: "HR & People", icon: "groups" },
+  { value: "project-management", label: "Project Management", icon: "timeline" },
+  { value: "data-analysis", label: "Data Analysis", icon: "bar_chart" },
+];
+
+const ROLES_OTHER = [
+  { value: "", label: "Other / Not Listed", icon: "more_horiz" },
+];
+
+const ROLES = [...ROLES_POPULAR, ...ROLES_ALL, ...ROLES_OTHER];
 
 function ToolPage() {
   const [currentStep, setCurrentStep] = useState<Step>('UPLOAD')
@@ -41,9 +49,12 @@ function ToolPage() {
   const [jobDescription, setJobDescription] = useState('')
   const [targetRole, setTargetRole] = useState('')
   const [agreedToTerms, setAgreedToTerms] = useState(false)
+  const [tosNudge, setTosNudge] = useState(false)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const tosRef = useRef<HTMLLabelElement>(null);
 
   const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
 
@@ -456,9 +467,37 @@ function ToolPage() {
             <div>
               <label className="text-xs font-bold text-white/50 uppercase tracking-widest block mb-4">Role Category</label>
               <div className="flex flex-wrap gap-3">
-                {ROLES.map((role) => (
+                {/* Popular */}
+                <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mb-1">— Popular —</div>
+                {ROLES_POPULAR.map((role) => (
                   <button
                     key={role.value}
+                    onClick={() => setTargetRole(role.value)}
+                    className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                  >
+                    <span className="material-symbols-outlined text-base">{role.icon}</span>
+                    {role.label}
+                  </button>
+                ))}
+
+                {/* All Roles */}
+                <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— All Roles —</div>
+                {ROLES_ALL.map((role) => (
+                  <button
+                    key={role.value}
+                    onClick={() => setTargetRole(role.value)}
+                    className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                  >
+                    <span className="material-symbols-outlined text-base">{role.icon}</span>
+                    {role.label}
+                  </button>
+                ))}
+
+                {/* Other */}
+                <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— Other —</div>
+                {ROLES_OTHER.map((role) => (
+                  <button
+                    key={role.value || '__other'}
                     onClick={() => setTargetRole(role.value)}
                     className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
                   >
@@ -514,39 +553,21 @@ function ToolPage() {
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-between pt-4">
-              <button
-                onClick={handleBackToUpload}
-                className="btn-secondary gap-2"
-              >
-                <span className="material-symbols-outlined text-sm">arrow_back</span>
-                Back
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={!jobDescription.trim() || !agreedToTerms}
-                className={`btn-primary text-base px-10 py-4 gap-3 ${
-                  (!jobDescription.trim() || !agreedToTerms) ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : ''
-                }`}
-              >
-                <span className="material-symbols-outlined text-lg">architecture</span>
-                Tailor My CV
-              </button>
-            </div>
-
-            {/* Legal Disclaimer with Checkbox */}
-            <div className="flex justify-center pt-8 pb-2">
-              <label className="flex items-start gap-3 cursor-pointer group max-w-xs">
+            {/* Legal Disclaimer with Checkbox — ABOVE the CTA */}
+            <div className="flex flex-col items-center pt-4 pb-2">
+              <label ref={tosRef} className="flex items-start gap-3 cursor-pointer group max-w-xs">
                 <div className="relative mt-0.5">
                   <input 
                     type="checkbox" 
                     className="sr-only" 
                     checked={agreedToTerms}
-                    onChange={(e) => setAgreedToTerms(e.target.checked)}
+                    onChange={(e) => {
+                      setAgreedToTerms(e.target.checked);
+                      if (e.target.checked) setTosNudge(false);
+                    }}
                   />
                   <div className={`w-5 h-5 rounded border transition-all flex items-center justify-center ${
-                    agreedToTerms ? 'bg-accent-500 border-accent-500' : 'bg-white/5 border-white/10 group-hover:border-white/20'
+                    agreedToTerms ? 'bg-accent-500 border-accent-500' : tosNudge ? 'bg-red-500/10 border-red-500/50' : 'bg-white/5 border-white/10 group-hover:border-white/20'
                   }`}>
                     {agreedToTerms && <span className="material-symbols-outlined text-white text-[14px] font-bold">check</span>}
                   </div>
@@ -555,6 +576,45 @@ function ToolPage() {
                   I agree to the <a href="/terms" target="_blank" className="text-white/50 hover:text-accent-500 underline transition-colors">Terms of Service</a> and <a href="/privacy" target="_blank" className="text-white/50 hover:text-accent-500 underline transition-colors">Privacy Policy</a>.
                 </span>
               </label>
+              {tosNudge && (
+                <p className="text-xs font-bold text-red-400 mt-2 animate-fade-in flex items-center gap-1">
+                  <span className="material-symbols-outlined text-sm">error</span>
+                  Please accept the terms to continue
+                </p>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-between pt-2">
+              <button
+                onClick={handleBackToUpload}
+                className="btn-secondary gap-2"
+              >
+                <span className="material-symbols-outlined text-sm">arrow_back</span>
+                Back
+              </button>
+              <div className="flex flex-col items-center sm:items-end">
+                <button
+                  onClick={() => {
+                    if (!agreedToTerms) {
+                      setTosNudge(true);
+                      tosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      return;
+                    }
+                    handleSubmit();
+                  }}
+                  disabled={!jobDescription.trim()}
+                  className={`btn-primary text-base px-10 py-4 gap-3 ${
+                    !jobDescription.trim() ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : !agreedToTerms ? 'opacity-60' : ''
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-lg">architecture</span>
+                  Tailor My CV
+                </button>
+                {!agreedToTerms && jobDescription.trim() && (
+                  <span className="text-[10px] text-white/20 font-medium mt-2 md:hidden">Accept terms above to enable</span>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -663,7 +723,7 @@ function ToolPage() {
                     New Analysis
                   </button>
                 </div>
-                <AnalysisResult data={result} targetRole={targetRole} />
+                <AnalysisResult data={result} targetRole={targetRole} onStartNew={handleStartNew} />
               </div>
             ) : null}
           </div>
