@@ -187,16 +187,15 @@ func formatProjects(projects []Project) string {
 }
 
 type UsageRecord struct {
-	UserID             string    `json:"user_id"`
-	UsageCount         int       `json:"usage_count"`
-	UsageLimit         int       `json:"usage_limit"`
-	Feedback           string    `json:"feedback"`
-	UnlockedByFeedback bool      `json:"unlocked_by_feedback"`
-	Name               string    `json:"name"`
-	LastRole           string    `json:"last_role"`
-	LastScore          int       `json:"last_score"`
-	LastAlignment      string    `json:"last_alignment"`
-	CreatedAt          time.Time `json:"created_at,omitempty"`
+	UserID             string  `json:"user_id"`
+	UsageCount         int     `json:"usage_count"`
+	UsageLimit         int     `json:"usage_limit"`
+	Feedback           string  `json:"feedback,omitempty"`
+	UnlockedByFeedback bool    `json:"unlocked_by_feedback"`
+	Name               string  `json:"name,omitempty"`
+	LastRole           string  `json:"last_role,omitempty"`
+	LastScore          *int    `json:"last_score,omitempty"`
+	LastAlignment      string  `json:"last_alignment,omitempty"`
 }
 
 type UsageRequest struct {
@@ -300,10 +299,7 @@ func (a *App) checkUsageLimit(ctx context.Context, userID string) (bool, error) 
 	}
 	defer resp.Body.Close()
 
-	var records []struct {
-		UsageCount int `json:"usage_count"`
-		UsageLimit int `json:"usage_limit"`
-	}
+	var records []map[string]interface{}
 	if err := json.NewDecoder(resp.Body).Decode(&records); err != nil {
 		return false, err
 	}
@@ -312,12 +308,18 @@ func (a *App) checkUsageLimit(ctx context.Context, userID string) (bool, error) 
 		return false, nil // New user, allow through
 	}
 
-	limit := records[0].UsageLimit
-	if limit == 0 {
-		limit = 2 // Default limit for old records
+	var usageCount, usageLimit int
+	if c, ok := records[0]["usage_count"].(float64); ok {
+		usageCount = int(c)
+	}
+	if l, ok := records[0]["usage_limit"].(float64); ok && l > 0 {
+		usageLimit = int(l)
+	}
+	if usageLimit == 0 {
+		usageLimit = 2 // Default limit for old records
 	}
 
-	return records[0].UsageCount >= limit, nil
+	return usageCount >= usageLimit, nil
 }
 
 // analyzeCV performs a strict parsing, extracts facts, then creates bullet points.
@@ -907,23 +909,31 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
 			return
 		}
+		
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		defer resp.Body.Close()
+
 		if resp.StatusCode >= 400 {
-			body, _ := io.ReadAll(resp.Body)
-			log.Printf("Supabase GET error (%d): %s", resp.StatusCode, string(body))
+			log.Printf("Supabase GET error (%d): %s", resp.StatusCode, string(bodyBytes))
 			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
 			return
 		}
-		defer resp.Body.Close()
 
-		var records []UsageRecord
-		json.NewDecoder(resp.Body).Decode(&records)
+		var records []map[string]interface{}
+		decodeErr := json.Unmarshal(bodyBytes, &records)
+		if decodeErr != nil {
+			log.Printf("Error decoding Supabase response: %v, raw: %s", decodeErr, string(bodyBytes))
+		}
 
 		result := UsageRecord{UserID: userID, UsageCount: 0, UsageLimit: 2, UnlockedByFeedback: false}
 		if len(records) > 0 {
-			result = records[0]
-			if result.UsageLimit == 0 {
-				result.UsageLimit = 2
-			}
+			rec := records[0]
+			
+			if c, ok := rec["usage_count"].(float64); ok { result.UsageCount = int(c) }
+			if l, ok := rec["usage_limit"].(float64); ok && l > 0 { result.UsageLimit = int(l) }
+			if u, ok := rec["unlocked_by_feedback"].(bool); ok { result.UnlockedByFeedback = u }
+			if f, ok := rec["feedback"].(string); ok { result.Feedback = f }
+			if n, ok := rec["name"].(string); ok { result.Name = n }
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -943,7 +953,7 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// 1. Fetch current record
+		// 1. Fetch current record using raw map to avoid null-field decode failures
 		fetchURL := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=*", supabaseURL, uReq.UserID)
 		fReq, _ := http.NewRequest("GET", fetchURL, nil)
 		fReq.Header.Set("apikey", supabaseKey)
@@ -953,11 +963,21 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		fResp, err := client.Do(fReq)
 		var current UsageRecord
 		if err == nil {
-			var records []UsageRecord
-			json.NewDecoder(fResp.Body).Decode(&records)
+			bodyBytes, _ := io.ReadAll(fResp.Body)
 			fResp.Body.Close()
-			if len(records) > 0 {
-				current = records[0]
+			var rawRecords []map[string]interface{}
+			if json.Unmarshal(bodyBytes, &rawRecords) == nil && len(rawRecords) > 0 {
+				rec := rawRecords[0]
+				current.UserID = uReq.UserID
+				if c, ok := rec["usage_count"].(float64); ok { current.UsageCount = int(c) }
+				if l, ok := rec["usage_limit"].(float64); ok { current.UsageLimit = int(l) }
+				if u, ok := rec["unlocked_by_feedback"].(bool); ok { current.UnlockedByFeedback = u }
+				if f, ok := rec["feedback"].(string); ok { current.Feedback = f }
+				if n, ok := rec["name"].(string); ok { current.Name = n }
+				if lr, ok := rec["last_role"].(string); ok { current.LastRole = lr }
+				if ls, ok := rec["last_score"].(float64); ok { v := int(ls); current.LastScore = &v }
+				if la, ok := rec["last_alignment"].(string); ok { current.LastAlignment = la }
+				log.Printf("[USAGE-POST] Fetched current record: count=%d, limit=%d", current.UsageCount, current.UsageLimit)
 			}
 		}
 
@@ -970,8 +990,10 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if uReq.Action == "feedback" {
-			newRecord.UsageLimit++
-			newRecord.UnlockedByFeedback = true
+			if !current.UnlockedByFeedback {
+				newRecord.UsageLimit++
+				newRecord.UnlockedByFeedback = true
+			}
 			if newRecord.Feedback == "" {
 				newRecord.Feedback = uReq.FeedbackText
 			} else if uReq.FeedbackText != "" {
@@ -1089,6 +1111,30 @@ func extractDocxText(buf []byte) (string, error) {
 	return text, nil
 }
 
+
+func updateUserRecord(supabaseURL, supabaseKey, userID string, updates map[string]interface{}) {
+	if supabaseURL == "" || supabaseKey == "" || userID == "" {
+		return
+	}
+	url := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s", supabaseURL, userID)
+	body, _ := json.Marshal(updates)
+	req, _ := http.NewRequest("PATCH", url, bytes.NewBuffer(body))
+	req.Header.Set("apikey", supabaseKey)
+	req.Header.Set("Authorization", "Bearer "+supabaseKey)
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("[SUPABASE-PATCH] Failed to update user %s: %v", userID, err)
+	} else {
+		defer resp.Body.Close()
+		if resp.StatusCode >= 400 {
+			errBody, _ := io.ReadAll(resp.Body)
+			log.Printf("[SUPABASE-PATCH] Error %d updating user %s: %s", resp.StatusCode, userID, string(errBody))
+		}
+	}
+}
+
 func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if a.setCORS(w, r) {
@@ -1117,6 +1163,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	ipRequestCounts.Store(clientIP, count+1)
 
 	userID := r.FormValue("user_id")
+	referredBy := r.FormValue("referred_by")
 	if userID != "" {
 		limited, err := a.checkUsageLimit(r.Context(), userID)
 		if err != nil {
@@ -1357,6 +1404,69 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	
 	log.Printf("[SUCCESS] %s | %s | %s | %d | %s", name, maskedPhone, logRole, analysis.MatchScore, logAlignment)
+
+	// User Data Persistence & Referral System
+	if userID != "" {
+		supabaseURL := os.Getenv("SUPABASE_URL")
+		supabaseKey := os.Getenv("SUPABASE_KEY")
+		if supabaseURL != "" && supabaseKey != "" {
+			// Persist extracted data
+			updates := map[string]interface{}{
+				"name":           name,
+				"last_role":      targetRole,
+				"last_score":     analysis.MatchScore,
+				"last_alignment": analysis.Strategy.Alignment,
+			}
+			updateUserRecord(supabaseURL, supabaseKey, userID, updates)
+
+			// Referral System logic
+			if referredBy != "" && !strings.HasPrefix(userID, referredBy) {
+				urlUser := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=usage_count", supabaseURL, userID)
+				reqU, _ := http.NewRequest("GET", urlUser, nil)
+				reqU.Header.Set("apikey", supabaseKey)
+				reqU.Header.Set("Authorization", "Bearer "+supabaseKey)
+				client := &http.Client{}
+				respU, err := client.Do(reqU)
+				if err == nil && respU.StatusCode < 400 {
+					var recs []map[string]interface{}
+					json.NewDecoder(respU.Body).Decode(&recs)
+					respU.Body.Close()
+					if len(recs) > 0 {
+						countStr := fmt.Sprintf("%v", recs[0]["usage_count"])
+						if countStr == "0" || countStr == "1" {
+							// update current user's referred_by
+							updateUserRecord(supabaseURL, supabaseKey, userID, map[string]interface{}{
+								"referred_by": referredBy,
+							})
+							
+							// fetch referrer to increment
+							urlRef := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=ilike.%s-*&select=user_id,usage_limit,referral_count", supabaseURL, referredBy)
+							reqR, _ := http.NewRequest("GET", urlRef, nil)
+							reqR.Header.Set("apikey", supabaseKey)
+							reqR.Header.Set("Authorization", "Bearer "+supabaseKey)
+							respR, err := client.Do(reqR)
+							if err == nil && respR.StatusCode < 400 {
+								var refRecs []map[string]interface{}
+								json.NewDecoder(respR.Body).Decode(&refRecs)
+								respR.Body.Close()
+								if len(refRecs) > 0 {
+									refID, _ := refRecs[0]["user_id"].(string)
+									currLimit := 2
+									if l, ok := refRecs[0]["usage_limit"].(float64); ok { currLimit = int(l) }
+									currRef := 0
+									if c, ok := refRecs[0]["referral_count"].(float64); ok { currRef = int(c) }
+									updateUserRecord(supabaseURL, supabaseKey, refID, map[string]interface{}{
+										"usage_limit":    currLimit + 2,
+										"referral_count": currRef + 1,
+									})
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
@@ -1543,6 +1653,7 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 	client := &http.Client{}
 	totalUsers := 0
 	totalAnalyses := 0
+	totalReferrals := 0
 	usersAtLimit := 0
 	feedbackSubmissions := 0
 	newUsers7d := 0
@@ -1556,7 +1667,7 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 
 	sevendaysago := time.Now().Add(-7 * 24 * time.Hour)
 
-	urlGeneric := fmt.Sprintf("%s/rest/v1/usage_tracking?select=user_id,usage_count,usage_limit,feedback,created_at,last_role,last_score,last_alignment", supabaseURL)
+	urlGeneric := fmt.Sprintf("%s/rest/v1/usage_tracking?select=user_id,usage_count,usage_limit,feedback,created_at,last_role,last_score,last_alignment,referral_count", supabaseURL)
 	genReq, _ := http.NewRequest("GET", urlGeneric, nil)
 	genReq.Header.Set("apikey", supabaseKey)
 	genReq.Header.Set("Authorization", "Bearer "+supabaseKey)
@@ -1571,6 +1682,9 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 		for _, rec := range records {
 			if count, ok := rec["usage_count"].(float64); ok {
 				totalAnalyses += int(count)
+			}
+			if refCount, ok := rec["referral_count"].(float64); ok {
+				totalReferrals += int(refCount)
 			}
 			limit := 2
 			if l, ok := rec["usage_limit"].(float64); ok && l > 0 {
@@ -1616,6 +1730,7 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 		"role_distribution":      roleDist,
 		"avg_match_score":        avgScore,
 		"alignment_distribution": alignDist,
+		"total_referrals":        totalReferrals,
 	})
 }
 
