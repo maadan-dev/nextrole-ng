@@ -1734,6 +1734,66 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (a *App) waitlistHandler(w http.ResponseWriter, r *http.Request) {
+	if a.setCORS(w, r) {
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		Email  string `json:"email"`
+		Source string `json:"source"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Email == "" {
+		http.Error(w, "Invalid request", http.StatusBadRequest)
+		return
+	}
+	if req.Source == "" {
+		req.Source = "landing"
+	}
+
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	body, _ := json.Marshal(map[string]string{
+		"email":  req.Email,
+		"source": req.Source,
+	})
+
+	insertReq, err := http.NewRequestWithContext(r.Context(), "POST",
+		supabaseURL+"/rest/v1/waitlist", bytes.NewReader(body))
+	if err != nil {
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	insertReq.Header.Set("apikey", supabaseKey)
+	insertReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+	insertReq.Header.Set("Content-Type", "application/json")
+	insertReq.Header.Set("Prefer", "resolution=merge-duplicates")
+
+	client := &http.Client{}
+	resp, err := client.Do(insertReq)
+	if err != nil {
+		log.Printf("[WAITLIST] Supabase error: %v", err)
+		http.Error(w, "Failed to save", http.StatusInternalServerError)
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		respBody, _ := io.ReadAll(resp.Body)
+		log.Printf("[WAITLIST] Supabase error (%d): %s", resp.StatusCode, string(respBody))
+		// Still return success to the user (could be a duplicate)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+}
+
 func main() {
 	multiWriter := io.MultiWriter(os.Stdout, appLogBuffer)
 	log.SetOutput(multiWriter)
@@ -1775,6 +1835,7 @@ func main() {
 	http.HandleFunc("/process", app.processHandler)
 	http.HandleFunc("/usage", app.usageHandler)
 	http.HandleFunc("/share", app.shareHandler)
+	http.HandleFunc("/waitlist", app.waitlistHandler)
 	http.HandleFunc("/admin/login", app.adminLoginHandler)
 	http.HandleFunc("/admin/users", app.adminUsersHandler)
 	http.HandleFunc("/admin/grant", app.adminGrantHandler)

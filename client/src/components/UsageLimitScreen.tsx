@@ -42,10 +42,19 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
     }
   };
 
-  const handleNotifySubmit = () => {
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+
+  const handleNotifySubmit = async () => {
     if (notifyEmail.trim() && notifyEmail.includes('@')) {
-      // For now, just store locally — can be wired to a backend later
-      console.log('Notify email:', notifyEmail);
+      try {
+        await fetch(`${apiBaseUrl}/waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: notifyEmail.trim(), source: 'limit_screen' })
+        });
+      } catch (err) {
+        console.error('Waitlist submit failed:', err);
+      }
       setNotifySubmitted(true);
     }
   };

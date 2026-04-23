@@ -6,9 +6,19 @@ const LandingPage = () => {
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
 
-  const handleNotify = () => {
+  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+
+  const handleNotify = async () => {
     if (notifyEmail.trim() && notifyEmail.includes('@')) {
-      console.log('Waitlist email:', notifyEmail);
+      try {
+        await fetch(`${apiBaseUrl}/waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: notifyEmail.trim(), source: 'landing' })
+        });
+      } catch (err) {
+        console.error('Waitlist submit failed:', err);
+      }
       setNotifySubmitted(true);
     }
   };
