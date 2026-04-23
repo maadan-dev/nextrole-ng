@@ -1,43 +1,62 @@
-import { useState, useCallback, useEffect } from "react";
-
+import { useState, useCallback, useEffect, useRef } from "react";
 
 export function useUsageLimit() {
   const [usageCount, setUsageCount] = useState<number>(0);
   const [usageLimit, setUsageLimit] = useState<number>(2);
+  const [unlockedByFeedback, setUnlockedByFeedback] = useState<boolean>(false);
+  const isInitialMount = useRef(true);
 
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 
-  useEffect(() => {
-    // Set user ID if not exists
+  const fetchUsage = useCallback(async () => {
     let userId = localStorage.getItem("nr_user_id");
     if (!userId) {
       userId = crypto.randomUUID();
       localStorage.setItem("nr_user_id", userId);
     }
 
-    // Read local values first for immediate UI
-    const localCount = parseInt(localStorage.getItem("nr_usage_count") || "0", 10);
-    const localLimit = parseInt(localStorage.getItem("nr_usage_limit") || "2", 10);
-    setUsageCount(localCount);
-    setUsageLimit(localLimit);
+    try {
+      const res = await fetch(`${apiBaseUrl}/usage?user_id=${userId}`);
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
 
-    // Sync with backend
-    fetch(`${apiBaseUrl}/usage?user_id=${userId}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data && typeof data.usage_count === 'number') {
-          // Backend is the absolute source of truth
-          setUsageCount(data.usage_count);
-          localStorage.setItem("nr_usage_count", data.usage_count.toString());
-          
-          if (data.usage_limit && data.usage_limit > 0) {
-            setUsageLimit(data.usage_limit);
-            localStorage.setItem("nr_usage_limit", data.usage_limit.toString());
-          }
-        }
-      })
-      .catch(err => console.error("Usage sync failed:", err));
+      if (data) {
+        const count = typeof data.usage_count === 'string' ? parseInt(data.usage_count, 10) : (data.usage_count ?? 0);
+        const limit = typeof data.usage_limit === 'string' ? parseInt(data.usage_limit, 10) : (data.usage_limit ?? 0);
+        const unlocked = Boolean(data.unlocked_by_feedback);
+        
+        const finalLimit = limit > 0 ? limit : 2;
+
+        setUsageCount(count);
+        setUsageLimit(finalLimit);
+        setUnlockedByFeedback(unlocked);
+        
+        localStorage.setItem("nr_usage_count", count.toString());
+        localStorage.setItem("nr_usage_limit", finalLimit.toString());
+        localStorage.setItem("nr_unlocked_by_feedback", unlocked ? "1" : "0");
+      }
+    } catch (err) {
+      console.error("Usage sync failed:", err);
+    }
   }, [apiBaseUrl]);
+
+  useEffect(() => {
+    if (isInitialMount.current) {
+      // Read local values first for immediate UI, prevents flash of 0
+      const localCount = parseInt(localStorage.getItem("nr_usage_count") || "0", 10);
+      const localLimit = parseInt(localStorage.getItem("nr_usage_limit") || "2", 10);
+      const localUnlocked = localStorage.getItem("nr_unlocked_by_feedback") === "1";
+      setUsageCount(localCount);
+      setUsageLimit(localLimit > 0 ? localLimit : 2);
+      setUnlockedByFeedback(localUnlocked);
+      isInitialMount.current = false;
+    }
+
+    fetchUsage();
+
+    const interval = setInterval(fetchUsage, 10000);
+    return () => clearInterval(interval);
+  }, [fetchUsage]);
 
   const hasReachedLimit = usageCount >= usageLimit;
   const creditsLeft = Math.max(0, usageLimit - usageCount);
@@ -48,7 +67,6 @@ export function useUsageLimit() {
       const newCount = prev + 1;
       localStorage.setItem("nr_usage_count", newCount.toString());
       
-      // Background sync
       fetch(`${apiBaseUrl}/usage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -62,14 +80,18 @@ export function useUsageLimit() {
   const unlockWithFeedback = useCallback((feedbackText: string) => {
     const userId = localStorage.getItem("nr_user_id");
     
-    // Optimistic update
-    setUsageLimit((prev) => {
-      const newLimit = prev + 1;
-      localStorage.setItem("nr_usage_limit", newLimit.toString());
-      return newLimit;
-    });
+    // Only give optimistic credit if not already unlocked
+    if (!unlockedByFeedback) {
+      setUsageLimit((prev) => {
+        const newLimit = prev + 1;
+        localStorage.setItem("nr_usage_limit", newLimit.toString());
+        return newLimit;
+      });
+      setUnlockedByFeedback(true);
+      localStorage.setItem("nr_unlocked_by_feedback", "1");
+    }
 
-    // Background sync
+    // Always send feedback text to server (server enforces one-reward-only)
     fetch(`${apiBaseUrl}/usage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -80,15 +102,17 @@ export function useUsageLimit() {
       })
     }).catch(err => console.error("Feedback sync failed:", err));
 
-  }, [apiBaseUrl]);
+  }, [apiBaseUrl, unlockedByFeedback]);
 
   return {
     userId: localStorage.getItem("nr_user_id"),
     usageCount,
     usageLimit,
+    unlockedByFeedback,
     hasReachedLimit,
     creditsLeft,
     incrementUsage,
     unlockWithFeedback,
+    fetchUsage,
   };
 }

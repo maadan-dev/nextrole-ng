@@ -1,7 +1,18 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 
 const LandingPage = () => {
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [notifySubmitted, setNotifySubmitted] = useState(false);
+
+  const handleNotify = () => {
+    if (notifyEmail.trim() && notifyEmail.includes('@')) {
+      console.log('Waitlist email:', notifyEmail);
+      setNotifySubmitted(true);
+    }
+  };
+
   return (
     <div className="relative bg-charcoal-900 min-h-screen text-white font-sans selection:bg-accent-500/30 overflow-x-hidden">
 
@@ -37,7 +48,7 @@ const LandingPage = () => {
                 <span className="text-accent-500">multiple</span> job-ready applications
               </h1>
               <p className="text-lg md:text-xl text-white/60 mb-10 max-w-xl leading-relaxed font-medium">
-                Tailor your CV to any role in minutes. Apply smarter, not harder. Focus on getting hired, let AI handle the positioning.
+                Built for the Nigerian job market. NYSC, GTBank, Dangote, FIRS — we know what local recruiters actually want.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 items-start">
                 <Link to="/tool" className="btn-primary text-lg px-10 py-4 shadow-lg shadow-accent-500/20">Start Free</Link>
@@ -77,34 +88,8 @@ const LandingPage = () => {
           </div>
         </section>
 
-        {/* Proof Section */}
-        <section id="how-it-works" className="py-32 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-20">
-              <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">See how it works</h2>
-              <p className="text-white/40 max-w-xl mx-auto text-lg font-medium">Three simple steps to a stronger application.</p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-8">
-              {[
-                { icon: "upload_file", title: "Upload CV", desc: "Upload your PDF, Word (.docx), or paste your text — we handle the extraction." },
-                { icon: "target", title: "Choose job role", desc: "Select from tech, sales, or banking roles tailored for Nigeria." },
-                { icon: "auto_awesome", title: "Get optimized CV", desc: "Download your PDF optimized for ATS and human recruiters." }
-              ].map((item, idx) => (
-                <div key={idx} className="minimal-card minimal-card-hover p-10">
-                  <div className="w-12 h-12 rounded-xl bg-accent-500/10 flex items-center justify-center mb-8">
-                    <span className="material-symbols-outlined text-accent-500 text-2xl">{item.icon}</span>
-                  </div>
-                  <h3 className="text-xl font-bold mb-3">{item.title}</h3>
-                  <p className="text-white/50 leading-relaxed font-medium">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Nigerian Local Context Section */}
-        <section className="py-32 px-4 md:px-6">
+        {/* Nigerian Local Context Section — MOVED BEFORE How It Works */}
+        <section className="py-32 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-20">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-500/10 border border-accent-500/20 mb-6">
@@ -147,8 +132,34 @@ const LandingPage = () => {
           </div>
         </section>
 
+        {/* How It Works Section */}
+        <section id="how-it-works" className="py-32 px-4 md:px-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-20">
+              <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">See how it works</h2>
+              <p className="text-white/40 max-w-xl mx-auto text-lg font-medium">Three simple steps to a stronger application.</p>
+            </div>
 
-        <section id="demo" className="py-32 px-4 md:px-6">
+            <div className="grid md:grid-cols-3 gap-8">
+              {[
+                { icon: "upload_file", title: "Upload CV", desc: "Upload your PDF, Word (.docx), or paste your text — we handle the extraction." },
+                { icon: "target", title: "Choose job role", desc: "Select from tech, sales, or banking roles tailored for Nigeria." },
+                { icon: "auto_awesome", title: "Get optimized CV", desc: "Download your PDF optimized for ATS and human recruiters." }
+              ].map((item, idx) => (
+                <div key={idx} className="minimal-card minimal-card-hover p-10">
+                  <div className="w-12 h-12 rounded-xl bg-accent-500/10 flex items-center justify-center mb-8">
+                    <span className="material-symbols-outlined text-accent-500 text-2xl">{item.icon}</span>
+                  </div>
+                  <h3 className="text-xl font-bold mb-3">{item.title}</h3>
+                  <p className="text-white/50 leading-relaxed font-medium">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Demo Section */}
+        <section id="demo" className="py-32 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">Real Output Preview</h2>
@@ -186,8 +197,8 @@ const LandingPage = () => {
           </div>
         </section>
 
-        {/* Waitlist / Pricing Teaser */}
-        <section className="py-24 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
+        {/* Credits & Pricing Teaser */}
+        <section className="py-24 px-4 md:px-6">
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-500/10 border border-accent-500/20 mb-8">
               <span className="flex h-1.5 w-1.5 rounded-full bg-accent-500 animate-pulse"></span>
@@ -195,24 +206,41 @@ const LandingPage = () => {
             </div>
             <h2 className="text-3xl md:text-4xl font-extrabold mb-6 tracking-tight">Start with 2 free credits</h2>
             <p className="text-white/50 text-lg font-medium leading-relaxed mb-4 max-w-2xl mx-auto">
-              Every user gets <span className="text-white font-bold">2 free credits</span> — no signup, no card required. Plus, get <span className="text-accent-500 font-bold">+1 extra credit</span> just by leaving a quick review after your first optimization.
-            </p>
-            <p className="text-white/40 text-base font-medium leading-relaxed mb-10 max-w-2xl mx-auto">
-              We're building premium plans with unlimited optimizations and priority processing. Join the waitlist for early access and launch pricing.
+              Every user gets <span className="text-white font-bold">2 free CV optimizations</span> — no signup, no card required. Earn <span className="text-accent-500 font-bold">+1 extra credit</span> by leaving a quick review, or share your referral link with friends to keep going.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-10">
               <Link to="/tool" className="btn-primary text-base px-8 py-4">Try It Free Now</Link>
             </div>
-            <div className="max-w-xl mx-auto minimal-card p-6 border-accent-500/20">
-              <iframe
-                src="https://tally.so/embed/ob7okN?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
-                width="100%"
-                height="400"
-                frameBorder="0"
-                title="Join Waitlist"
-                loading="lazy"
-                style={{ border: 'none' }}
-              ></iframe>
+            
+            {/* Simplified Notify Form */}
+            <div className="max-w-md mx-auto">
+              <p className="text-white/30 text-sm font-medium mb-4">💳 Paid plans coming soon.</p>
+              {notifySubmitted ? (
+                <div className="flex items-center justify-center gap-2 py-3 px-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                  <span className="material-symbols-outlined text-emerald-400 text-lg">check_circle</span>
+                  <span className="text-sm font-bold text-emerald-400">You're on the list!</span>
+                </div>
+              ) : (
+                <div className="flex gap-3">
+                  <input
+                    type="email"
+                    placeholder="your@email.com"
+                    value={notifyEmail}
+                    onChange={(e) => setNotifyEmail(e.target.value)}
+                    className="flex-1 bg-charcoal-800/50 border border-white/10 text-sm rounded-xl px-4 py-3 text-white placeholder:text-white/25 focus:border-accent-500/50 focus:outline-none focus:ring-1 focus:ring-accent-500/30 transition-all font-medium"
+                  />
+                  <button
+                    onClick={handleNotify}
+                    disabled={!notifyEmail.trim() || !notifyEmail.includes('@')}
+                    className={`py-3 px-6 bg-accent-500 hover:bg-accent-400 text-white rounded-xl font-bold text-sm transition-all flex items-center gap-2 active:scale-[0.98] ${
+                      (!notifyEmail.trim() || !notifyEmail.includes('@')) ? 'opacity-40 cursor-not-allowed' : ''
+                    }`}
+                  >
+                    Notify Me
+                    <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </section>

@@ -47,13 +47,21 @@ function ToolPage() {
 
   const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
 
-  const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback } = useUsageLimit()
+  const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback, unlockedByFeedback, fetchUsage } = useUsageLimit()
 
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [loadingMessageIdx, setLoadingMessageIdx] = useState(0)
   const [showUploadAnim, setShowUploadAnim] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const phaseRef = useRef<'phase1' | 'phase2'>('phase1');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (ref && !localStorage.getItem('nr_referred_by')) {
+      localStorage.setItem('nr_referred_by', ref);
+    }
+  }, []);
 
   useEffect(() => {
     let interval: any;
@@ -172,8 +180,9 @@ function ToolPage() {
     }
     formData.append('job_description', jobDescription)
     formData.append('target_role', targetRole)
-    const userId = localStorage.getItem("nr_user_id") || "";
-    formData.append("user_id", userId);
+    const storedUserId = localStorage.getItem("nr_user_id") || "";
+    formData.append("user_id", storedUserId);
+    formData.append('referred_by', localStorage.getItem('nr_referred_by') || '');
 
     const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '')
     try {
@@ -232,6 +241,8 @@ function ToolPage() {
               // Strategy & Generation complete
               setResult(data);
               incrementUsage();
+              // Re-fetch usage state slightly after to ensure DB is updated
+              setTimeout(() => fetchUsage(), 1500);
               setLoadingProgress(100);
             } else if (currentEvent === "error") {
               if (data.error === "free_limit_reached") {
@@ -314,7 +325,7 @@ function ToolPage() {
       <main className="max-w-3xl mx-auto px-4 md:px-6 py-8 md:py-16">
         {/* ─── LIMIT SCREEN OVERLAY ─── */}
         {currentStep === 'LIMIT' && (
-          <UsageLimitScreen userId={userId} usageLimit={usageLimit} unlockWithFeedback={unlockWithFeedback} />
+          <UsageLimitScreen userId={userId} usageLimit={usageLimit} unlockWithFeedback={unlockWithFeedback} unlockedByFeedback={unlockedByFeedback} />
         )}
 
         {/* ─── STEP 1: UPLOAD ─── */}

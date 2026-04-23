@@ -2,8 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import CVPreview from './CVPreview';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CVDocument from './CVDocument';
-// import CompanyIntelligenceCards from './CompanyIntelligence';
 import FeedbackModal from './FeedbackModal';
+import { useUsageLimit } from '../hooks/useUsageLimit';
+import { getReferralLink } from '../utils/referral';
 
 export interface CVContact {
   name: string;
@@ -95,11 +96,12 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
   const [activeTab, setActiveTab] = useState<'preview' | 'strategy'>('strategy');
   const [showFullStrategy, setShowFullStrategy] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [hasSeenFeedback, setHasSeenFeedback] = useState(false);
+  const [hasTriggeredFeedback, setHasTriggeredFeedback] = useState(false);
   const isAtsRisk = data.ats_readability_score < 70;
   const isLowMatch = data.match_score < 45;
   const straightTalkRef = useRef<HTMLDivElement>(null);
   const scoreLabel = getScoreLabel(data.match_score);
+  const { creditsLeft } = useUsageLimit();
 
   const [shareId, setShareId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -117,19 +119,19 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
 
   useEffect(() => {
     const handleScroll = () => {
-      if (hasSeenFeedback || !straightTalkRef.current) return;
+      if (hasTriggeredFeedback || !straightTalkRef.current) return;
       
       const rect = straightTalkRef.current.getBoundingClientRect();
       const isVisible = rect.top <= window.innerHeight - 100;
       
       if (isVisible) {
         setFeedbackOpen(true);
-        setHasSeenFeedback(true);
+        setHasTriggeredFeedback(true);
       }
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [hasSeenFeedback]);
+  }, [hasTriggeredFeedback]);
 
   const handleShare = async () => {
     if (shareId) return shareId;
@@ -528,6 +530,16 @@ const AnalysisResult = ({ data, targetRole }: { data: AnalysisResponse, targetRo
                   </div>
                 </div>
               </div>
+
+              {/* Low Credit Warning Banner */}
+              {creditsLeft === 1 && (
+                <div className="p-4 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-center gap-3">
+                  <span className="text-lg">⚡</span>
+                  <p className="text-sm font-medium text-amber-300/90">
+                    1 analysis remaining — <button onClick={() => { const link = getReferralLink(); navigator.clipboard?.writeText(link); }} className="text-accent-500 font-bold hover:underline">Share NextRole NG</button> with a friend to get 2 more free.
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             /* Low Match Card */
