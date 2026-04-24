@@ -130,7 +130,7 @@ export default function SharePage() {
               </Link>
               
               <a 
-                href={`${apiBaseUrl}/share-image?id=${id}`}
+                href={`${apiBaseUrl}/share-image?id=${id}&download=true`}
                 download={`NextRole_NG_Score_${id}.png`}
                 className="w-full inline-block py-3 px-8 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm"
               >

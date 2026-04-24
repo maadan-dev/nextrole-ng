@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	crand "crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"image/color"
@@ -34,10 +35,7 @@ import (
 const GeminiModel = "gemini-3-flash-preview"
 const PipelineVersion = "v2.2-retry"
 
-const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach. 
-Your expertise lies in optimizing CVs for both Applicant Tracking Systems (ATS) and human recruiters in the Nigerian corporate sector.
-Your goal is to provide high-precision tailoring that highlights candidate impact using the APR (Action + Project + Result) framework.
-Always be professional, honest, and strict about formatting and word counts.`
+const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
 
 type ImprovedBullet struct {
 	Role   string `json:"role"`
@@ -247,7 +245,7 @@ type App struct {
 	genaiClient *genai.Client
 }
 
-var ipRequestCounts sync.Map
+// ipRequestCounts sync.Map removed for Supabase IP rate limits
 var adminSessions sync.Map // token → expiry time.Time
 
 func generateRandomID(length int) string {
@@ -688,27 +686,41 @@ Projects: %s
 		if summaryWords > 70 {
 			log.Printf("[VERIFICATION] Summary too long: %d words — will truncate", summaryWords)
 			words := strings.Fields(phase2.TailoredSummary)
-			phase2.TailoredSummary = strings.Join(words[:60], " ")
+			truncated := strings.Join(words[:60], " ")
+			lastPunc := strings.LastIndexAny(truncated, ".!?")
+			if lastPunc > 0 {
+				phase2.TailoredSummary = truncated[:lastPunc+1]
+			} else {
+				phase2.TailoredSummary = truncated + "..."
+			}
 		}
 		if summaryWords < 20 {
 			log.Printf("[VERIFICATION] Summary too short: %d words", summaryWords)
 		}
 
 		// Check 2: Bullet role matching
-		validRoles := make(map[string]bool)
-		for _, r := range phase1.CVFacts.Roles {
-			key := strings.ToLower(strings.TrimSpace(fmt.Sprintf("%s @ %s", r.Title, r.Company)))
-			validRoles[key] = true
-		}
 		var validBullets []ImprovedBullet
 		for _, b := range phase2.ImprovedBulletPoints {
 			bulletRole := strings.ToLower(strings.TrimSpace(b.Role))
 			matched := false
-			for key := range validRoles {
-				if bulletRole == key ||
-					(strings.Contains(bulletRole, strings.Split(key, " @ ")[0]) &&
-						strings.Contains(bulletRole, strings.Split(key, " @ ")[1])) {
+			for _, r := range phase1.CVFacts.Roles {
+				rTitle := strings.ToLower(strings.TrimSpace(r.Title))
+				rCompany := strings.ToLower(strings.TrimSpace(r.Company))
+				
+				if strings.Contains(bulletRole, rCompany) && strings.Contains(bulletRole, rTitle) {
 					matched = true
+					break
+				}
+				
+				if strings.Contains(bulletRole, rCompany) {
+					for _, w := range strings.Fields(rTitle) {
+						if len(w) > 3 && strings.Contains(bulletRole, w) {
+							matched = true
+							break
+						}
+					}
+				}
+				if matched {
 					break
 				}
 			}
@@ -898,6 +910,10 @@ func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 func (a *App) shareImageHandler(w http.ResponseWriter, r *http.Request) {
 	if a.setCORS(w, r) {
 		return
+	}
+
+	if r.URL.Query().Get("download") == "true" {
+		w.Header().Set("Content-Disposition", "attachment; filename=\"NextRole_NG_Score.png\"")
 	}
 
 	id := r.URL.Query().Get("id")
@@ -1329,7 +1345,7 @@ func extractTextFallback(buf []byte) (string, error) {
 	text := strings.TrimSpace(string(extractedBytes))
 
 	// Technical Fix: Scan raw PDF buffer for hidden LinkedIn URLs
-	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+linkedin\.com/[^\s"()<>]+`)
+	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+(?:linkedin\.com|github\.com)/[^\s"()<>]+`)
 	links := urlRe.FindAllString(string(buf), -1)
 	if len(links) > 0 {
 		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
@@ -1377,7 +1393,7 @@ func extractDocxText(buf []byte) (string, error) {
 	text = strings.TrimSpace(spaceRe.ReplaceAllString(text, " "))
 
 	// Technical Fix: Scan for raw URLs in the XML attributes to capture hidden hyperlinks (like LinkedIn)
-	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+linkedin\.com/[^\s"<]+`)
+	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+(?:linkedin\.com|github\.com)/[^\s"<]+`)
 	links := urlRe.FindAllString(docContent, -1)
 	if len(links) > 0 {
 		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
@@ -1421,21 +1437,66 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Rate Limiting
-	clientIP := getClientIP(r)
-	countVal, _ := ipRequestCounts.LoadOrStore(clientIP, 0)
-	count := countVal.(int)
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
 
-	if count >= 100 {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusTooManyRequests)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error":   "free_limit_reached",
-			"message": "Too many requests. Please try again later.",
-		})
-		return
+	// Rate Limiting via Supabase
+	clientIP := getClientIP(r)
+	if supabaseURL != "" && supabaseKey != "" {
+		rlURL := fmt.Sprintf("%s/rest/v1/ip_rate_limits?ip=eq.%s&select=*", supabaseURL, clientIP)
+		req, _ := http.NewRequest("GET", rlURL, nil)
+		req.Header.Set("apikey", supabaseKey)
+		req.Header.Set("Authorization", "Bearer "+supabaseKey)
+		client := &http.Client{}
+		resp, err := client.Do(req)
+		
+		var records []map[string]interface{}
+		if err == nil && resp.StatusCode == 200 {
+			json.NewDecoder(resp.Body).Decode(&records)
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+
+		currentCount := 0
+		if len(records) > 0 {
+			if count, ok := records[0]["request_count"].(float64); ok {
+				currentCount = int(count)
+			}
+			if lastReq, ok := records[0]["last_request_at"].(string); ok {
+				if parsedTime, err := time.Parse(time.RFC3339, lastReq); err == nil && time.Since(parsedTime) > 24*time.Hour {
+					currentCount = 0
+				}
+			}
+		}
+
+		if currentCount >= 100 {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			json.NewEncoder(w).Encode(map[string]string{
+				"error":   "free_limit_reached",
+				"message": "Too many requests from this IP. Please try again in 24 hours.",
+			})
+			return
+		}
+
+		// Upsert the count
+		upsertURL := fmt.Sprintf("%s/rest/v1/ip_rate_limits", supabaseURL)
+		data := map[string]interface{}{
+			"ip": clientIP,
+			"request_count": currentCount + 1,
+		}
+		if currentCount == 0 {
+			data["last_request_at"] = time.Now().Format(time.RFC3339)
+		}
+		body, _ := json.Marshal(data)
+		upReq, _ := http.NewRequest("POST", upsertURL, bytes.NewBuffer(body))
+		upReq.Header.Set("apikey", supabaseKey)
+		upReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+		upReq.Header.Set("Content-Type", "application/json")
+		upReq.Header.Set("Prefer", "resolution=merge-duplicates")
+		client.Do(upReq)
 	}
-	ipRequestCounts.Store(clientIP, count+1)
 
 	userID := r.FormValue("user_id")
 	referredBy := r.FormValue("referred_by")
@@ -1456,6 +1517,35 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 				})
 			}
 			return
+		}
+
+		// Apply referral logic atomically if this is a completely new user
+		if !limited && referredBy != "" && referredBy != userID && supabaseURL != "" && supabaseKey != "" {
+			rlURL := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=usage_count", supabaseURL, userID)
+			req, _ := http.NewRequest("GET", rlURL, nil)
+			req.Header.Set("apikey", supabaseKey)
+			req.Header.Set("Authorization", "Bearer "+supabaseKey)
+			client := &http.Client{}
+			resp, err := client.Do(req)
+			if err == nil && resp.StatusCode == 200 {
+				var records []map[string]interface{}
+				json.NewDecoder(resp.Body).Decode(&records)
+				// User doesn't exist yet, OR usage count is exactly 0
+				if len(records) == 0 || records[0]["usage_count"].(float64) == 0 {
+					// Trigger RPC to give referrer 2 credits
+					rpcURL := fmt.Sprintf("%s/rest/v1/rpc/apply_referral", supabaseURL)
+					rpcData := map[string]string{"referrer_id": referredBy}
+					rpcBody, _ := json.Marshal(rpcData)
+					rpcReq, _ := http.NewRequest("POST", rpcURL, bytes.NewBuffer(rpcBody))
+					rpcReq.Header.Set("apikey", supabaseKey)
+					rpcReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+					rpcReq.Header.Set("Content-Type", "application/json")
+					client.Do(rpcReq)
+				}
+			}
+			if resp != nil {
+				resp.Body.Close()
+			}
 		}
 	}
 
@@ -1597,6 +1687,53 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// --- CACHE CHECK ---
+	var hashKey string
+	if supabaseURL != "" && supabaseKey != "" {
+		var hashInput string
+		if cvFileRef != nil {
+			// for PDFs uploaded directly to Gemini
+			hashInput = fmt.Sprintf("%x_%s_%s", sha256.Sum256(buf), jobDescription, targetRole)
+		} else {
+			hashInput = fmt.Sprintf("%x_%s_%s", sha256.Sum256([]byte(extractedText)), jobDescription, targetRole)
+		}
+		hashKey = fmt.Sprintf("%x", sha256.Sum256([]byte(hashInput)))
+
+		cacheURL := fmt.Sprintf("%s/rest/v1/analysis_cache?hash_key=eq.%s&select=*", supabaseURL, hashKey)
+		req, _ := http.NewRequest("GET", cacheURL, nil)
+		req.Header.Set("apikey", supabaseKey)
+		req.Header.Set("Authorization", "Bearer "+supabaseKey)
+		client := &http.Client{}
+		resp, err := client.Do(req)
+		
+		var cachedRecords []map[string]interface{}
+		if err == nil && resp.StatusCode == 200 {
+			json.NewDecoder(resp.Body).Decode(&cachedRecords)
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+
+		if len(cachedRecords) > 0 {
+			if createdStr, ok := cachedRecords[0]["created_at"].(string); ok {
+				if parsed, err := time.Parse(time.RFC3339, createdStr); err == nil && time.Since(parsed) < 24*time.Hour {
+					if responseJSON, ok := cachedRecords[0]["response_json"]; ok {
+						jsonBytes, _ := json.Marshal(responseJSON)
+						var cachedAnalysis AnalysisResponse
+						if json.Unmarshal(jsonBytes, &cachedAnalysis) == nil {
+							log.Printf("[CACHE HIT] Found valid cached analysis for hash %s", hashKey)
+							sendSSE(w, flusher, "phase1_complete", nil)
+							sendSSE(w, flusher, "phase2_complete", cachedAnalysis)
+							sendSSE(w, flusher, "done", map[string]bool{"complete": true})
+							return
+						}
+					}
+				}
+			}
+		}
+	}
+	// --- END CACHE CHECK ---
+
 	// Keep-alive heartbeat to prevent timeouts (Render/Vercel)
 	stopHeartbeat := make(chan bool)
 	go func() {
@@ -1628,6 +1765,23 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 
 	// SSE: Stream Final Phase 2 Results
 	sendSSE(w, flusher, "phase2_complete", analysis)
+
+	// Save to cache
+	if supabaseURL != "" && supabaseKey != "" && hashKey != "" {
+		upsertURL := fmt.Sprintf("%s/rest/v1/analysis_cache", supabaseURL)
+		data := map[string]interface{}{
+			"hash_key":      hashKey,
+			"response_json": analysis,
+		}
+		body, _ := json.Marshal(data)
+		upReq, _ := http.NewRequest("POST", upsertURL, bytes.NewBuffer(body))
+		upReq.Header.Set("apikey", supabaseKey)
+		upReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+		upReq.Header.Set("Content-Type", "application/json")
+		upReq.Header.Set("Prefer", "resolution=merge-duplicates")
+		client := &http.Client{}
+		client.Do(upReq)
+	}
 
 	// SSE: Signal Completion
 	sendSSE(w, flusher, "done", map[string]bool{"complete": true})

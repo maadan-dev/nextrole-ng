@@ -536,7 +536,7 @@ function ToolPage() {
                 </span>
               </div>
               <textarea
-                rows={12}
+                rows={6}
                 maxLength={5000}
                 className="input-field text-sm font-medium leading-relaxed resize-none"
                 placeholder="Paste the job description, requirements, or role brief..."
@@ -588,7 +588,8 @@ function ToolPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-between pt-2">
               <button
                 onClick={handleBackToUpload}
-                className="btn-secondary gap-2"
+                disabled={loading}
+                className="btn-secondary gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-sm">arrow_back</span>
                 Back
@@ -603,15 +604,24 @@ function ToolPage() {
                     }
                     handleSubmit();
                   }}
-                  disabled={!jobDescription.trim()}
+                  disabled={!jobDescription.trim() || loading}
                   className={`btn-primary text-base px-10 py-4 gap-3 ${
-                    !jobDescription.trim() ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : !agreedToTerms ? 'opacity-60' : ''
+                    (!jobDescription.trim() || loading) ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : !agreedToTerms ? 'opacity-60' : ''
                   }`}
                 >
-                  <span className="material-symbols-outlined text-lg">architecture</span>
-                  Tailor My CV
+                  {loading ? (
+                    <>
+                      <span className="material-symbols-outlined text-lg animate-spin">refresh</span>
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-lg">architecture</span>
+                      Tailor My CV
+                    </>
+                  )}
                 </button>
-                {!agreedToTerms && jobDescription.trim() && (
+                {!agreedToTerms && jobDescription.trim() && !loading && (
                   <span className="text-[10px] text-white/20 font-medium mt-2 md:hidden">Accept terms above to enable</span>
                 )}
               </div>

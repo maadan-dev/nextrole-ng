@@ -108,6 +108,20 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
   const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const [checklist, setChecklist] = useState([
+    { id: 'cv', label: 'CV optimized for Nigerian ATS', completed: true },
+    { id: 'keywords', label: 'Critical role keywords matched', completed: true },
+    { id: 'linkedin', label: 'LinkedIn profile headline updated', completed: false },
+    { id: 'cover', label: 'Custom cover letter drafted', completed: false },
+    { id: 'applied', label: 'Application submitted successfully', completed: false },
+  ]);
+
+  const toggleChecklist = (id: string) => {
+    setChecklist(prev => prev.map(item => 
+      item.id === id ? { ...item, completed: !item.completed } : item
+    ));
+  };
+
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 
   // Pre-generate the share link so that clicking the buttons can be synchronous
@@ -373,7 +387,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
                       
                       {shareId && (
                         <a 
-                          href={`${apiBaseUrl}/share-image?id=${shareId}`}
+                          href={`${apiBaseUrl}/share-image?id=${shareId}&download=true`}
                           download={`NextRole_NG_Score_${shareId}.png`}
                           className="flex-1 py-3 px-4 bg-white/5 hover:bg-white/10 text-white rounded-xl text-xs font-bold transition-all border border-white/5 flex items-center justify-center gap-2 active:scale-[0.98]"
                         >
@@ -567,6 +581,44 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
                       "{data.honest_advice || 'Ensure your CV authentically reflects your highest impactful achievements.'}"
                     </blockquote>
                   </div>
+                </div>
+              </div>
+
+              {/* Apply Ready Checklist */}
+              <div className="insight-card border-l-4 border-l-accent-500/50">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 bg-accent-500/10 rounded-xl flex items-center justify-center border border-accent-500/20">
+                    <span className="material-symbols-outlined text-accent-500 text-xl">assignment_turned_in</span>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold tracking-tight text-white">Apply Ready Checklist</h3>
+                    <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Post-Analysis Workflow</p>
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  {checklist.map((item) => (
+                    <div 
+                      key={item.id}
+                      onClick={() => toggleChecklist(item.id)}
+                      className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
+                        item.completed 
+                          ? 'bg-accent-500/5 border-accent-500/20' 
+                          : 'bg-white/[0.02] border-white/5 hover:border-white/10'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${
+                        item.completed ? 'bg-accent-500 text-white' : 'border-2 border-white/10'
+                      }`}>
+                        {item.completed && <span className="material-symbols-outlined text-xs font-bold">check</span>}
+                      </div>
+                      <span className={`text-sm font-medium transition-all ${
+                        item.completed ? 'text-white' : 'text-white/40'
+                      }`}>
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
