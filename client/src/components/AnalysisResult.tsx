@@ -165,7 +165,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
     // Note: To bypass mobile clipboard blockers, must execute synchronously if id exists
     const id = shareId;
     if (id) {
-      const url = `${window.location.origin}/share/${id}`;
+      const url = `${apiBaseUrl}/v/${id}`;
       try {
         if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url);
@@ -199,7 +199,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
 
   const shareToWhatsApp = () => {
     const executeShare = (id: string) => {
-      const url = `${window.location.origin}/share/${id}`;
+      const url = `${apiBaseUrl}/v/${id}`;
       const score = data.match_score;
       const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
       const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;

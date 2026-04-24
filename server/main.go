@@ -937,6 +937,89 @@ func (a *App) shareImageHandler(w http.ResponseWriter, r *http.Request) {
 	a.renderScoreCard(w, rec.Score, rec.Status, rec.Role, rec.Alignment)
 }
 
+func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimPrefix(r.URL.Path, "/v/")
+	if id == "" {
+		id = r.URL.Query().Get("id")
+	}
+
+	if id == "" {
+		http.Redirect(w, r, "https://nextrole-ng.vercel.app", http.StatusFound)
+		return
+	}
+
+	// Fetch share record from Supabase
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+
+	url := fmt.Sprintf("%s/rest/v1/share_records?id=eq.%s&select=*", supabaseURL, id)
+	fetchReq, err := http.NewRequestWithContext(r.Context(), "GET", url, nil)
+	if err != nil {
+		http.Redirect(w, r, "https://nextrole-ng.vercel.app/share/"+id, http.StatusFound)
+		return
+	}
+	fetchReq.Header.Set("apikey", supabaseKey)
+	fetchReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Do(fetchReq)
+	if err != nil {
+		http.Redirect(w, r, "https://nextrole-ng.vercel.app/share/"+id, http.StatusFound)
+		return
+	}
+	defer resp.Body.Close()
+
+	var records []ShareRecord
+	if err := json.NewDecoder(resp.Body).Decode(&records); err != nil || len(records) == 0 {
+		http.Redirect(w, r, "https://nextrole-ng.vercel.app/share/"+id, http.StatusFound)
+		return
+	}
+
+	rec := records[0]
+	frontendURL := os.Getenv("ALLOWED_ORIGIN")
+	if frontendURL == "" || frontendURL == "*" {
+		frontendURL = "https://nextrole-ng.vercel.app"
+	}
+	// Take the first one if it's a comma-separated list
+	frontendURL = strings.Split(frontendURL, ",")[0]
+
+	apiBaseURL := os.Getenv("API_BASE_URL")
+	if apiBaseURL == "" {
+		scheme := "https"
+		if r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
+			scheme = "http"
+		}
+		apiBaseURL = fmt.Sprintf("%s://%s", scheme, r.Host)
+	}
+
+	w.Header().Set("Content-Type", "text/html")
+	fmt.Fprintf(w, `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>NextRole NG | I scored %d%%</title>
+    <meta property="og:title" content="I scored %d%% on NextRole NG">
+    <meta property="og:description" content="%s match for %s roles in the Nigerian job market.">
+    <meta property="og:image" content="%s/share-image?id=%s">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:url" content="%s/v/%s">
+    
+    <!-- Redirect to the actual app -->
+    <meta http-equiv="refresh" content="0; url=%s/share/%s">
+    <script>window.location.href = "%s/share/%s";</script>
+</head>
+<body style="background: #1a1a2e; color: white; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
+    <div style="text-align: center;">
+        <h2 style="color: #00d4aa;">NextRole NG</h2>
+        <p>Redirecting to your score card...</p>
+    </div>
+</body>
+</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
+}
+
 func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string) {
 	const W, H = 1200, 630
 	dc := gg.NewContext(W, H)
@@ -2027,6 +2110,7 @@ func main() {
 	http.HandleFunc("/process", app.processHandler)
 	http.HandleFunc("/usage", app.usageHandler)
 	http.HandleFunc("/share", app.shareHandler)
+	http.HandleFunc("/v/", app.shareRedirectHandler)
 	http.HandleFunc("/share-image", app.shareImageHandler)
 	http.HandleFunc("/waitlist", app.waitlistHandler)
 	http.HandleFunc("/admin/login", app.adminLoginHandler)
