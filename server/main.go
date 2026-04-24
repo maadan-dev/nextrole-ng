@@ -1562,6 +1562,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 
 	var extractedText string
 	var cvFileRef *genai.File
+	var buf []byte
 
 	// Check for raw CV text first (paste-text mode), otherwise use PDF file
 	cvText := r.FormValue("cv_text")
@@ -1577,7 +1578,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		defer file.Close()
 
 		// Read the entire upload into memory
-		buf, err := io.ReadAll(file)
+		buf, err = io.ReadAll(file)
 		if err != nil {
 			http.Error(w, "Error reading file", http.StatusInternalServerError)
 			return
