@@ -5,10 +5,14 @@ export function useUsageLimit() {
   const [usageLimit, setUsageLimit] = useState<number>(2);
   const [unlockedByFeedback, setUnlockedByFeedback] = useState<boolean>(false);
   const isInitialMount = useRef(true);
+  const isVisible = useRef(true);
 
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 
   const fetchUsage = useCallback(async () => {
+    // Skip fetch if tab is not visible
+    if (!isVisible.current) return;
+
     let userId = localStorage.getItem("nr_user_id");
     if (!userId) {
       userId = crypto.randomUUID();
@@ -54,8 +58,20 @@ export function useUsageLimit() {
 
     fetchUsage();
 
-    const interval = setInterval(fetchUsage, 10000);
-    return () => clearInterval(interval);
+    // Poll every 60s instead of 10s — usage changes are infrequent
+    const interval = setInterval(fetchUsage, 60000);
+
+    // Pause polling when tab is not visible
+    const handleVisibility = () => {
+      isVisible.current = document.visibilityState === 'visible';
+      if (isVisible.current) fetchUsage(); // refresh on tab return
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [fetchUsage]);
 
   const hasReachedLimit = usageCount >= usageLimit;

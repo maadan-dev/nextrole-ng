@@ -1,0 +1,91 @@
+import type { AnalysisResponse } from '../AnalysisResult';
+
+export default function OverviewTab({ data }: { data: AnalysisResponse }) {
+  return (
+    <div className="space-y-6 animate-fade-up">
+      {/* Executive Summary */}
+      <div className="minimal-card p-5 md:p-6">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="material-symbols-outlined text-accent-500 text-lg">auto_awesome</span>
+          <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Executive Summary</h3>
+        </div>
+        <p className="text-base text-white/70 leading-relaxed font-medium border-l-3 border-accent-500/40 pl-4 italic">
+          "{data.tailored_summary}"
+        </p>
+      </div>
+
+      {/* Strategy Grid */}
+      {data.strategy && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <StratCard label="Target Positioning" value={data.strategy.target_positioning} icon="my_location" />
+          <StratCard label="Seniority Detected" value={data.strategy.seniority_level?.replace('_', ' ')} icon="badge" />
+          <StratCard label="Narrative Angle" value={data.strategy.narrative_angle} icon="edit_note" span />
+          <StratCard label="Rewrite Focus" value={data.strategy.bullet_focus} icon="center_focus_strong" />
+          <StratCard label="ATS Strategy" value={data.strategy.ats_strategy} icon="verified" />
+          <StratCard label="Recommended Action" value={data.strategy.recommended_action?.replace('_', ' ')} icon="trending_up"
+            highlight={data.strategy.recommended_action === 'pivot_role' || data.strategy.recommended_action === 'risky'} />
+        </div>
+      )}
+
+      {/* Keywords */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="minimal-card p-5 border-t-2 border-t-emerald-500/50">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-emerald-400/80">Matched Keywords</h4>
+            <span className="text-lg font-black text-emerald-400">{data.matched_keywords.length}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {data.matched_keywords.map((kw, i) => (
+              <span key={i} className="px-2.5 py-1 bg-emerald-500/10 text-emerald-300 rounded-lg text-xs font-bold border border-emerald-500/15">{kw}</span>
+            ))}
+          </div>
+        </div>
+        <div className="minimal-card p-5 border-t-2 border-t-red-500/30">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-red-400/80">Missing Keywords</h4>
+            <span className="text-lg font-black text-red-400">{data.missing_keywords.length}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {data.missing_keywords.map((kw, i) => (
+              <span key={i} className="px-2.5 py-1 bg-white/5 text-white/50 rounded-lg text-xs font-bold border border-white/8">{kw}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Core Strengths */}
+      {data.strategy?.key_strengths && data.strategy.key_strengths.length > 0 && (
+        <div className="minimal-card p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <span className="material-symbols-outlined text-accent-500 text-lg">bolt</span>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Core Strengths</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {data.strategy!.key_strengths.map((s, i) => (
+              <div key={i} className="flex items-start gap-2 p-3 bg-white/[0.02] rounded-lg border border-white/5">
+                <span className="material-symbols-outlined text-accent-500 text-base mt-0.5">verified</span>
+                <p className="text-sm text-white/60 font-medium">{s}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StratCard({ label, value, icon, span, highlight }: {
+  label: string; value?: string; icon: string; span?: boolean; highlight?: boolean;
+}) {
+  return (
+    <div className={`metric-card ${span ? 'md:col-span-2 lg:col-span-1' : ''} ${highlight ? 'border-amber-500/30' : ''}`}>
+      <div className="flex items-center gap-1.5 mb-1">
+        <span className="material-symbols-outlined text-accent-500 text-sm">{icon}</span>
+        <span className="metric-label !mb-0">{label}</span>
+      </div>
+      <p className={`text-sm font-semibold capitalize ${highlight ? 'text-amber-400' : 'text-white/70'}`}>
+        {value || 'N/A'}
+      </p>
+    </div>
+  );
+}

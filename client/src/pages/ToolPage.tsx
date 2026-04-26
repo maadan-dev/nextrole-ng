@@ -333,7 +333,7 @@ function ToolPage() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-3xl mx-auto px-4 md:px-6 py-8 md:py-16">
+      <main className={`mx-auto px-4 md:px-6 py-8 md:py-16 ${currentStep === 'RESULTS' ? 'max-w-6xl' : 'max-w-3xl'}`}>
         {/* ─── LIMIT SCREEN OVERLAY ─── */}
         {currentStep === 'LIMIT' && (
           <UsageLimitScreen userId={userId} usageLimit={usageLimit} unlockWithFeedback={unlockWithFeedback} unlockedByFeedback={unlockedByFeedback} />
@@ -725,14 +725,7 @@ function ToolPage() {
                 </div>
               </div>
             ) : result ? (
-              <div className="max-w-4xl mx-auto animate-fade-up">
-                <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-2xl font-bold tracking-tight">Analysis Results</h2>
-                  <button onClick={handleStartNew} className="btn-secondary text-sm gap-2">
-                    <span className="material-symbols-outlined text-sm">add</span>
-                    New Analysis
-                  </button>
-                </div>
+              <div className="animate-fade-up">
                 <AnalysisResult data={result} targetRole={targetRole} onStartNew={handleStartNew} />
               </div>
             ) : null}
