@@ -135,8 +135,6 @@ type Phase1Result struct {
 
 type Phase2Result struct {
 	Strategy             Strategy         `json:"strategy"`
-	MatchedKeywordCount  int              `json:"matched_keyword_count"`
-	TotalJDKeywords      int              `json:"total_jd_keywords"`
 	AlignmentLevel       string           `json:"alignment_level"`
 	RiskFlagCount        int              `json:"risk_flag_count"`
 	BulletQuality        string           `json:"bullet_quality"`
@@ -519,8 +517,6 @@ Based on the candidate's CV facts and the job description, formulate a strategic
 
 OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments. Do not include explanations outside the JSON.
 {
-  "matched_keyword_count": int,
-  "total_jd_keywords": int,
   "alignment_level": "string (none, weak, moderate, strong, excellent)",
   "risk_flag_count": int,
   "bullet_quality": "string (poor, fair, good, strong)",
@@ -553,7 +549,7 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
 3. Enforcement: recommended_action must be exactly one of: proceed, upskill, pivot_role, risky.
 4. Enforcement: market_tier must be exactly one of: tier_1, tier_2, tier_3.
 5. HONESTY RULE: If the candidate is a poor fit for the job description, you must clearly reflect this in: alignment_level = "none" or "weak" and recommended_action = "pivot_role" or "risky".
-6. matched_keyword_count = number of JD keywords that appear in the candidate's CV. total_jd_keywords = total number of distinct technical/role keywords extracted from the JD. risk_flag_count = total number of risk_flags entries.
+6. risk_flag_count = total number of risk_flags entries.
 
 --- GENERATION RULES ---
 CRITICAL TRUTHFULNESS OVERRIDE: When adapting experience for a different role (e.g., framing teaching for a corporate role), you must TRANSLATE skills, not FABRICATE duties. 
@@ -666,9 +662,14 @@ Projects: %s
 			"poor": 0, "fair": 0.3, "good": 0.7, "strong": 1.0,
 		}
 
-		keywordRatio := 0.5 // default when no JD keywords
-		if phase2.TotalJDKeywords > 0 {
-			ratio := float64(phase2.MatchedKeywordCount) / float64(phase2.TotalJDKeywords)
+		// Replace the LLM-derived Phase 2 counting with strict Go math based on Phase 1
+		matchedCount := len(phase1.MatchedKeywords)
+		missingCount := len(phase1.MissingKeywords)
+		totalKeywords := matchedCount + missingCount
+
+		keywordRatio := 0.5
+		if totalKeywords > 0 {
+			ratio := float64(matchedCount) / float64(totalKeywords)
 			keywordRatio = math.Min(1.0, math.Max(0.0, ratio)) // Clamps between 0 and 1
 		}
 
