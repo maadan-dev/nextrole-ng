@@ -748,12 +748,12 @@ Projects: %s
 			if matched {
 				validBullets = append(validBullets, b)
 			} else {
-				log.Printf("[VERIFICATION] Bullet role '%s' does not match any CVFacts role — dropping", b.Role)
+				log.Printf("[VERIFICATION] Bullet role '%s' does not match any CVFacts role — reassigning to General Experience", b.Role)
+				b.Role = "General Experience"
+				validBullets = append(validBullets, b)
 			}
 		}
-		if len(validBullets) > 0 {
-			phase2.ImprovedBulletPoints = validBullets
-		}
+		phase2.ImprovedBulletPoints = validBullets
 
 		// Check 3: Honest advice minimum length
 		honestyWords := len(strings.Fields(phase2.HonestAdvice))
