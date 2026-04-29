@@ -452,6 +452,13 @@ func (a *App) analyzeCV(
 		intelRaw = strings.TrimPrefix(intelRaw, "```")
 		intelRaw = strings.TrimSuffix(intelRaw, "```")
 
+		// Forcefully extract only the valid JSON block to handle trailing AI garbage/hallucinations
+		firstBrace := strings.IndexAny(intelRaw, "{[")
+		lastBrace := strings.LastIndexAny(intelRaw, "}]")
+		if firstBrace != -1 && lastBrace != -1 && lastBrace >= firstBrace {
+			intelRaw = intelRaw[firstBrace : lastBrace+1]
+		}
+
 		// Handle Gemini returning an array instead of object
 		if strings.HasPrefix(intelRaw, "[") {
 			var arr []json.RawMessage
@@ -643,6 +650,13 @@ Projects: %s
 	rewriteRaw = strings.TrimPrefix(rewriteRaw, "```json")
 	rewriteRaw = strings.TrimPrefix(rewriteRaw, "```")
 	rewriteRaw = strings.TrimSuffix(rewriteRaw, "```")
+
+	// Forcefully extract only the valid JSON block to handle trailing AI garbage/hallucinations
+	firstBrace2 := strings.IndexAny(rewriteRaw, "{[")
+	lastBrace2 := strings.LastIndexAny(rewriteRaw, "}]")
+	if firstBrace2 != -1 && lastBrace2 != -1 && lastBrace2 >= firstBrace2 {
+		rewriteRaw = rewriteRaw[firstBrace2 : lastBrace2+1]
+	}
 
 	var phase2 Phase2Result
 	if err := json.Unmarshal([]byte(rewriteRaw), &phase2); err != nil {
