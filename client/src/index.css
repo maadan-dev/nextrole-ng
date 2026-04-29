@@ -230,6 +230,9 @@
     scrollbar-width: none;
     -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, black 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
+    animation: tabBounce 1s ease-out 1.2s;
   }
 
   .dash-tabs::-webkit-scrollbar {
@@ -376,6 +379,12 @@
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
+}
+
+@keyframes tabBounce {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-15px); }
+  60% { transform: translateX(5px); }
 }
 
 .animate-fade-in {

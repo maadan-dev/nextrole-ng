@@ -97,6 +97,10 @@ function ToolPage() {
   }, []);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentStep, loading]);
+
+  useEffect(() => {
     let interval: any;
     if (loading) {
       setLoadingMessageIdx(0);
