@@ -668,7 +668,8 @@ Projects: %s
 
 		keywordRatio := 0.5 // default when no JD keywords
 		if phase2.TotalJDKeywords > 0 {
-			keywordRatio = float64(phase2.MatchedKeywordCount) / float64(phase2.TotalJDKeywords)
+			ratio := float64(phase2.MatchedKeywordCount) / float64(phase2.TotalJDKeywords)
+			keywordRatio = math.Min(1.0, math.Max(0.0, ratio)) // Clamps between 0 and 1
 		}
 
 		alignVal := alignmentScoreMap[strings.ToLower(phase2.AlignmentLevel)]
