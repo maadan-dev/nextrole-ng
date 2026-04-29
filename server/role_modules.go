@@ -55,7 +55,7 @@ NON-NEGOTIABLE ARTIFACTS FOR 0-3 YEARS EXPERIENCE (Flag if missing):
 
 NYSC STRATEGIC NOMENCLATURE FOR TECH:
 - If the candidate's NYSC PPA was already a tech, data, or engineering role: treat it as a full corporate role. Do not apply the teaching translation. Use the original role title with (NYSC) appended.
-- If the candidate's NYSC PPA was a teaching role: Frame as digitization. "[Action verb] student performance records using [tool from CVFacts], improving [measurable outcome] for the faculty."
+- If the candidate's NYSC PPA was a teaching role: STRICTLY maintain the truth of the teaching experience. Do NOT invent technical or digitization tasks. Focus only on leadership, presentation, or data organization that is explicitly stated in their original bullets.
 
 HIGH-VALUE KEYWORDS:
 Python, JavaScript, React, Node.js, Agile, Scrum, CI/CD, cloud computing, UI/UX, responsive design, data structures, clean code architecture.

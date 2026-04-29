@@ -557,7 +557,7 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
 
 --- GENERATION RULES ---
 ROLE FORMAT RULE: Each bullet's "role" field MUST use the exact format "TITLE @ COMPANY" matching one of the candidate roles listed above. Example: "Data Analyst Intern (NYSC) @ Cowrywise". No variations, no reversals, no title-only values.
-You must remain truthful to the candidate’s experience. You may: combine similar responsibilities, reframe tasks into achievements, infer impact WITHOUT inventing numbers, and prioritize certain tools based on job relevance. 
+You must remain truthful to the candidate’s experience.
 You must NOT: create fake companies, create fake roles, introduce tools not present in CVFacts.
 You must NOT assign a tool to a bullet point for a role where that tool did not appear in that role's original bullets. Each bullet must only reference tools present in that specific role's original content.
 
@@ -578,7 +578,7 @@ CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." or
 
 11. LINKEDIN WARNING: If the candidate's LinkedIn field is empty or missing, check if the word "LinkedIn" exists in the CV text. If the word exists but the URL is missing (likely due to it being a hidden hyperlink), do not flag it as missing. Instead, add a risk_flag with issue: "Visible LinkedIn URL recommended — keeping your profile as a hidden hyperlink can prevent some legacy ATS systems from correctly indexing your profile." and severity: "low". Only flag as "medium" severity if the word "LinkedIn" is completely absent.
 
-ABSENT KEYWORDS — these skills are not in the candidate's CV. Do not introduce them into bullets under any circumstance. If the JD requires these and they are genuinely absent, reflect that honestly in alignment_level and weak_areas only. Do not compensate by injecting other skills: %s
+CRITICAL NEGATIVE CONSTRAINT: The following keywords are ABSENT from the candidate's CV. You are strictly forbidden from writing these words anywhere in the tailored_summary or the improved_bullet_points. Do not attempt to compensate for their absence. Reflect missing skills honestly in the weak_areas and honest_advice fields only: %s
 JD KEYWORDS (Include at least one in every bullet): %s
 
 --- VERIFIED FACTS ---
@@ -1415,7 +1415,7 @@ func extractTextFallback(buf []byte) (string, error) {
 	text := strings.TrimSpace(string(extractedBytes))
 
 	// Technical Fix: Scan raw PDF buffer for hidden LinkedIn URLs
-	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+(?:linkedin\.com|github\.com)/[^\s"()<>]+`)
+	urlRe := regexp.MustCompile(`(?:https?://)?(?:www\.)?(?:linkedin\.com|github\.com)/[^\s"()<>]+`)
 	links := urlRe.FindAllString(string(buf), -1)
 	if len(links) > 0 {
 		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
@@ -1463,7 +1463,7 @@ func extractDocxText(buf []byte) (string, error) {
 	text = strings.TrimSpace(spaceRe.ReplaceAllString(text, " "))
 
 	// Technical Fix: Scan for raw URLs in the XML attributes to capture hidden hyperlinks (like LinkedIn)
-	urlRe := regexp.MustCompile(`https?://[a-zA-Z0-9\-\.\/]+(?:linkedin\.com|github\.com)/[^\s"<]+`)
+	urlRe := regexp.MustCompile(`(?:https?://)?(?:www\.)?(?:linkedin\.com|github\.com)/[^\s"()<>]+`)
 	links := urlRe.FindAllString(docContent, -1)
 	if len(links) > 0 {
 		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
