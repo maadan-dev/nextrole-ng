@@ -1594,33 +1594,6 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Apply referral logic atomically if this is a completely new user
-		if !limited && referredBy != "" && referredBy != userID && supabaseURL != "" && supabaseKey != "" {
-			rlURL := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=usage_count", supabaseURL, userID)
-			req, _ := http.NewRequest("GET", rlURL, nil)
-			req.Header.Set("apikey", supabaseKey)
-			req.Header.Set("Authorization", "Bearer "+supabaseKey)
-			resp, err := sharedHTTPClient.Do(req)
-			if err == nil && resp.StatusCode == 200 {
-				var records []map[string]interface{}
-				json.NewDecoder(resp.Body).Decode(&records)
-				// User doesn't exist yet, OR usage count is exactly 0
-				if len(records) == 0 || records[0]["usage_count"].(float64) == 0 {
-					// Trigger RPC to give referrer 2 credits
-					rpcURL := fmt.Sprintf("%s/rest/v1/rpc/apply_referral", supabaseURL)
-					rpcData := map[string]string{"referrer_id": referredBy}
-					rpcBody, _ := json.Marshal(rpcData)
-					rpcReq, _ := http.NewRequest("POST", rpcURL, bytes.NewBuffer(rpcBody))
-					rpcReq.Header.Set("apikey", supabaseKey)
-					rpcReq.Header.Set("Authorization", "Bearer "+supabaseKey)
-					rpcReq.Header.Set("Content-Type", "application/json")
-					sharedHTTPClient.Do(rpcReq)
-				}
-			}
-			if resp != nil {
-				resp.Body.Close()
-			}
-		}
 	}
 
 	// Parse multipart form
@@ -1933,16 +1906,20 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 				rpcReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 				rpcReq.Header.Set("Content-Type", "application/json")
 				
-				resp, err := sharedHTTPClient.Do(rpcReq)
-				if err != nil {
-					log.Printf("[REFERRAL] RPC failed for user %s: %v", userID, err)
-				} else if resp.StatusCode >= 400 {
-					body, _ := io.ReadAll(resp.Body)
-					log.Printf("[REFERRAL] RPC error (%d): %s", resp.StatusCode, string(body))
-					resp.Body.Close()
-				} else {
-					resp.Body.Close()
-				}
+				// Fire and forget in a goroutine
+				go func() {
+					resp, err := sharedHTTPClient.Do(rpcReq)
+					if err != nil {
+						log.Printf("[REFERRAL] RPC failed for user %s: %v", userID, err)
+						return
+					}
+					defer resp.Body.Close()
+
+					if resp.StatusCode >= 400 {
+						body, _ := io.ReadAll(resp.Body)
+						log.Printf("[REFERRAL] RPC error (%d): %s", resp.StatusCode, string(body))
+					}
+				}()
 			}
 		}
 	}
