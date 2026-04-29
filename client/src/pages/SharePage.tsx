@@ -86,11 +86,10 @@ export default function SharePage() {
         <div className={`absolute top-0 right-0 w-64 h-64 ${scoreInfo.bg} rounded-full blur-[100px] -mr-32 -mt-32 opacity-50`}></div>
 
         <div className="relative z-10">
-          <div className="flex items-center justify-center gap-2 mb-12">
-            <div className="w-8 h-8 rounded-lg bg-accent-500/10 flex items-center justify-center border border-accent-500/20">
-              <span className="material-symbols-outlined text-accent-500 text-lg">explore</span>
-            </div>
-            <span className="text-xl font-black tracking-tighter text-white">NextRole <span className="text-accent-500">NG</span></span>
+          <div className="flex items-center justify-center mb-12">
+            <Link to="/">
+              <img src="/logo-transparent.png" alt="NextRole NG" className="h-12 w-auto" />
+            </Link>
           </div>
 
           <p className="text-white/40 font-bold uppercase tracking-widest text-[10px] mb-8">Role Match Analysis</p>
@@ -147,11 +146,13 @@ export default function SharePage() {
           <title>{`NextRole NG | I scored ${data.score}%`}</title>
           <meta property="og:title" content={`I scored ${data.score}% on NextRole NG`} />
           <meta property="og:description" content={`${data.alignment} match for ${data.role} roles in the Nigerian job market`} />
+          <meta property="og:url" content={`${apiBaseUrl}/share/${id}`} />
           <meta property="og:image" content={`${apiBaseUrl}/share-image?id=${id}`} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta property="og:type" content="website" />
           <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:url" content={`${apiBaseUrl}/share/${id}`} />
         </Helmet>
       )}
       

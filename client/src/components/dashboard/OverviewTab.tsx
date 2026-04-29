@@ -1,6 +1,6 @@
 import type { AnalysisResponse } from '../AnalysisResult';
 
-export default function OverviewTab({ data }: { data: AnalysisResponse }) {
+export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisResponse; onNavigateToCV: () => void }) {
   return (
     <div className="space-y-6 animate-fade-up">
       {/* Executive Summary */}
@@ -70,6 +70,21 @@ export default function OverviewTab({ data }: { data: AnalysisResponse }) {
           </div>
         </div>
       )}
+
+      {/* Next Steps CTA */}
+      <div className="minimal-card p-6 border-accent-500/30 bg-accent-500/[0.03] flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <h4 className="text-sm font-bold text-accent-400 mb-1">Ready to see your optimized CV?</h4>
+          <p className="text-xs text-white/40 font-medium">We've applied these strategies to rewrite your bullets and summary.</p>
+        </div>
+        <button 
+          onClick={onNavigateToCV}
+          className="btn-primary !py-2.5 !px-6 !text-xs flex items-center gap-2 shadow-lg shadow-accent-500/20"
+        >
+          View Optimized CV
+          <span className="material-symbols-outlined text-sm">arrow_forward</span>
+        </button>
+      </div>
     </div>
   );
 }

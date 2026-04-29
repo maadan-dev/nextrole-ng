@@ -78,7 +78,9 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
           score: data.match_score,
           role: targetRole || data.cv_facts.contact.title || 'Professional Role',
           status: data.candidate_status || scoreLabel.text,
-          alignment: data.strategy?.alignment || 'Moderate'
+          alignment: data.strategy?.alignment || 'Moderate',
+          ats_score: data.ats_readability_score,
+          keywords_matched: data.matched_keywords?.length || 0
         })
       });
       if (response.ok) {
@@ -117,7 +119,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       handleShare().then(newId => {
         if (newId) {
           try {
-            navigator.clipboard.writeText(`${window.location.origin}/share/${newId}`);
+            navigator.clipboard.writeText(`${apiBaseUrl}/v/${newId}`);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           } catch(e){}
@@ -193,7 +195,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
 
       {/* Tab Content */}
       <div className="animate-slide-down" key={activeTab}>
-        {activeTab === 'overview' && <OverviewTab data={data} />}
+        {activeTab === 'overview' && <OverviewTab data={data} onNavigateToCV={() => setActiveTab('cv')} />}
         {activeTab === 'bullets' && <BulletsTab data={data} />}
         {activeTab === 'risk' && <RiskTab data={data} />}
         {activeTab === 'cv' && (

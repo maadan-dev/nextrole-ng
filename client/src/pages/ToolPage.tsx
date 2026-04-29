@@ -56,6 +56,28 @@ function ToolPage() {
 
   const tosRef = useRef<HTMLLabelElement>(null);
 
+  // Load saved results from localStorage on mount
+  useEffect(() => {
+    const savedResult = localStorage.getItem('nr_last_analysis_result');
+    if (savedResult) {
+      try {
+        const parsedResult = JSON.parse(savedResult);
+        setResult(parsedResult);
+        setCurrentStep('RESULTS');
+      } catch (e) {
+        console.warn('Failed to parse saved analysis result:', e);
+        localStorage.removeItem('nr_last_analysis_result');
+      }
+    }
+  }, []);
+
+  // Save results to localStorage when they change
+  useEffect(() => {
+    if (result) {
+      localStorage.setItem('nr_last_analysis_result', JSON.stringify(result));
+    }
+  }, [result]);
+
   const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
 
   const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback, unlockedByFeedback, fetchUsage } = useUsageLimit()
@@ -165,6 +187,7 @@ function ToolPage() {
     setResult(null);
     setError(null);
     setLoading(false);
+    localStorage.removeItem('nr_last_analysis_result');
   }
 
   const handleSubmit = async () => {
@@ -293,9 +316,9 @@ function ToolPage() {
             <Link to="/" className="w-9 h-9 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition-all border border-white/10 active:scale-90">
               <span className="material-symbols-outlined text-white/60 text-sm">arrow_back</span>
             </Link>
-            <div>
-              <h1 className="text-base md:text-lg font-bold tracking-tight text-white">CV Optimizer</h1>
-            </div>
+            <Link to="/" className="flex items-center">
+              <img src="/logo-transparent.png" alt="NextRole NG" className="h-10 md:h-14 w-auto" />
+            </Link>
           </div>
 
           {/* Step Indicator & Credits Left */}

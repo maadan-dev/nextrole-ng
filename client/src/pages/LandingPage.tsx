@@ -1,12 +1,41 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 
 const LandingPage = () => {
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
+  const [cvPhase, setCvPhase] = useState<'initial' | 'scanning' | 'transforming' | 'optimized'>('initial');
+  const [scanProgress, setScanProgress] = useState(0);
+  const [showImprovements, setShowImprovements] = useState(false);
 
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+
+  // CV transformation animation sequence
+  useEffect(() => {
+    const runSequence = () => {
+      const sequence = [
+        { delay: 2000, action: () => setCvPhase('scanning') },
+        { delay: 4000, action: () => setScanProgress(100) },
+        { delay: 4500, action: () => setCvPhase('transforming') },
+        { delay: 6500, action: () => setShowImprovements(true) },
+        { delay: 8000, action: () => setCvPhase('optimized') },
+        { delay: 12000, action: () => {
+          // Reset and restart the animation
+          setCvPhase('initial');
+          setScanProgress(0);
+          setShowImprovements(false);
+          runSequence(); // Restart the sequence
+        }},
+      ];
+
+      sequence.forEach(({ delay, action }) => {
+        setTimeout(action, delay);
+      });
+    };
+
+    runSequence(); // Start the sequence
+  }, []);
 
   const handleNotify = async () => {
     if (notifyEmail.trim() && notifyEmail.includes('@')) {
@@ -29,14 +58,13 @@ const LandingPage = () => {
       {/* Navbar */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-charcoal-900/80 backdrop-blur-md border-b border-white/5">
         <nav className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
-          <Link to="/" className="text-2xl font-black tracking-tighter flex items-center gap-3">
-            <img src="/logo.png" alt="Logo" className="w-10 h-10 object-contain" />
-            NextRole<span className="text-accent-500">NG</span>
+          <Link to="/" className="flex items-center">
+            <img src="/logo-transparent.png" alt="NextRole NG" className="h-16 md:h-20 w-auto" />
           </Link>
           <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-white/50">
-            <a href="#how-it-works" className="hover:text-accent-500 transition-colors">Process</a>
-            <a href="#demo" className="hover:text-accent-500 transition-colors">Demo</a>
-            <Link to="/tool" className="hover:text-accent-500 transition-colors">Optimizer</Link>
+            <a href="#how-it-works" className="hover:text-accent-500 transition-colors">How It Works</a>
+            <a href="#different" className="hover:text-accent-500 transition-colors">Why It's Different</a>
+            <Link to="/tool" className="hover:text-accent-500 transition-colors">Start Free</Link>
           </div>
           <div>
             <Link to="/tool" className="btn-primary !px-5 !py-2 !text-sm">Start Free</Link>
@@ -46,60 +74,222 @@ const LandingPage = () => {
 
       <main className="pt-24">
         {/* Hero Section */}
-        <section className="relative pt-12 md:pt-24 pb-32 px-4 md:px-6">
-          <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
-            <div className="text-left animate-fade-up">
+        <section className="relative pt-20 md:pt-28 pb-32 px-4 md:px-6 overflow-hidden">
+
+          {/* Background glow */}
+          <div className="absolute inset-0 bg-accent-500/10 blur-[160px] opacity-40"></div>
+
+          <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-20 items-center relative z-10">
+
+            {/* LEFT */}
+            <div className="animate-fade-up">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-500/10 border border-accent-500/20 mb-8">
-                <span className="flex h-1.5 w-1.5 rounded-full bg-accent-500"></span>
-                <span className="text-[10px] font-bold tracking-[0.2em] text-accent-500 uppercase">Engineered for Nigeria</span>
+                <span className="w-1.5 h-1.5 bg-accent-500 rounded-full"></span>
+                <span className="text-[10px] font-bold tracking-[0.2em] text-accent-500 uppercase">
+                  Engineered for Nigeria
+                </span>
               </div>
-              <h1 className="text-5xl md:text-7xl font-extrabold font-display tracking-tight leading-[1.1] mb-8">
-                Turn one CV into <br />
-                <span className="text-accent-500">multiple</span> job-ready applications
+
+              <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.1] mb-8 tracking-tight">
+                Your CV isn&apos;t the problem.<br />
+                <span className="text-accent-500">How it&apos;s written is.</span>
               </h1>
-              <p className="text-lg md:text-xl text-white/60 mb-10 max-w-xl leading-relaxed font-medium">
-                Built for the Nigerian job market. NYSC, GTBank, Dangote, FIRS — we know what local recruiters actually want.
+
+              <p className="text-lg md:text-xl text-white/60 mb-10 max-w-xl leading-relaxed">
+                NextRole NG rewrites your CV for the Nigerian job market — NYSC framed correctly, keywords matched to your target role, bullets that survive a 6-second recruiter scan.
               </p>
+
               <div className="flex flex-col sm:flex-row gap-4 items-start">
-                <Link to="/tool" className="btn-primary text-lg px-10 py-4 shadow-lg shadow-accent-500/20">Start Free</Link>
+                <Link to="/tool" className="btn-primary text-lg px-10 py-4 shadow-lg shadow-accent-500/20">
+                  Start Free
+                </Link>
+
                 <div className="flex flex-col justify-center gap-1">
-                   <span className="text-xs font-bold text-white/40 uppercase tracking-widest ml-1">No signup required</span>
-                   <span className="text-[10px] font-semibold text-accent-500/60 uppercase tracking-wider ml-1">2 free credits included</span>
+                   <span className="text-xs font-bold text-white/40 uppercase tracking-widest ml-1">No signup required • 2 free credits included</span>
                 </div>
               </div>
             </div>
 
-            {/* Preview Card */}
-            <div className="relative animate-fade-up group" style={{ animationDelay: '0.15s' }}>
-              <div className="absolute inset-0 bg-accent-500/15 blur-[120px] rounded-full -z-10 group-hover:bg-accent-500/25 transition-colors duration-700"></div>
-              
-              <div className="relative">
-                {/* Creative Labels */}
-                <div className="absolute top-6 left-6 z-20 px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-white/40 select-none">
-                  Initial CV
-                </div>
-                <div className="absolute top-6 right-6 z-20 px-3 py-1.5 bg-accent-500/20 backdrop-blur-md border border-accent-500/30 rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-accent-500 shadow-[0_0_20px_rgba(20,184,166,0.2)] select-none flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-accent-500 rounded-full animate-pulse"></span>
-                  Optimized
+            {/* RIGHT — DYNAMIC CV TRANSFORMATION */}
+            <div className="relative flex justify-center items-center animate-fade-up">
+
+              {/* Glow halo */}
+              <div className={`absolute w-[420px] h-[420px] bg-accent-500/20 blur-[120px] rounded-full transition-opacity duration-1000 ${
+                cvPhase === 'scanning' || cvPhase === 'transforming' ? 'opacity-100' : 'opacity-60'
+              }`}></div>
+
+              {/* CV Paper */}
+              <div className="relative w-[280px] md:w-[340px] aspect-[210/297] bg-white text-black rounded-sm shadow-[0_40px_120px_rgba(0,0,0,0.6)] overflow-hidden transform transition-all duration-1000">
+
+                {/* Accent top line */}
+                <div className={`h-[4px] bg-accent-500 w-full transition-all duration-1000 ${
+                  cvPhase === 'optimized' ? 'bg-accent-500' : 'bg-gray-300'
+                }`}></div>
+
+                <div className="p-5 text-[10px] leading-tight space-y-3 relative">
+
+                  {/* Header */}
+                  <div className="transition-all duration-1000">
+                    <h2 className="text-[14px] font-bold text-gray-900">Chukwuemeka Obi</h2>
+                    <p className={`text-[10px] transition-all duration-1000 ${
+                      cvPhase === 'optimized' ? 'text-accent-600 font-semibold' : 'text-gray-500'
+                    }`}>
+                      {cvPhase === 'optimized' ? 'Senior Data Analyst' : 'Data Analyst'}
+                    </p>
+                  </div>
+
+                  {/* Summary */}
+                  <p className="transition-all duration-1000 text-gray-700">
+                    {cvPhase === 'optimized' ? (
+                      <>Led data analytics initiatives processing <span className="font-bold text-accent-600">50,000+ transactions</span> monthly, delivering actionable insights that improved operational efficiency by <span className="font-bold text-accent-600">65%</span> and reduced reporting time by <span className="font-bold text-accent-600">40%</span>.</>
+                    ) : (
+                      <>Analyzed transactions and created reports to help the team make better decisions. Used Excel and some basic data tools.</>
+                    )}
+                  </p>
+
+                  {/* Experience */}
+                  <div className="transition-all duration-1000">
+                    <p className="font-bold mb-1 text-gray-900">Experience</p>
+                    <ul className="space-y-1 text-gray-700">
+                      {cvPhase === 'optimized' ? (
+                        <>
+                          <li>• Architected Power BI dashboards serving 200+ stakeholders, implementing DAX measures that automated KPI tracking</li>
+                          <li>• Optimized ETL pipelines reducing data processing time by 60%, enabling real-time business intelligence</li>
+                          <li>• Delivered predictive analytics models using Python and SQL, identifying $2M+ in cost-saving opportunities</li>
+                        </>
+                      ) : (
+                        <>
+                          <li>• Created some charts in Excel</li>
+                          <li>• Made reports for management</li>
+                          <li>• Helped with data entry</li>
+                        </>
+                      )}
+                    </ul>
+                  </div>
+
+                  {/* Skills */}
+                  <div className="transition-all duration-1000">
+                    <p className="font-bold mb-1 text-gray-900">Skills</p>
+                    <p className="text-gray-700">
+                      {cvPhase === 'optimized' ? (
+                        <>Python • SQL • Power BI • Tableau • Excel • Machine Learning • ETL • Data Visualization</>
+                      ) : (
+                        <>Excel • Word • Basic computer skills</>
+                      )}
+                    </p>
+                  </div>
+
+                  {/* Education */}
+                  <div className="transition-all duration-1000">
+                    <p className="font-bold mb-1 text-gray-900">Education</p>
+                    <p className="text-gray-700">
+                      {cvPhase === 'optimized' ? (
+                        <>B.Sc. Statistics, University of Lagos • NYSC Completed (PPA: Data Analytics Unit, Lagos)</>
+                      ) : (
+                        <>B.Sc. Statistics, University of Lagos</>
+                      )}
+                    </p>
+                  </div>
+
                 </div>
 
-                <div className="minimal-card p-2 md:p-3 shadow-2xl relative overflow-hidden transition-all duration-700 group-hover:border-accent-500/30 group-hover:shadow-accent-500/10">
-                  <img 
-                    src="/cv-mockup.png" 
-                    alt="NextRole CV Transformation Mockup" 
-                    className="w-full h-auto rounded-xl opacity-95 group-hover:opacity-100 transition-all duration-700"
-                  />
-                  
-                  {/* Subtle Scan Overlay Effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-accent-500/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none"></div>
+                {/* SCAN EFFECT */}
+                {cvPhase === 'scanning' && (
+                  <div className="absolute inset-0 pointer-events-none z-10">
+                    <div
+                      className="absolute w-full bg-gradient-to-b from-transparent via-accent-500/30 to-transparent transition-all duration-75"
+                      style={{
+                        height: '60px',
+                        top: `${scanProgress * 0.8}%`,
+                        boxShadow: '0 0 20px rgba(20, 184, 166, 0.6)'
+                      }}
+                    ></div>
+                    <div className="absolute top-2 right-2 w-2 h-2 bg-accent-500 rounded-full animate-ping"></div>
+                  </div>
+                )}
+
+                {/* TRANSFORMATION PARTICLES */}
+                {cvPhase === 'transforming' && (
+                  <div className="absolute inset-0 pointer-events-none z-10">
+                    {[...Array(8)].map((_, i) => (
+                      <div
+                        key={i}
+                        className="absolute w-1 h-1 bg-accent-500 rounded-full animate-ping"
+                        style={{
+                          left: `${20 + i * 10}%`,
+                          top: `${30 + (i % 3) * 20}%`,
+                          animationDelay: `${i * 200}ms`,
+                          animationDuration: '1.5s'
+                        }}
+                      ></div>
+                    ))}
+                  </div>
+                )}
+
+              </div>
+
+              {/* FLOATING IMPROVEMENTS */}
+              {showImprovements && (
+                <div className="absolute top-10 right-[-160px] space-y-3 text-xs animate-fade-up">
+                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce">
+                    <span className="font-bold">+65% efficiency</span>
+                  </div>
+                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce delay-200">
+                    <span className="font-bold">Stronger metrics</span>
+                  </div>
+                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce delay-300">
+                    <span className="font-bold">Industry keywords</span>
+                  </div>
+                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce delay-500">
+                    <span className="font-bold">ATS optimized</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Status indicator */}
+              <div className="absolute bottom-[-60px] left-1/2 transform -translate-x-1/2">
+                <div className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-500 ${
+                  cvPhase === 'initial' ? 'bg-gray-500/20 text-gray-400' :
+                  cvPhase === 'scanning' ? 'bg-accent-500/20 text-accent-400 animate-pulse' :
+                  cvPhase === 'transforming' ? 'bg-accent-500/30 text-accent-300' :
+                  'bg-emerald-500/20 text-emerald-400'
+                }`}>
+                  {cvPhase === 'initial' && 'Ready to scan'}
+                  {cvPhase === 'scanning' && 'Analyzing CV...'}
+                  {cvPhase === 'transforming' && 'Optimizing content...'}
+                  {cvPhase === 'optimized' && '✨ Transformation complete'}
                 </div>
               </div>
+
             </div>
           </div>
+
+          {/* Custom animations */}
+          <style>
+            {`
+              @keyframes fade-up {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+              }
+              .animate-fade-up {
+                animation: fade-up 0.8s ease-out forwards;
+              }
+              .delay-200 { animation-delay: 0.2s; }
+              .delay-300 { animation-delay: 0.3s; }
+              .delay-500 { animation-delay: 0.5s; }
+            `}
+          </style>
         </section>
 
+        {/* Social Proof Strip */}
+        <div className="w-full py-4 bg-accent-500/5 border-y border-accent-500/10 flex justify-center items-center">
+          <p className="text-xs md:text-sm font-medium italic text-accent-500/80">
+            &quot;The ATS score rating is actually really helpful&quot; — NextRole NG user, April 2026
+          </p>
+        </div>
+
         {/* Nigerian Local Context Section — MOVED BEFORE How It Works */}
-        <section className="py-32 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
+        <section id="different" className="py-32 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-20">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-500/10 border border-accent-500/20 mb-6">
@@ -107,9 +297,9 @@ const LandingPage = () => {
                 <span className="text-[10px] font-bold tracking-[0.2em] text-accent-500 uppercase">What makes us different</span>
               </div>
               <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">
-                Engineered for<br /><span className="text-accent-500">Local Context.</span>
+                Built for Nigeria.<br /><span className="text-accent-500">Not adapted for it.</span>
               </h2>
-              <p className="text-white/40 max-w-xl mx-auto text-lg font-medium">Not just another AI tool — built with deep knowledge of the Nigerian hiring landscape.</p>
+              <p className="text-white/40 max-w-xl mx-auto text-lg font-medium">Most AI CV tools are built for LinkedIn in San Francisco. NextRole NG was built for someone applying to Access Bank&apos;s ELTP, serving their NYSC year, or targeting a graduate trainee role at Nestlé Agbara.</p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-8">
@@ -117,17 +307,17 @@ const LandingPage = () => {
                 {
                   icon: "verified",
                   title: "NYSC Valuation",
-                  desc: "Strategic framing of service year achievements for corporate roles. We know how to position your PPA."
+                  desc: "We know the difference between a teaching PPA and a corporate PPA. We frame your service year the way Nigerian HRs actually read it."
                 },
                 {
                   icon: "location_city",
                   title: "Sector Specifics",
-                  desc: "Tailored terminology for Nigerian institutions, banks, and tech hubs — from Yabacon Valley to Victoria Island."
+                  desc: "Each role module knows what Tier-1 employers in that sector actually look for — from GTBank&apos;s 5-stage process to Shell&apos;s cognitive test requirements."
                 },
                 {
                   icon: "analytics",
                   title: "Honest Alignment",
-                  desc: "A realistic match score based on practical hiring metrics — not inflated numbers. We tell you the truth."
+                  desc: "We tell you the truth. If your CV is a weak match for the role you want, we tell you exactly why and what to fix — not a fake 90% to make you feel good."
                 }
               ].map((item, idx) => (
                 <div key={idx} className="minimal-card minimal-card-hover p-10 text-center group">
@@ -146,15 +336,15 @@ const LandingPage = () => {
         <section id="how-it-works" className="py-32 px-4 md:px-6">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-20">
-              <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">See how it works</h2>
+              <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">Three steps. Under 2 minutes.</h2>
               <p className="text-white/40 max-w-xl mx-auto text-lg font-medium">Three simple steps to a stronger application.</p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-8">
               {[
-                { icon: "upload_file", title: "Upload CV", desc: "Upload your PDF, Word (.docx), or paste your text — we handle the extraction." },
-                { icon: "target", title: "Choose job role", desc: "Select from tech, sales, or banking roles tailored for Nigeria." },
-                { icon: "auto_awesome", title: "Get optimized CV", desc: "Download your PDF optimized for ATS and human recruiters." }
+                { icon: "upload_file", title: "Upload CV", desc: "PDF, DOCX, or paste your text. We handle the extraction — even Canva-formatted CVs." },
+                { icon: "target", title: "Choose your target role", desc: "Graduate Trainee, Tech, Banking, FMCG, Consulting and more. We apply role-specific Nigerian market intelligence to your CV." },
+                { icon: "auto_awesome", title: "Get your optimized CV", desc: "Download a clean, ATS-ready PDF with improved bullets, a tailored summary, and an honest alignment score. No fluff, no fake metrics." }
               ].map((item, idx) => (
                 <div key={idx} className="minimal-card minimal-card-hover p-10">
                   <div className="w-12 h-12 rounded-xl bg-accent-500/10 flex items-center justify-center mb-8">
@@ -172,8 +362,8 @@ const LandingPage = () => {
         <section id="demo" className="py-32 px-4 md:px-6 bg-white/[0.02] border-y border-white/5">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">Real Output Preview</h2>
-              <p className="text-white/40 max-w-xl mx-auto text-lg font-medium">Instant belief through measurable results.</p>
+              <h2 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight text-accent-500 italic">REAL OUTPUT PREVIEW</h2>
+              <h2 className="text-3xl md:text-4xl font-extrabold mb-4 tracking-tight">See what changes.</h2>
             </div>
 
             <div className="grid lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
@@ -181,10 +371,10 @@ const LandingPage = () => {
               <div className="minimal-card p-8 bg-black/20">
                 <div className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-6 flex items-center gap-2">
                    <span className="w-2 h-2 rounded-full bg-red-500/40"></span>
-                   Raw CV Snippet
+                   BEFORE
                 </div>
                 <p className="text-sm font-medium italic text-white/40 leading-relaxed">
-                  "I was a mathematics teacher for 1 year during my NYSC program. I was responsible for teaching students and marking exam scripts."
+                  &quot;Managed social media accounts for the company&quot;
                 </p>
               </div>
 
@@ -192,16 +382,12 @@ const LandingPage = () => {
               <div className="minimal-card p-8 border-accent-500/20 bg-accent-500/[0.03]">
                 <div className="text-[10px] font-bold uppercase tracking-widest text-accent-500 mb-6 flex items-center gap-2">
                    <span className="w-2 h-2 rounded-full bg-accent-500 animate-pulse"></span>
-                   Optimized Version
+                   AFTER
                 </div>
                 <p className="text-sm leading-relaxed font-bold text-white/80">
-                  "Managed instruction for 120+ senior students, implementing data-driven curriculum adjustments that resulted in a 15% increase in STEM pass rates across two terms."
+                  &quot;Grew brand Instagram from 2,400 to 11,000 followers in 6 months executing a content calendar targeting Lagos SME owners, reducing paid ad spend by 40%&quot;
                 </p>
-                <div className="flex flex-wrap gap-2 mt-6">
-                   <span className="px-2 py-1 bg-accent-500/10 text-[8px] font-black text-accent-500 border border-accent-500/20 rounded uppercase tracking-widest">Improved summary</span>
-                   <span className="px-2 py-1 bg-accent-500/10 text-[8px] font-black text-accent-500 border border-accent-500/20 rounded uppercase tracking-widest">Stronger keywords</span>
-                   <span className="px-2 py-1 bg-accent-500/10 text-[8px] font-black text-accent-500 border border-accent-500/20 rounded uppercase tracking-widest">Better positioning</span>
-                </div>
+                <p className="text-center text-[10px] font-bold text-white/20 mt-6 uppercase tracking-widest">Same experience. Rewritten for impact.</p>
               </div>
             </div>
           </div>
@@ -214,9 +400,9 @@ const LandingPage = () => {
               <span className="flex h-1.5 w-1.5 rounded-full bg-accent-500 animate-pulse"></span>
               <span className="text-[10px] font-bold tracking-[0.2em] text-accent-500 uppercase">Early Access</span>
             </div>
-            <h2 className="text-3xl md:text-4xl font-extrabold mb-6 tracking-tight">Start with 2 free credits</h2>
+            <h2 className="text-3xl md:text-4xl font-extrabold mb-6 tracking-tight">Start free. Earn more.</h2>
             <p className="text-white/50 text-lg font-medium leading-relaxed mb-4 max-w-2xl mx-auto">
-              Every user gets <span className="text-white font-bold">2 free CV optimizations</span> — no signup, no card required. Earn <span className="text-accent-500 font-bold">+1 extra credit</span> by leaving a quick review, or share your referral link with friends to keep going.
+              Every user gets <span className="text-white font-bold">2 free analyses</span> — no signup, no card required. Share your referral link and get <span className="text-accent-500 font-bold">+2 credits</span> when a friend completes their first analysis. Leave a review after your first optimisation for <span className="text-accent-500 font-bold">+1 credit</span>. Paid credits coming soon.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-10">
               <Link to="/tool" className="btn-primary text-base px-8 py-4">Try It Free Now</Link>
@@ -259,11 +445,11 @@ const LandingPage = () => {
         <section className="py-32 px-4 md:px-6 bg-accent-500 text-center">
           <div className="max-w-3xl mx-auto">
             <h2 className="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-white italic">
-              Ready to stand out?
+              Your next role starts with the right CV.
             </h2>
-            <p className="text-lg text-accent-950/60 mb-10 font-bold uppercase tracking-widest">Start optimizing your CV now</p>
+            <p className="text-lg text-accent-950/60 mb-10 font-bold uppercase tracking-widest">Stop submitting CVs that disappear into silence. NextRole NG tells you exactly where you stand and exactly what to fix.</p>
             <Link to="/tool" className="inline-flex items-center justify-center px-10 py-5 bg-charcoal-900 text-white font-extrabold rounded-2xl shadow-2xl hover:bg-black transition-all">
-              Try It Free
+              Optimize My CV — It&apos;s Free →
             </Link>
           </div>
         </section>

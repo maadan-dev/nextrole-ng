@@ -37,6 +37,8 @@ const PipelineVersion = "v2.2-retry"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
 
+var sharedHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 type ImprovedBullet struct {
 	Role   string `json:"role"`
 	Bullet string `json:"bullet"`
@@ -233,12 +235,14 @@ func (lb *LogBuffer) Write(p []byte) (n int, err error) {
 var appLogBuffer = &LogBuffer{max: 50}
 
 type ShareRecord struct {
-	ID        string `json:"id"`
-	Score     int    `json:"score"`
-	Role      string `json:"role"`
-	Status    string `json:"status"`
-	Alignment string `json:"alignment"`
-	CreatedAt string `json:"created_at"`
+	ID              string `json:"id"`
+	Score           int    `json:"score"`
+	Role            string `json:"role"`
+	Status          string `json:"status"`
+	Alignment       string `json:"alignment"`
+	ATSScore        int    `json:"ats_score"`
+	KeywordsMatched int    `json:"keywords_matched"`
+	CreatedAt       string `json:"created_at"`
 }
 
 type App struct {
@@ -449,6 +453,15 @@ func (a *App) analyzeCV(
 		intelRaw = strings.TrimPrefix(intelRaw, "```json")
 		intelRaw = strings.TrimPrefix(intelRaw, "```")
 		intelRaw = strings.TrimSuffix(intelRaw, "```")
+
+		// Handle Gemini returning an array instead of object
+		if strings.HasPrefix(intelRaw, "[") {
+			var arr []json.RawMessage
+			if json.Unmarshal([]byte(intelRaw), &arr) == nil && len(arr) > 0 {
+				intelRaw = string(arr[0])
+				log.Printf("[PHASE-1-EXTRACTION] Gemini returned array — unwrapped first element")
+			}
+		}
 
 		if err := json.Unmarshal([]byte(intelRaw), &phase1); err != nil {
 			log.Printf("[PHASE-1-EXTRACTION] JSON PARSING FAILED: %v\nRaw Output: %s", err, intelRaw)
@@ -699,6 +712,7 @@ Projects: %s
 		}
 
 		// Check 2: Bullet role matching
+		originalBulletCount := len(phase2.ImprovedBulletPoints)
 		var validBullets []ImprovedBullet
 		for _, b := range phase2.ImprovedBulletPoints {
 			bulletRole := strings.ToLower(strings.TrimSpace(b.Role))
@@ -749,7 +763,7 @@ Projects: %s
 
 		log.Printf("[VERIFICATION] Complete — bullets retained: %d/%d",
 			len(phase2.ImprovedBulletPoints),
-			len(phase2.ImprovedBulletPoints))
+			originalBulletCount)
 
 		finalAnalysis.ImprovedBulletPoints = phase2.ImprovedBulletPoints
 		finalAnalysis.TailoredSummary = phase2.TailoredSummary
@@ -796,6 +810,32 @@ func (a *App) setCORS(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
+func getFrontendURL(r *http.Request) string {
+	frontendURL := os.Getenv("FRONTEND_URL")
+	if frontendURL == "" {
+		frontendURL = os.Getenv("ALLOWED_ORIGIN")
+	}
+
+	if frontendURL == "" || frontendURL == "*" {
+		if r != nil {
+			scheme := "https"
+			if r.TLS == nil && strings.ToLower(r.Header.Get("X-Forwarded-Proto")) != "https" {
+				scheme = "http"
+			}
+			frontendURL = fmt.Sprintf("%s://%s", scheme, r.Host)
+		} else {
+			frontendURL = "https://nextrole-ng.vercel.app"
+		}
+	}
+
+	frontendURL = strings.TrimSpace(strings.Split(frontendURL, ",")[0])
+	frontendURL = strings.TrimRight(frontendURL, "/")
+	if frontendURL == "" {
+		frontendURL = "https://nextrole-ng.vercel.app"
+	}
+	return frontendURL
+}
+
 func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 	if a.setCORS(w, r) {
 		return
@@ -803,10 +843,12 @@ func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost {
 		var req struct {
-			Score     int    `json:"score"`
-			Role      string `json:"role"`
-			Status    string `json:"status"`
-			Alignment string `json:"alignment"`
+			Score           int    `json:"score"`
+			Role            string `json:"role"`
+			Status          string `json:"status"`
+			Alignment       string `json:"alignment"`
+			ATSScore        int    `json:"ats_score"`
+			KeywordsMatched int    `json:"keywords_matched"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "Invalid body", http.StatusBadRequest)
@@ -823,11 +865,13 @@ func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 		supabaseKey := os.Getenv("SUPABASE_KEY")
 
 		record := map[string]interface{}{
-			"id":        id,
-			"score":     req.Score,
-			"role":      req.Role,
-			"status":    req.Status,
-			"alignment": req.Alignment,
+			"id":               id,
+			"score":            req.Score,
+			"role":             req.Role,
+			"status":           req.Status,
+			"alignment":        req.Alignment,
+			"ats_score":        req.ATSScore,
+			"keywords_matched": req.KeywordsMatched,
 		}
 
 		jsonData, _ := json.Marshal(record)
@@ -842,8 +886,7 @@ func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 		insertReq.Header.Set("Content-Type", "application/json")
 		insertReq.Header.Set("Prefer", "return=minimal")
 
-		client := &http.Client{}
-		resp, err := client.Do(insertReq)
+		resp, err := sharedHTTPClient.Do(insertReq)
 		if err != nil || resp.StatusCode >= 300 {
 			log.Printf("[SHARE] Supabase insert failed: %v", err)
 			http.Error(w, "Failed to create share", http.StatusInternalServerError)
@@ -878,8 +921,7 @@ func (a *App) shareHandler(w http.ResponseWriter, r *http.Request) {
 		fetchReq.Header.Set("apikey", supabaseKey)
 		fetchReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-		client := &http.Client{}
-		resp, err := client.Do(fetchReq)
+		resp, err := sharedHTTPClient.Do(fetchReq)
 		if err != nil {
 			http.Error(w, "Failed to fetch share", http.StatusInternalServerError)
 			return
@@ -935,8 +977,7 @@ func (a *App) shareImageHandler(w http.ResponseWriter, r *http.Request) {
 	fetchReq.Header.Set("apikey", supabaseKey)
 	fetchReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Do(fetchReq)
+	resp, err := sharedHTTPClient.Do(fetchReq)
 	if err != nil {
 		a.renderGenericShareImage(w)
 		return
@@ -950,7 +991,7 @@ func (a *App) shareImageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rec := records[0]
-	a.renderScoreCard(w, rec.Score, rec.Status, rec.Role, rec.Alignment)
+	a.renderScoreCard(w, rec.Score, rec.Status, rec.Role, rec.Alignment, rec.ATSScore, rec.KeywordsMatched)
 }
 
 func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
@@ -977,27 +1018,21 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
 	fetchReq.Header.Set("apikey", supabaseKey)
 	fetchReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Do(fetchReq)
+	resp, err := sharedHTTPClient.Do(fetchReq)
 	if err != nil {
-		http.Redirect(w, r, "https://nextrole-ng.vercel.app/share/"+id, http.StatusFound)
+		http.Redirect(w, r, fmt.Sprintf("%s/share/%s", getFrontendURL(r), id), http.StatusFound)
 		return
 	}
 	defer resp.Body.Close()
 
 	var records []ShareRecord
 	if err := json.NewDecoder(resp.Body).Decode(&records); err != nil || len(records) == 0 {
-		http.Redirect(w, r, "https://nextrole-ng.vercel.app/share/"+id, http.StatusFound)
+		http.Redirect(w, r, fmt.Sprintf("%s/share/%s", getFrontendURL(r), id), http.StatusFound)
 		return
 	}
 
 	rec := records[0]
-	frontendURL := os.Getenv("ALLOWED_ORIGIN")
-	if frontendURL == "" || frontendURL == "*" {
-		frontendURL = "https://nextrole-ng.vercel.app"
-	}
-	// Take the first one if it's a comma-separated list
-	frontendURL = strings.Split(frontendURL, ",")[0]
+	frontendURL := getFrontendURL(r)
 
 	apiBaseURL := os.Getenv("API_BASE_URL")
 	if apiBaseURL == "" {
@@ -1015,7 +1050,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
     <meta charset="UTF-8">
     <title>NextRole NG | I scored %d%%</title>
     <meta property="og:title" content="I scored %d%% on NextRole NG">
-    <meta property="og:description" content="%s match for %s roles in the Nigerian job market.">
+    <meta property="og:description" content="%s match for %s roles. ATS Score: %d%% | Keywords: %d. Optimized for the Nigerian job market.">
     <meta property="og:image" content="%s/share-image?id=%s">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -1033,116 +1068,154 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
         <p>Redirecting to your score card...</p>
     </div>
 </body>
-</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
+</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
 }
 
-func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string) {
+func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string, atsScore, keywords int) {
 	const W, H = 1200, 630
 	dc := gg.NewContext(W, H)
 
-	// Background
-	dc.SetColor(color.RGBA{26, 26, 46, 255})
+	// Background gradient (Dark Charcoal)
+	dc.SetColor(color.RGBA{18, 18, 24, 255})
 	dc.Clear()
 
-	// Decorative arc behind score
+	// Subtle premium grid
+	dc.SetLineWidth(1)
+	for i := 0; i < W; i += 60 {
+		dc.SetColor(color.RGBA{255, 255, 255, 5})
+		dc.DrawLine(float64(i), 0, float64(i), float64(H))
+		dc.Stroke()
+	}
+	for i := 0; i < H; i += 60 {
+		dc.SetColor(color.RGBA{255, 255, 255, 5})
+		dc.DrawLine(0, float64(i), float64(W), float64(i))
+		dc.Stroke()
+	}
+
 	tealColor := color.RGBA{0, 212, 170, 255}
-	dc.SetColor(color.RGBA{0, 212, 170, 30})
-	dc.SetLineWidth(4)
-	dc.DrawArc(W/2, H/2-20, 160, -math.Pi*0.8, math.Pi*0.8)
-	dc.Stroke()
+	accentColor := color.RGBA{20, 184, 166, 255}
+
+	// Decorative glow behind score
 	dc.SetColor(color.RGBA{0, 212, 170, 15})
-	dc.SetLineWidth(2)
-	dc.DrawArc(W/2, H/2-20, 200, -math.Pi*0.6, math.Pi*0.6)
+	dc.DrawCircle(W/2, H/2-40, 200)
+	dc.Fill()
+
+	// Top Bar: Branding
+	dc.SetColor(color.White)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28); err != nil {
+		dc.LoadFontFace("", 28)
+	}
+	dc.DrawStringAnchored("NextRole", 60, 60, 0, 0.5)
+	dc.SetColor(accentColor)
+	dc.DrawStringAnchored("NG", 195, 60, 0, 0.5)
+
+	// Main Score Gauge
+	dc.SetColor(color.RGBA{255, 255, 255, 20})
+	dc.DrawArc(W/2, H/2-40, 140, 0, 2*math.Pi)
+	dc.SetLineWidth(16)
 	dc.Stroke()
 
-	// Top-left: NextRole NG logo text
+	scoreRatio := float64(score) / 100.0
 	dc.SetColor(tealColor)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28); err != nil {
-		dc.LoadFontFace("", 28) // fallback
-	}
-	dc.DrawStringAnchored("NextRole NG", 50, 45, 0, 0.5)
+	dc.SetLineWidth(16)
+	dc.DrawArc(W/2, H/2-40, 140, -math.Pi/2, -math.Pi/2+scoreRatio*2*math.Pi)
+	dc.Stroke()
 
-	// Center: Large score
+	// Score Text
 	dc.SetColor(color.White)
-	scoreText := fmt.Sprintf("%d%%", score)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 120); err != nil {
-		dc.LoadFontFace("", 120)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Black.ttf", 130); err != nil {
+		dc.LoadFontFace("", 130)
 	}
-	dc.DrawStringAnchored(scoreText, W/2, H/2-50, 0.5, 0.5)
+	dc.DrawStringAnchored(fmt.Sprintf("%d%%", score), W/2, H/2-40, 0.5, 0.5)
 
-	// Below score: Status label
-	dc.SetColor(tealColor)
-	statusText := strings.ToUpper(status)
-	if statusText == "" {
-		statusText = strings.ToUpper(alignment)
+	// Secondary Stats (ATS & Keywords)
+	drawStatBadge := func(x, y float64, label, value string, subValue string) {
+		dc.SetColor(color.RGBA{255, 255, 255, 10})
+		dc.DrawRoundedRectangle(x-90, y-45, 180, 90, 12)
+		dc.Fill()
+		
+		dc.SetColor(color.RGBA{255, 255, 255, 40})
+		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14); err != nil { dc.LoadFontFace("", 14) }
+		dc.DrawStringAnchored(strings.ToUpper(label), x, y-20, 0.5, 0.5)
+		
+		dc.SetColor(color.White)
+		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32); err != nil { dc.LoadFontFace("", 32) }
+		dc.DrawStringAnchored(value, x, y+10, 0.5, 0.5)
+		
+		if subValue != "" {
+			dc.SetColor(accentColor)
+			if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12); err != nil { dc.LoadFontFace("", 12) }
+			dc.DrawStringAnchored(subValue, x, y+30, 0.5, 0.5)
+		}
 	}
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24); err != nil {
-		dc.LoadFontFace("", 24)
-	}
-	dc.DrawStringAnchored(statusText, W/2, H/2+50, 0.5, 0.5)
 
-	// Below that: Role
-	dc.SetColor(color.RGBA{160, 160, 180, 255})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18); err != nil {
-		dc.LoadFontFace("", 18)
-	}
-	if role != "" {
-		dc.DrawStringAnchored(role, W/2, H/2+90, 0.5, 0.5)
-	}
+	drawStatBadge(W/2-280, H/2-40, "ATS Score", fmt.Sprintf("%d%%", atsScore), "Readability")
+	drawStatBadge(W/2+280, H/2-40, "Keywords", fmt.Sprintf("%d", keywords), "Matches")
 
-	// Bottom-left: URL
-	dc.SetColor(color.RGBA{100, 100, 120, 255})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14); err != nil {
-		dc.LoadFontFace("", 14)
-	}
-	dc.DrawStringAnchored("nextrole-ng.vercel.app", 50, H-30, 0, 0.5)
+	// Status & Role Info
+	dc.SetColor(accentColor)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22); err != nil { dc.LoadFontFace("", 22) }
+	statusLabel := strings.ToUpper(status)
+	if statusLabel == "" { statusLabel = strings.ToUpper(alignment) }
+	dc.DrawStringAnchored(statusLabel, W/2, H/2+140, 0.5, 0.5)
 
-	// Bottom-right: Powered by
-	dc.DrawStringAnchored("Powered by Gemini AI \u2022 Made for Nigeria", W-50, H-30, 1, 0.5)
+	dc.SetColor(color.RGBA{255, 255, 255, 60})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
+	dc.DrawStringAnchored(role, W/2, H/2+175, 0.5, 0.5)
 
-	// Encode and send
+	// Footer
+	dc.SetColor(color.RGBA{255, 255, 255, 30})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16); err != nil { dc.LoadFontFace("", 16) }
+	dc.DrawStringAnchored("nextrole-ng.vercel.app", 60, H-50, 0, 0.5)
+	dc.DrawStringAnchored("Powered by Gemini AI • Made for Nigeria", W-60, H-50, 1, 0.5)
+
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	var buf bytes.Buffer
-	png.Encode(&buf, dc.Image())
-	w.Write(buf.Bytes())
+	png.Encode(w, dc.Image())
 }
 
 func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 	const W, H = 1200, 630
 	dc := gg.NewContext(W, H)
 
-	// Background
-	dc.SetColor(color.RGBA{26, 26, 46, 255})
+	// Background: Dark Deep Navy
+	dc.SetColor(color.RGBA{10, 10, 18, 255})
 	dc.Clear()
 
-	tealColor := color.RGBA{0, 212, 170, 255}
-
-	// Center: Brand
-	dc.SetColor(tealColor)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 48); err != nil {
-		dc.LoadFontFace("", 48)
+	// Abstract premium background elements
+	dc.SetColor(color.RGBA{0, 212, 170, 5})
+	for i := 0; i < 10; i++ {
+		dc.DrawCircle(float64(mrand.Intn(W)), float64(mrand.Intn(H)), float64(mrand.Intn(300)))
+		dc.Fill()
 	}
-	dc.DrawStringAnchored("NextRole NG", W/2, H/2-40, 0.5, 0.5)
 
-	dc.SetColor(color.RGBA{160, 160, 180, 255})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22); err != nil {
-		dc.LoadFontFace("", 22)
-	}
-	dc.DrawStringAnchored("AI-Powered CV Optimization for Nigeria", W/2, H/2+20, 0.5, 0.5)
+	accentColor := color.RGBA{0, 212, 170, 255}
 
-	// Bottom
-	dc.SetColor(color.RGBA{100, 100, 120, 255})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14); err != nil {
-		dc.LoadFontFace("", 14)
-	}
-	dc.DrawStringAnchored("nextrole-ng.vercel.app", W/2, H-30, 0.5, 0.5)
+	// Center Branding
+	dc.SetColor(color.White)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 80); err != nil { dc.LoadFontFace("", 80) }
+	dc.DrawStringAnchored("NextRole", W/2-40, H/2-40, 0.5, 0.5)
+	dc.SetColor(accentColor)
+	dc.DrawStringAnchored("NG", W/2+185, H/2-40, 0.5, 0.5)
+
+	dc.SetColor(color.RGBA{255, 255, 255, 60})
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 28); err != nil { dc.LoadFontFace("", 28) }
+	dc.DrawStringAnchored("AI-Powered CV Optimization for Nigeria", W/2, H/2+40, 0.5, 0.5)
+
+	// Feature line
+	dc.SetColor(color.RGBA{255, 255, 255, 20})
+	dc.SetLineWidth(2)
+	dc.DrawLine(W/2-300, H/2+100, W/2+300, H/2+100)
+	dc.Stroke()
+
+	// Bottom URL
+	dc.SetColor(accentColor)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
+	dc.DrawStringAnchored("nextrole-ng.vercel.app", W/2, H-80, 0.5, 0.5)
 
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	var buf bytes.Buffer
-	png.Encode(&buf, dc.Image())
-	w.Write(buf.Bytes())
+	png.Encode(w, dc.Image())
 }
 
 func cleanupOldShares() {
@@ -1163,8 +1236,7 @@ func cleanupOldShares() {
 	req.Header.Set("apikey", supabaseKey)
 	req.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := sharedHTTPClient.Do(req)
 	if err != nil {
 		log.Printf("[CLEANUP] Share records cleanup failed: %v", err)
 		return
@@ -1193,8 +1265,7 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		req.Header.Set("apikey", supabaseKey)
 		req.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-		client := &http.Client{}
-		resp, err := client.Do(req)
+		resp, err := sharedHTTPClient.Do(req)
 		if err != nil {
 			log.Printf("Supabase GET error: %v", err)
 			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
@@ -1250,8 +1321,7 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		fReq.Header.Set("apikey", supabaseKey)
 		fReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-		client := &http.Client{}
-		fResp, err := client.Do(fReq)
+		fResp, err := sharedHTTPClient.Do(fReq)
 		var current UsageRecord
 		if err == nil {
 			bodyBytes, _ := io.ReadAll(fResp.Body)
@@ -1413,8 +1483,7 @@ func updateUserRecord(supabaseURL, supabaseKey, userID string, updates map[strin
 	req.Header.Set("apikey", supabaseKey)
 	req.Header.Set("Authorization", "Bearer "+supabaseKey)
 	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := sharedHTTPClient.Do(req)
 	if err != nil {
 		log.Printf("[SUPABASE-PATCH] Failed to update user %s: %v", userID, err)
 	} else {
@@ -1447,8 +1516,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		req, _ := http.NewRequest("GET", rlURL, nil)
 		req.Header.Set("apikey", supabaseKey)
 		req.Header.Set("Authorization", "Bearer "+supabaseKey)
-		client := &http.Client{}
-		resp, err := client.Do(req)
+		resp, err := sharedHTTPClient.Do(req)
 		
 		var records []map[string]interface{}
 		if err == nil && resp.StatusCode == 200 {
@@ -1525,8 +1593,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			req, _ := http.NewRequest("GET", rlURL, nil)
 			req.Header.Set("apikey", supabaseKey)
 			req.Header.Set("Authorization", "Bearer "+supabaseKey)
-			client := &http.Client{}
-			resp, err := client.Do(req)
+			resp, err := sharedHTTPClient.Do(req)
 			if err == nil && resp.StatusCode == 200 {
 				var records []map[string]interface{}
 				json.NewDecoder(resp.Body).Decode(&records)
@@ -1704,8 +1771,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		req, _ := http.NewRequest("GET", cacheURL, nil)
 		req.Header.Set("apikey", supabaseKey)
 		req.Header.Set("Authorization", "Bearer "+supabaseKey)
-		client := &http.Client{}
-		resp, err := client.Do(req)
+		resp, err := sharedHTTPClient.Do(req)
 		
 		var cachedRecords []map[string]interface{}
 		if err == nil && resp.StatusCode == 200 {
@@ -1780,8 +1846,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		upReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 		upReq.Header.Set("Content-Type", "application/json")
 		upReq.Header.Set("Prefer", "resolution=merge-duplicates")
-		client := &http.Client{}
-		client.Do(upReq)
+		sharedHTTPClient.Do(upReq)
 	}
 
 	// SSE: Signal Completion
@@ -1806,8 +1871,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			req.Header.Set("Authorization", "Bearer "+supabaseKey)
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Prefer", "resolution=merge-duplicates")
-			client := &http.Client{}
-			client.Do(req)
+			sharedHTTPClient.Do(req)
 		}
 	}
 
@@ -1855,8 +1919,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 				reqU, _ := http.NewRequest("GET", urlUser, nil)
 				reqU.Header.Set("apikey", supabaseKey)
 				reqU.Header.Set("Authorization", "Bearer "+supabaseKey)
-				client := &http.Client{}
-				respU, err := client.Do(reqU)
+				respU, err := sharedHTTPClient.Do(reqU)
 				if err == nil && respU.StatusCode < 400 {
 					var recs []map[string]interface{}
 					json.NewDecoder(respU.Body).Decode(&recs)
@@ -1990,8 +2053,7 @@ func (a *App) adminUsersHandler(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("apikey", supabaseKey)
 	req.Header.Set("Authorization", "Bearer "+supabaseKey)
 
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := sharedHTTPClient.Do(req)
 	if err != nil || resp.StatusCode >= 400 {
 		http.Error(w, "Supabase communication error", http.StatusInternalServerError)
 		return
@@ -2034,8 +2096,7 @@ func (a *App) adminGrantHandler(w http.ResponseWriter, r *http.Request) {
 	uReqPost.Header.Set("Content-Type", "application/json")
 	uReqPost.Header.Set("Prefer", "resolution=merge-duplicates")
 
-	client := &http.Client{}
-	respPost, err := client.Do(uReqPost)
+	respPost, err := sharedHTTPClient.Do(uReqPost)
 	if err != nil || respPost.StatusCode >= 400 {
 		http.Error(w, "Supabase update error", http.StatusInternalServerError)
 		return
@@ -2080,7 +2141,6 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 	supabaseURL := os.Getenv("SUPABASE_URL")
 	supabaseKey := os.Getenv("SUPABASE_KEY")
 
-	client := &http.Client{}
 	totalUsers := 0
 	totalAnalyses := 0
 	totalReferrals := 0
@@ -2101,7 +2161,7 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 	genReq, _ := http.NewRequest("GET", urlGeneric, nil)
 	genReq.Header.Set("apikey", supabaseKey)
 	genReq.Header.Set("Authorization", "Bearer "+supabaseKey)
-	genResp, _ := client.Do(genReq)
+	genResp, _ := sharedHTTPClient.Do(genReq)
 
 	if genResp != nil && genResp.StatusCode < 400 {
 		var records []map[string]interface{}
@@ -2205,8 +2265,7 @@ func (a *App) waitlistHandler(w http.ResponseWriter, r *http.Request) {
 	insertReq.Header.Set("Content-Type", "application/json")
 	insertReq.Header.Set("Prefer", "resolution=merge-duplicates")
 
-	client := &http.Client{}
-	resp, err := client.Do(insertReq)
+	resp, err := sharedHTTPClient.Do(insertReq)
 	if err != nil {
 		log.Printf("[WAITLIST] Supabase error: %v", err)
 		http.Error(w, "Failed to save", http.StatusInternalServerError)
