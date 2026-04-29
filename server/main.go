@@ -1920,49 +1920,28 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			updateUserRecord(supabaseURL, supabaseKey, userID, updates)
 
-			// Referral System logic
+			// Referral System logic (Consolidated RPC)
 			if referredBy != "" && !strings.HasPrefix(userID, referredBy) {
-				urlUser := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=eq.%s&select=usage_count", supabaseURL, userID)
-				reqU, _ := http.NewRequest("GET", urlUser, nil)
-				reqU.Header.Set("apikey", supabaseKey)
-				reqU.Header.Set("Authorization", "Bearer "+supabaseKey)
-				respU, err := sharedHTTPClient.Do(reqU)
-				if err == nil && respU.StatusCode < 400 {
-					var recs []map[string]interface{}
-					json.NewDecoder(respU.Body).Decode(&recs)
-					respU.Body.Close()
-					if len(recs) > 0 {
-						countStr := fmt.Sprintf("%v", recs[0]["usage_count"])
-						if countStr == "0" || countStr == "1" {
-							// update current user's referred_by
-							updateUserRecord(supabaseURL, supabaseKey, userID, map[string]interface{}{
-								"referred_by": referredBy,
-							})
-							
-							// fetch referrer to increment
-							urlRef := fmt.Sprintf("%s/rest/v1/usage_tracking?user_id=ilike.%s-*&select=user_id,usage_limit,referral_count", supabaseURL, referredBy)
-							reqR, _ := http.NewRequest("GET", urlRef, nil)
-							reqR.Header.Set("apikey", supabaseKey)
-							reqR.Header.Set("Authorization", "Bearer "+supabaseKey)
-							respR, err := sharedHTTPClient.Do(reqR)
-							if err == nil && respR.StatusCode < 400 {
-								var refRecs []map[string]interface{}
-								json.NewDecoder(respR.Body).Decode(&refRecs)
-								respR.Body.Close()
-								if len(refRecs) > 0 {
-									refID, _ := refRecs[0]["user_id"].(string)
-									currLimit := 2
-									if l, ok := refRecs[0]["usage_limit"].(float64); ok { currLimit = int(l) }
-									currRef := 0
-									if c, ok := refRecs[0]["referral_count"].(float64); ok { currRef = int(c) }
-									updateUserRecord(supabaseURL, supabaseKey, refID, map[string]interface{}{
-										"usage_limit":    currLimit + 2,
-										"referral_count": currRef + 1,
-									})
-								}
-							}
-						}
-					}
+				rpcURL := fmt.Sprintf("%s/rest/v1/rpc/apply_referral_full", supabaseURL)
+				rpcData := map[string]string{
+					"p_user_id":     userID,
+					"p_referred_by": referredBy,
+				}
+				rpcBody, _ := json.Marshal(rpcData)
+				rpcReq, _ := http.NewRequest("POST", rpcURL, bytes.NewBuffer(rpcBody))
+				rpcReq.Header.Set("apikey", supabaseKey)
+				rpcReq.Header.Set("Authorization", "Bearer "+supabaseKey)
+				rpcReq.Header.Set("Content-Type", "application/json")
+				
+				resp, err := sharedHTTPClient.Do(rpcReq)
+				if err != nil {
+					log.Printf("[REFERRAL] RPC failed for user %s: %v", userID, err)
+				} else if resp.StatusCode >= 400 {
+					body, _ := io.ReadAll(resp.Body)
+					log.Printf("[REFERRAL] RPC error (%d): %s", resp.StatusCode, string(body))
+					resp.Body.Close()
+				} else {
+					resp.Body.Close()
 				}
 			}
 		}
@@ -2148,87 +2127,23 @@ func (a *App) adminAnalyticsHandler(w http.ResponseWriter, r *http.Request) {
 	supabaseURL := os.Getenv("SUPABASE_URL")
 	supabaseKey := os.Getenv("SUPABASE_KEY")
 
-	totalUsers := 0
-	totalAnalyses := 0
-	totalReferrals := 0
-	usersAtLimit := 0
-	feedbackSubmissions := 0
-	newUsers7d := 0
-	totalScore := 0
-	scoreCount := 0
-	roleDist := make(map[string]int)
-	alignDist := make(map[string]int)
-	alignDist["strong"] = 0
-	alignDist["moderate"] = 0
-	alignDist["weak"] = 0
+	// Call optimized RPC
+	rpcURL := fmt.Sprintf("%s/rest/v1/rpc/get_admin_analytics", supabaseURL)
+	req, _ := http.NewRequest("POST", rpcURL, nil) // RPCs are POST
+	req.Header.Set("apikey", supabaseKey)
+	req.Header.Set("Authorization", "Bearer "+supabaseKey)
+	req.Header.Set("Content-Type", "application/json")
 
-	sevendaysago := time.Now().Add(-7 * 24 * time.Hour)
-
-	urlGeneric := fmt.Sprintf("%s/rest/v1/usage_tracking?select=user_id,usage_count,usage_limit,feedback,created_at,last_role,last_score,last_alignment,referral_count", supabaseURL)
-	genReq, _ := http.NewRequest("GET", urlGeneric, nil)
-	genReq.Header.Set("apikey", supabaseKey)
-	genReq.Header.Set("Authorization", "Bearer "+supabaseKey)
-	genResp, _ := sharedHTTPClient.Do(genReq)
-
-	if genResp != nil && genResp.StatusCode < 400 {
-		var records []map[string]interface{}
-		json.NewDecoder(genResp.Body).Decode(&records)
-		genResp.Body.Close()
-
-		totalUsers = len(records)
-		for _, rec := range records {
-			if count, ok := rec["usage_count"].(float64); ok {
-				totalAnalyses += int(count)
-			}
-			if refCount, ok := rec["referral_count"].(float64); ok {
-				totalReferrals += int(refCount)
-			}
-			limit := 2
-			if l, ok := rec["usage_limit"].(float64); ok && l > 0 {
-				limit = int(l)
-			}
-			if count, ok := rec["usage_count"].(float64); ok && int(count) >= limit {
-				usersAtLimit++
-			}
-			if f, ok := rec["feedback"].(string); ok && f != "" {
-				feedbackSubmissions++
-			}
-			if ca, ok := rec["created_at"].(string); ok {
-				t, err := time.Parse(time.RFC3339Nano, ca)
-				if err == nil && t.After(sevendaysago) {
-					newUsers7d++
-				}
-			}
-			if role, ok := rec["last_role"].(string); ok && role != "" {
-				roleDist[role]++
-			}
-			if score, ok := rec["last_score"].(float64); ok && score > 0 {
-				totalScore += int(score)
-				scoreCount++
-			}
-			if align, ok := rec["last_alignment"].(string); ok && align != "" {
-				alignDist[strings.ToLower(align)]++
-			}
-		}
+	resp, err := sharedHTTPClient.Do(req)
+	if err != nil || resp.StatusCode >= 400 {
+		log.Printf("[ADMIN-ANALYTICS] RPC failed: %v", err)
+		http.Error(w, "Analytics fetch failed", http.StatusInternalServerError)
+		return
 	}
-
-	avgScore := 0
-	if scoreCount > 0 {
-		avgScore = totalScore / scoreCount
-	}
+	defer resp.Body.Close()
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"total_users":            totalUsers,
-		"total_analyses":         totalAnalyses,
-		"users_at_limit":         usersAtLimit,
-		"feedback_submissions":   feedbackSubmissions,
-		"new_users_7d":           newUsers7d,
-		"role_distribution":      roleDist,
-		"avg_match_score":        avgScore,
-		"alignment_distribution": alignDist,
-		"total_referrals":        totalReferrals,
-	})
+	io.Copy(w, resp.Body) // Directly stream the JSON from Supabase to the client
 }
 
 func (a *App) waitlistHandler(w http.ResponseWriter, r *http.Request) {
