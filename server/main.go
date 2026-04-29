@@ -1373,7 +1373,7 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		uReqPost.Header.Set("Content-Type", "application/json")
 		uReqPost.Header.Set("Prefer", "resolution=merge-duplicates")
 
-		respPost, err := client.Do(uReqPost)
+		respPost, err := sharedHTTPClient.Do(uReqPost)
 		if err != nil || respPost.StatusCode >= 400 {
 			status := 0
 			if respPost != nil {
@@ -1563,7 +1563,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		upReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 		upReq.Header.Set("Content-Type", "application/json")
 		upReq.Header.Set("Prefer", "resolution=merge-duplicates")
-		client.Do(upReq)
+		sharedHTTPClient.Do(upReq)
 	}
 
 	userID := r.FormValue("user_id")
@@ -1607,7 +1607,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 					rpcReq.Header.Set("apikey", supabaseKey)
 					rpcReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 					rpcReq.Header.Set("Content-Type", "application/json")
-					client.Do(rpcReq)
+					sharedHTTPClient.Do(rpcReq)
 				}
 			}
 			if resp != nil {
@@ -1937,7 +1937,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 							reqR, _ := http.NewRequest("GET", urlRef, nil)
 							reqR.Header.Set("apikey", supabaseKey)
 							reqR.Header.Set("Authorization", "Bearer "+supabaseKey)
-							respR, err := client.Do(reqR)
+							respR, err := sharedHTTPClient.Do(reqR)
 							if err == nil && respR.StatusCode < 400 {
 								var refRecs []map[string]interface{}
 								json.NewDecoder(respR.Body).Decode(&refRecs)
