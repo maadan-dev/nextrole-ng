@@ -118,7 +118,7 @@ Example: "Analytical Economics graduate with a Second Class Upper from [Universi
 Never write "NYSC" as a standalone entry. NYSC is a professional milestone, NOT just a mandatory service year. Use role-specific titles:
 - If the candidate's NYSC PPA was already a corporate, tech, finance, or professional role: treat it as a full corporate role. Use the original role title with (NYSC) appended. Do NOT apply the teaching translation.
 - If the candidate's NYSC PPA was a teaching role: Use "[Subject from CVFacts] Educator (NYSC)" and translate metrics to Leadership, Curriculum Design, Stakeholder Management, and Presentation Skills.
-  Example: "Mathematics Educator (NYSC) at Government Secondary School, Kaduna. Managed and delivered curriculum for 200+ students, resulting in a 15% improvement in average test scores across three classes."
+  Example: "Mathematics Educator (NYSC) at Government Secondary School, Kaduna. Managed and delivered curriculum for 200+ students, improving average test scores across three classes." (CRITICAL: Do not invent a percentage if one is not present in CVFacts).
 - Always include CDS (Community Development Service) projects if present in CVFacts — frame as community impact and initiative.
 
 --- SIWES / INTERNSHIP FRAMING ---
@@ -206,7 +206,7 @@ Reconciliation, ERP tools, financial reporting, budget management, tax complianc
 
 NYSC FRAMING:
 - If PPA was finance/accounting: treat as full corporate role.
-- If PPA was teaching/other: "Assisted in the daily reconciliation of financial transactions, accurately processing [Value] weekly with zero discrepancies."`
+- If PPA was teaching/other: Frame as administrative accuracy, data integrity, and trust. Example: "Maintained accurate daily records of student performance and school inventory, ensuring strict compliance and zero discrepancies in termly reporting."`
 
 	case "hr":
 		return `[HUMAN RESOURCES ROLE CONTEXT]
@@ -218,7 +218,7 @@ Onboarding, recruitment lifecycle, employee engagement, HRIS, conflict resolutio
 
 NYSC FRAMING (Teaching/Admin PPAs):
 PATTERN: "[Coordination verb] + [cohort size/scope] + [operational outcome]"
-Example: "Coordinated schedules and logistics for a cohort of [Number] students, minimizing absenteeism by [Percentage]%" `
+Example: "Coordinated schedules and logistics for a cohort of [Number] students, minimizing absenteeism." (CRITICAL: Only include a percentage if explicitly provided in CVFacts).`
 
 	case "project-management":
 		return `[PROJECT MANAGEMENT ROLE CONTEXT]

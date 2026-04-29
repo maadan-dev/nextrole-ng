@@ -556,6 +556,11 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
 6. matched_keyword_count = number of JD keywords that appear in the candidate's CV. total_jd_keywords = total number of distinct technical/role keywords extracted from the JD. risk_flag_count = total number of risk_flags entries.
 
 --- GENERATION RULES ---
+CRITICAL TRUTHFULNESS OVERRIDE: When adapting experience for a different role (e.g., framing teaching for a corporate role), you must TRANSLATE skills, not FABRICATE duties. 
+- Allowed: Reframing "Taught 50 students" into "Managed a cohort of 50 individuals, demonstrating presentation and stakeholder management skills."
+- Forbidden: Claiming a teacher digitized records, managed financial accounts, or generated sales leads if those actions are not explicitly in the CVFacts.
+- Missing Metrics: If the original CV lacks numbers/percentages, use scope-based phrasing (e.g., 'multiple', 'daily', 'a cohort of'). NEVER invent a number or percentage to satisfy the APR format.
+
 ROLE FORMAT RULE: Each bullet's "role" field MUST use the exact format "TITLE @ COMPANY" matching one of the candidate roles listed above. Example: "Data Analyst Intern (NYSC) @ Cowrywise". No variations, no reversals, no title-only values.
 You must remain truthful to the candidate’s experience.
 You must NOT: create fake companies, create fake roles, introduce tools not present in CVFacts.
