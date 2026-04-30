@@ -8,6 +8,6 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: ALLOWED_ORIGIN
-        value: "https://nextrole-ng.vercel.app"
+        value: "https://www.nextroleng.tech"
       - key: PORT
         value: "8080"

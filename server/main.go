@@ -852,7 +852,7 @@ func getFrontendURL(r *http.Request) string {
 	frontendURL = strings.TrimSpace(strings.Split(frontendURL, ",")[0])
 	frontendURL = strings.TrimRight(frontendURL, "/")
 	if frontendURL == "" {
-		frontendURL = "https://nextrole-ng.vercel.app"
+		frontendURL = "https://www.nextroleng.tech"
 	}
 	return frontendURL
 }
@@ -1022,7 +1022,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if id == "" {
-		http.Redirect(w, r, "https://nextrole-ng.vercel.app", http.StatusFound)
+		http.Redirect(w, r, "https://www.nextroleng.tech", http.StatusFound)
 		return
 	}
 
@@ -1194,7 +1194,7 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	// Footer
 	dc.SetColor(color.RGBA{255, 255, 255, 30})
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16); err != nil { dc.LoadFontFace("", 16) }
-	dc.DrawStringAnchored("nextrole-ng.vercel.app", 60, H-50, 0, 0.5)
+	dc.DrawStringAnchored("www.nextroleng.tech", 60, H-50, 0, 0.5)
 	dc.DrawStringAnchored("Powered by Gemini AI • Made for Nigeria", W-60, H-50, 1, 0.5)
 
 	w.Header().Set("Content-Type", "image/png")
@@ -1239,7 +1239,7 @@ func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 	// Bottom URL
 	dc.SetColor(accentColor)
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
-	dc.DrawStringAnchored("nextrole-ng.vercel.app", W/2, H-80, 0.5, 0.5)
+	dc.DrawStringAnchored("www.nextroleng.tech", W/2, H-80, 0.5, 0.5)
 
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "public, max-age=86400")

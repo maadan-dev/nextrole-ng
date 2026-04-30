@@ -56,18 +56,18 @@ const LandingPage = () => {
     <div className="relative bg-charcoal-900 min-h-screen text-white font-sans selection:bg-accent-500/30 overflow-x-hidden">
 
       {/* Navbar */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-charcoal-900/80 backdrop-blur-md border-b border-white/5">
-        <nav className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
-          <Link to="/" className="flex items-center">
-            <img src="/logo-transparent.png" alt="NextRole NG" className="h-16 md:h-20 w-auto" />
+      <header className="fixed top-0 left-0 right-0 z-50 bg-charcoal-900/70 backdrop-blur-xl border-b border-white/5 transition-all duration-300">
+        <nav className="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-5 flex justify-between items-center">
+          <Link to="/" className="flex items-center group">
+            <img src="/logo-transparent.png" alt="NextRole NG" className="h-14 md:h-16 w-auto group-hover:opacity-90 transition-opacity" />
           </Link>
-          <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-widest text-white/50">
-            <a href="#how-it-works" className="hover:text-accent-500 transition-colors">How It Works</a>
-            <a href="#different" className="hover:text-accent-500 transition-colors">Why It's Different</a>
-            <Link to="/tool" className="hover:text-accent-500 transition-colors">Start Free</Link>
+          <div className="hidden md:flex items-center gap-10 text-xs font-bold uppercase tracking-widest text-white/50">
+            <a href="#how-it-works" className="hover:text-white transition-colors relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-0 after:h-[2px] after:bg-accent-500 hover:after:w-full after:transition-all after:duration-300">How It Works</a>
+            <a href="#different" className="hover:text-white transition-colors relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-0 after:h-[2px] after:bg-accent-500 hover:after:w-full after:transition-all after:duration-300">Why It's Different</a>
+            <Link to="/tool" className="hover:text-white transition-colors relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-0 after:h-[2px] after:bg-accent-500 hover:after:w-full after:transition-all after:duration-300">Start Free</Link>
           </div>
           <div>
-            <Link to="/tool" className="btn-primary !px-5 !py-2 !text-sm">Start Free</Link>
+            <Link to="/tool" className="btn-primary !px-6 !py-2.5 !text-sm shadow-[0_0_20px_rgba(20,184,166,0.2)] hover:shadow-[0_0_30px_rgba(20,184,166,0.4)] transition-all">Start Free</Link>
           </div>
         </nav>
       </header>
@@ -82,30 +82,30 @@ const LandingPage = () => {
           <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-20 items-center relative z-10">
 
             {/* LEFT */}
-            <div className="animate-fade-up">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-500/10 border border-accent-500/20 mb-8">
-                <span className="w-1.5 h-1.5 bg-accent-500 rounded-full"></span>
-                <span className="text-[10px] font-bold tracking-[0.2em] text-accent-500 uppercase">
+            <div className="animate-fade-up lg:pr-10">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-500/10 border border-accent-500/20 mb-8 shadow-[0_0_15px_rgba(20,184,166,0.1)]">
+                <span className="w-2 h-2 bg-accent-500 rounded-full animate-pulse"></span>
+                <span className="text-[10px] md:text-xs font-bold tracking-[0.2em] text-accent-500 uppercase">
                   Engineered for Nigeria
                 </span>
               </div>
 
-              <h1 className="text-5xl md:text-7xl font-extrabold leading-[1.1] mb-8 tracking-tight">
+              <h1 className="text-5xl md:text-[5.5rem] font-extrabold leading-[1.05] mb-8 tracking-tight">
                 Your CV isn&apos;t the problem.<br />
                 <span className="text-accent-500">How it&apos;s written is.</span>
               </h1>
 
-              <p className="text-lg md:text-xl text-white/60 mb-10 max-w-xl leading-relaxed">
+              <p className="text-lg md:text-xl text-white/60 mb-12 max-w-xl leading-relaxed font-medium">
                 NextRole NG rewrites your CV for the Nigerian job market — NYSC framed correctly, keywords matched to your target role, bullets that survive a 6-second recruiter scan.
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-4 items-start">
-                <Link to="/tool" className="btn-primary text-lg px-10 py-4 shadow-lg shadow-accent-500/20">
+              <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
+                <Link to="/tool" className="btn-primary text-lg px-10 py-4 shadow-[0_0_30px_rgba(20,184,166,0.3)] hover:shadow-[0_0_40px_rgba(20,184,166,0.5)] w-full sm:w-auto text-center">
                   Start Free
                 </Link>
 
-                <div className="flex flex-col justify-center gap-1">
-                   <span className="text-xs font-bold text-white/40 uppercase tracking-widest ml-1">No signup required • 2 free credits included</span>
+                <div className="flex flex-col justify-center gap-1 sm:h-[60px]">
+                   <span className="text-xs font-bold text-white/40 uppercase tracking-widest text-center sm:text-left">No signup required<br/>2 free credits included</span>
                 </div>
               </div>
             </div>
@@ -114,25 +114,25 @@ const LandingPage = () => {
             <div className="relative flex justify-center items-center animate-fade-up">
 
               {/* Glow halo */}
-              <div className={`absolute w-[420px] h-[420px] bg-accent-500/20 blur-[120px] rounded-full transition-opacity duration-1000 ${
-                cvPhase === 'scanning' || cvPhase === 'transforming' ? 'opacity-100' : 'opacity-60'
+              <div className={`absolute w-[500px] h-[500px] bg-accent-500/20 blur-[120px] rounded-full transition-all duration-1000 pointer-events-none ${
+                cvPhase === 'scanning' || cvPhase === 'transforming' ? 'opacity-100 scale-110' : 'opacity-60 scale-100'
               }`}></div>
 
               {/* CV Paper */}
-              <div className="relative w-[280px] md:w-[340px] aspect-[210/297] bg-white text-black rounded-sm shadow-[0_40px_120px_rgba(0,0,0,0.6)] overflow-hidden transform transition-all duration-1000">
+              <div className="relative w-[280px] md:w-[360px] aspect-[210/297] bg-[#FCFCFC] text-gray-800 rounded-lg shadow-[0_30px_60px_-15px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.2)] overflow-hidden transform transition-all duration-1000 group hover:rotate-1 hover:scale-[1.02]">
 
                 {/* Accent top line */}
-                <div className={`h-[4px] bg-accent-500 w-full transition-all duration-1000 ${
-                  cvPhase === 'optimized' ? 'bg-accent-500' : 'bg-gray-300'
+                <div className={`relative z-10 h-[6px] w-full transition-all duration-1000 ${
+                  cvPhase === 'optimized' ? 'bg-gradient-to-r from-accent-500 to-teal-400' : 'bg-gray-300'
                 }`}></div>
 
-                <div className="p-5 text-[10px] leading-tight space-y-3 relative">
+                <div className="p-6 md:p-8 text-[10px] md:text-[11px] leading-relaxed space-y-4 relative z-10">
 
                   {/* Header */}
-                  <div className="transition-all duration-1000">
-                    <h2 className="text-[14px] font-bold text-gray-900">Chukwuemeka Obi</h2>
-                    <p className={`text-[10px] transition-all duration-1000 ${
-                      cvPhase === 'optimized' ? 'text-accent-600 font-semibold' : 'text-gray-500'
+                  <div className="transition-all duration-1000 border-b border-gray-200 pb-3">
+                    <h2 className="text-[16px] md:text-[18px] font-extrabold text-gray-900 tracking-tight">Chukwuemeka Obi</h2>
+                    <p className={`text-[11px] md:text-[12px] mt-1 transition-all duration-1000 uppercase tracking-widest ${
+                      cvPhase === 'optimized' ? 'text-accent-600 font-bold' : 'text-gray-500 font-semibold'
                     }`}>
                       {cvPhase === 'optimized' ? 'Senior Data Analyst' : 'Data Analyst'}
                     </p>
@@ -195,31 +195,38 @@ const LandingPage = () => {
 
                 {/* SCAN EFFECT */}
                 {cvPhase === 'scanning' && (
-                  <div className="absolute inset-0 pointer-events-none z-10">
+                  <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden rounded-lg">
                     <div
-                      className="absolute w-full bg-gradient-to-b from-transparent via-accent-500/30 to-transparent transition-all duration-75"
+                      className="absolute w-full transition-all duration-75"
                       style={{
-                        height: '60px',
-                        top: `${scanProgress * 0.8}%`,
-                        boxShadow: '0 0 20px rgba(20, 184, 166, 0.6)'
+                        height: '140px',
+                        top: `calc(${scanProgress * 0.8}% - 70px)`,
+                        background: 'linear-gradient(to bottom, transparent, rgba(20, 184, 166, 0.05) 50%, rgba(20, 184, 166, 0.4) 95%, #14B8A6 100%)',
+                        boxShadow: '0 2px 20px rgba(20, 184, 166, 0.5), 0 0 50px rgba(20, 184, 166, 0.2)'
                       }}
-                    ></div>
-                    <div className="absolute top-2 right-2 w-2 h-2 bg-accent-500 rounded-full animate-ping"></div>
+                    >
+                      <div className="absolute bottom-0 left-0 w-full h-[2px] bg-white shadow-[0_0_10px_#fff]"></div>
+                    </div>
+                    {/* Corner scanning brackets */}
+                    <div className="absolute top-4 left-4 w-8 h-8 border-t-[3px] border-l-[3px] border-accent-500/80 rounded-tl-sm"></div>
+                    <div className="absolute top-4 right-4 w-8 h-8 border-t-[3px] border-r-[3px] border-accent-500/80 rounded-tr-sm"></div>
+                    <div className="absolute bottom-4 left-4 w-8 h-8 border-b-[3px] border-l-[3px] border-accent-500/80 rounded-bl-sm"></div>
+                    <div className="absolute bottom-4 right-4 w-8 h-8 border-b-[3px] border-r-[3px] border-accent-500/80 rounded-br-sm"></div>
                   </div>
                 )}
 
                 {/* TRANSFORMATION PARTICLES */}
                 {cvPhase === 'transforming' && (
-                  <div className="absolute inset-0 pointer-events-none z-10">
-                    {[...Array(8)].map((_, i) => (
+                  <div className="absolute inset-0 pointer-events-none z-20">
+                    {[...Array(12)].map((_, i) => (
                       <div
                         key={i}
-                        className="absolute w-1 h-1 bg-accent-500 rounded-full animate-ping"
+                        className="absolute w-1.5 h-1.5 bg-accent-500 rounded-full animate-ping shadow-[0_0_10px_rgba(20,184,166,0.8)]"
                         style={{
-                          left: `${20 + i * 10}%`,
-                          top: `${30 + (i % 3) * 20}%`,
-                          animationDelay: `${i * 200}ms`,
-                          animationDuration: '1.5s'
+                          left: `${15 + Math.random() * 70}%`,
+                          top: `${20 + Math.random() * 60}%`,
+                          animationDelay: `${i * 150}ms`,
+                          animationDuration: '1.2s'
                         }}
                       ></div>
                     ))}
@@ -230,34 +237,39 @@ const LandingPage = () => {
 
               {/* FLOATING IMPROVEMENTS */}
               {showImprovements && (
-                <div className="absolute top-10 right-[-160px] space-y-3 text-xs animate-fade-up">
-                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce">
-                    <span className="font-bold">+65% efficiency</span>
+                <div className="absolute top-12 right-[-140px] md:right-[-180px] space-y-4 text-[11px] md:text-xs z-30 pointer-events-none">
+                  <div className="bg-charcoal-800/90 backdrop-blur-md border border-white/10 text-white px-4 py-3 rounded-xl shadow-2xl transform transition-all duration-500 animate-fade-up flex items-center gap-3">
+                    <span className="material-symbols-outlined text-accent-500 text-sm">trending_up</span>
+                    <span className="font-bold tracking-wide">+65% efficiency</span>
                   </div>
-                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce delay-200">
-                    <span className="font-bold">Stronger metrics</span>
+                  <div className="bg-charcoal-800/90 backdrop-blur-md border border-white/10 text-white px-4 py-3 rounded-xl shadow-2xl transform transition-all duration-500 animate-fade-up delay-200 flex items-center gap-3">
+                    <span className="material-symbols-outlined text-accent-500 text-sm">analytics</span>
+                    <span className="font-bold tracking-wide">Stronger metrics</span>
                   </div>
-                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce delay-300">
-                    <span className="font-bold">Industry keywords</span>
+                  <div className="bg-charcoal-800/90 backdrop-blur-md border border-white/10 text-white px-4 py-3 rounded-xl shadow-2xl transform transition-all duration-500 animate-fade-up delay-300 flex items-center gap-3">
+                    <span className="material-symbols-outlined text-accent-500 text-sm">key</span>
+                    <span className="font-bold tracking-wide">Industry keywords</span>
                   </div>
-                  <div className="bg-accent-500 text-white px-3 py-2 rounded-lg shadow-lg transform transition-all duration-500 animate-bounce delay-500">
-                    <span className="font-bold">ATS optimized</span>
+                  <div className="bg-charcoal-800/90 backdrop-blur-md border border-accent-500/30 text-white px-4 py-3 rounded-xl shadow-[0_0_30px_rgba(20,184,166,0.2)] transform transition-all duration-500 animate-fade-up delay-500 flex items-center gap-3 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-accent-500/10"></div>
+                    <span className="material-symbols-outlined text-accent-500 text-sm relative z-10">verified</span>
+                    <span className="font-bold tracking-wide text-accent-400 relative z-10">ATS optimized</span>
                   </div>
                 </div>
               )}
 
               {/* Status indicator */}
-              <div className="absolute bottom-[-60px] left-1/2 transform -translate-x-1/2">
-                <div className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-500 ${
-                  cvPhase === 'initial' ? 'bg-gray-500/20 text-gray-400' :
-                  cvPhase === 'scanning' ? 'bg-accent-500/20 text-accent-400 animate-pulse' :
-                  cvPhase === 'transforming' ? 'bg-accent-500/30 text-accent-300' :
-                  'bg-emerald-500/20 text-emerald-400'
-                }`}>
-                  {cvPhase === 'initial' && 'Ready to scan'}
-                  {cvPhase === 'scanning' && 'Analyzing CV...'}
-                  {cvPhase === 'transforming' && 'Optimizing content...'}
-                  {cvPhase === 'optimized' && '✨ Transformation complete'}
+              <div className="absolute bottom-[-70px] left-1/2 transform -translate-x-1/2 w-[240px] z-30">
+                <div className={`flex items-center justify-center gap-3 px-5 py-3 rounded-2xl text-[11px] md:text-xs font-bold uppercase tracking-widest transition-all duration-500 shadow-2xl border ${
+                  cvPhase === 'initial' ? 'bg-charcoal-800/80 border-white/5 text-gray-400' :
+                  cvPhase === 'scanning' ? 'bg-charcoal-800/90 border-accent-500/40 text-accent-400 shadow-[0_0_25px_rgba(20,184,166,0.25)]' :
+                  cvPhase === 'transforming' ? 'bg-charcoal-800/90 border-accent-500/60 text-white shadow-[0_0_35px_rgba(20,184,166,0.35)]' :
+                  'bg-[#064E3B]/80 border-emerald-500/60 text-emerald-400 shadow-[0_0_35px_rgba(16,185,129,0.3)]'
+                } backdrop-blur-lg`}>
+                  {cvPhase === 'initial' && <><span className="w-2 h-2 rounded-full bg-gray-500"></span>Ready to scan</>}
+                  {cvPhase === 'scanning' && <><span className="material-symbols-outlined text-[14px] animate-spin">sync</span>Analyzing CV...</>}
+                  {cvPhase === 'transforming' && <><span className="material-symbols-outlined text-[14px] animate-pulse">auto_awesome</span>Optimizing...</>}
+                  {cvPhase === 'optimized' && <><span className="material-symbols-outlined text-[14px]">check_circle</span>Complete</>}
                 </div>
               </div>
 

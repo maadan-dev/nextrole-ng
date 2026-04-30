@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
     sitemap({
-      hostname: 'https://nextrole-ng.vercel.app',
+      hostname: 'https://www.nextroleng.tech',
       dynamicRoutes: ['/', '/tool'],
       // exclude admin just to be safe it doesn't get indexed by sitemap crawlers
       exclude: ['/admin'] 

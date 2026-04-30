@@ -59,11 +59,11 @@ export default function ApplyTab() {
         <div className="flex items-center gap-3 p-3 bg-white/[0.03] rounded-xl border border-white/5">
           <span className="material-symbols-outlined text-white/20 text-base">link</span>
           <code className="text-xs text-accent-500 font-mono font-bold truncate flex-1">
-            nextrole-ng.vercel.app/tool?ref={localStorage.getItem('nr_user_id')?.slice(0, 8) || 'share'}
+            www.nextroleng.tech/tool?ref={localStorage.getItem('nr_user_id')?.slice(0, 8) || 'share'}
           </code>
           <button onClick={() => {
             const uid = localStorage.getItem('nr_user_id')?.slice(0, 8) || '';
-            navigator.clipboard.writeText(`https://nextrole-ng.vercel.app/tool?ref=${uid}`);
+            navigator.clipboard.writeText(`https://www.nextroleng.tech/tool?ref=${uid}`);
           }}
             className="text-[10px] font-bold text-accent-500 hover:text-accent-400 uppercase tracking-wider transition-colors">
             Copy

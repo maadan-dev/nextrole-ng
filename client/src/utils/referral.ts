@@ -4,5 +4,5 @@ export const getReferralCode = (): string => {
 }
 
 export const getReferralLink = (): string => {
-  return `https://nextrole-ng.vercel.app/tool?ref=${getReferralCode()}`
+  return `https://www.nextroleng.tech/tool?ref=${getReferralCode()}`
 }
