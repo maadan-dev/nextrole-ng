@@ -845,7 +845,7 @@ func getFrontendURL(r *http.Request) string {
 			}
 			frontendURL = fmt.Sprintf("%s://%s", scheme, r.Host)
 		} else {
-			frontendURL = "https://nextrole-ng.vercel.app"
+			frontendURL = "https://www.nextroleng.tech"
 		}
 	}
 
@@ -1033,7 +1033,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
 	url := fmt.Sprintf("%s/rest/v1/share_records?id=eq.%s&select=*", supabaseURL, id)
 	fetchReq, err := http.NewRequestWithContext(r.Context(), "GET", url, nil)
 	if err != nil {
-		http.Redirect(w, r, "https://nextrole-ng.vercel.app/share/"+id, http.StatusFound)
+		http.Redirect(w, r, fmt.Sprintf("%s/share/%s", getFrontendURL(r), id), http.StatusFound)
 		return
 	}
 	fetchReq.Header.Set("apikey", supabaseKey)
@@ -1122,13 +1122,20 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	dc.Fill()
 
 	// Top Bar: Branding
-	dc.SetColor(color.White)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28); err != nil {
-		dc.LoadFontFace("", 28)
-	}
-	dc.DrawStringAnchored("NextRole", 60, 60, 0, 0.5)
 	dc.SetColor(accentColor)
-	dc.DrawStringAnchored("NG", 195, 60, 0, 0.5)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32); err != nil {
+		dc.LoadFontFace("", 32)
+	}
+	dc.DrawStringAnchored("NR", 60, 60, 0, 0.5)
+
+	dc.SetColor(color.White)
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24); err != nil {
+		dc.LoadFontFace("", 24)
+	}
+	dc.DrawStringAnchored("NextRole", 115, 60, 0, 0.5)
+	
+	dc.SetColor(accentColor)
+	dc.DrawStringAnchored("NG", 235, 60, 0, 0.5)
 
 	// Main Score Gauge
 	dc.SetColor(color.RGBA{255, 255, 255, 20})

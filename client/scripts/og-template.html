@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OG Template</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --charcoal-900: #0F1115;
+            --charcoal-800: #17273B;
+            --accent-500: #14B8A6;
+            --accent-600: #0D9488;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            width: 1200px;
+            height: 630px;
+            background-color: var(--charcoal-900);
+            color: #FFFFFF;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+        }
+        /* Background Effects */
+        .bg-gradient {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0F1115 0%, #161e27 100%);
+            z-index: 1;
+        }
+        .glow-orb-1 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.15) 0%, transparent 70%);
+            top: -200px;
+            right: 100px;
+            z-index: 2;
+            border-radius: 50%;
+        }
+        .glow-orb-2 {
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
+            bottom: -300px;
+            left: -200px;
+            z-index: 2;
+            border-radius: 50%;
+        }
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 3;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+        }
+
+        /* Layout */
+        .left-pane {
+            width: 55%;
+            height: 100%;
+            padding: 70px 60px 60px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            z-index: 10;
+        }
+        .right-pane {
+            width: 45%;
+            height: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Content */
+        .logo-container {
+            margin-bottom: 40px;
+        }
+        .logo {
+            height: 48px;
+            width: auto;
+        }
+        
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(20, 184, 166, 0.1);
+            border: 1px solid rgba(20, 184, 166, 0.2);
+            color: var(--accent-500);
+            padding: 8px 16px;
+            border-radius: 99px;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 24px;
+            width: fit-content;
+        }
+
+        h1 {
+            font-size: 64px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin: 0 0 24px 0;
+            letter-spacing: -0.03em;
+            color: #FFFFFF;
+        }
+        .highlight {
+            color: var(--accent-500);
+        }
+        p {
+            font-size: 24px;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 500;
+            line-height: 1.5;
+            margin: 0 0 40px 0;
+            max-width: 90%;
+        }
+
+        .footer {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .domain {
+            font-size: 20px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.9);
+            letter-spacing: 0.05em;
+        }
+        .divider {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+        }
+        .sub-domain {
+            font-size: 18px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Mockup Area */
+        .mockup-wrapper {
+            position: absolute;
+            top: 60px;
+            left: -20px;
+            width: 120%;
+            transform: perspective(1000px) rotateY(-15deg) rotateX(5deg) rotateZ(-2deg);
+            filter: drop-shadow(-20px 30px 40px rgba(0,0,0,0.5));
+        }
+        .mockup-img {
+            width: 100%;
+            height: auto;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Floating Cards */
+        .float-card {
+            position: absolute;
+            background: rgba(22, 25, 29, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            z-index: 20;
+        }
+        .fc-1 {
+            top: 120px;
+            right: 40px;
+            border-top: 2px solid #10b981;
+        }
+        .fc-2 {
+            bottom: 140px;
+            left: -60px;
+            border-top: 2px solid var(--accent-500);
+        }
+        .fc-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(255,255,255,0.5);
+        }
+        .fc-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #FFFFFF;
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+        .fc-value span {
+            font-size: 16px;
+            color: var(--accent-500);
+        }
+        .fc-value-green span {
+            color: #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="grid-overlay"></div>
+    <div class="glow-orb-1"></div>
+    <div class="glow-orb-2"></div>
+
+    <div class="left-pane">
+        <div class="logo-container">
+            <img src="../public/logo-transparent.png" class="logo" alt="NextRole NG">
+        </div>
+        <div class="badge-pill">AI CV Optimizer</div>
+        <h1>Turn one CV into <br><span class="highlight">multiple</span> job-ready applications.</h1>
+        <p>Built exclusively for Nigerian professionals. Tailor your resume for Tech, Banking, and FMCG roles in minutes.</p>
+        
+        <div class="footer">
+            <div class="domain">nextroleng.tech</div>
+            <div class="divider"></div>
+            <div class="sub-domain">Free to try</div>
+        </div>
+    </div>
+
+    <div class="right-pane">
+        <div class="mockup-wrapper">
+            <img src="../public/cv-mockup.png" class="mockup-img" alt="CV Mockup">
+        </div>
+        
+        <div class="float-card fc-1">
+            <div class="fc-title">ATS Readability</div>
+            <div class="fc-value fc-value-green">95<span>%</span></div>
+        </div>
+        
+        <div class="float-card fc-2">
+            <div class="fc-title">Matched Keywords</div>
+            <div class="fc-value">12<span>/15</span></div>
+        </div>
+    </div>
+</body>
+</html>

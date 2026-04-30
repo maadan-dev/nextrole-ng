@@ -146,18 +146,18 @@ export default function SharePage() {
           <title>{`NextRole NG | I scored ${data.score}%`}</title>
           <meta property="og:title" content={`I scored ${data.score}% on NextRole NG`} />
           <meta property="og:description" content={`${data.alignment} match for ${data.role} roles in the Nigerian job market`} />
-          <meta property="og:url" content={`${apiBaseUrl}/share/${id}`} />
+          <meta property="og:url" content={`https://www.nextroleng.tech/share/${id}`} />
           <meta property="og:image" content={`${apiBaseUrl}/share-image?id=${id}`} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta property="og:type" content="website" />
           <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:url" content={`${apiBaseUrl}/share/${id}`} />
+          <meta name="twitter:url" content={`https://www.nextroleng.tech/share/${id}`} />
         </Helmet>
       )}
       
       <p className="mt-8 text-white/20 text-[10px] font-bold uppercase tracking-widest">
-        Professional AI CV Optimization • nextrole-ng.vercel.app
+        Professional AI CV Optimization • nextroleng.tech
       </p>
     </div>
   );
