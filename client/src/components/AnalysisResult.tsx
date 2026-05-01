@@ -7,6 +7,7 @@ import OverviewTab from './dashboard/OverviewTab';
 import BulletsTab from './dashboard/BulletsTab';
 import RiskTab from './dashboard/RiskTab';
 import ApplyTab from './dashboard/ApplyTab';
+import { getReferralLink } from '../utils/referral';
 
 const CVPreview = lazy(() => import('./CVPreview'));
 
@@ -150,7 +151,6 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
   };
 
   const [referralCopied, setReferralCopied] = useState(false);
-  const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback, unlockedByFeedback, fetchUsage } = useUsageLimit();
 
   const handleCopyReferral = () => {
     const link = getReferralLink();
