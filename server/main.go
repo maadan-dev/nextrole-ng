@@ -1097,27 +1097,27 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	dc := gg.NewContext(W, H)
 
 	// Background gradient (Dark Charcoal - matching #0F1115)
-	dc.SetColor(color.RGBA{15, 17, 21, 255})
+	dc.SetColor(color.NRGBA{15, 17, 21, 255})
 	dc.Clear()
 
 	// Subtle premium grid
 	dc.SetLineWidth(1)
 	for i := 0; i < W; i += 60 {
-		dc.SetColor(color.RGBA{255, 255, 255, 5})
+		dc.SetColor(color.NRGBA{255, 255, 255, 15})
 		dc.DrawLine(float64(i), 0, float64(i), float64(H))
 		dc.Stroke()
 	}
 	for i := 0; i < H; i += 60 {
-		dc.SetColor(color.RGBA{255, 255, 255, 5})
+		dc.SetColor(color.NRGBA{255, 255, 255, 15})
 		dc.DrawLine(0, float64(i), float64(W), float64(i))
 		dc.Stroke()
 	}
 
-	tealColor := color.RGBA{0, 212, 170, 255}
-	accentColor := color.RGBA{20, 184, 166, 255}
+	tealColor := color.NRGBA{0, 212, 170, 255}
+	accentColor := color.NRGBA{20, 184, 166, 255}
 
 	// Decorative glow behind score
-	dc.SetColor(color.RGBA{0, 212, 170, 15})
+	dc.SetColor(color.NRGBA{0, 212, 170, 15})
 	dc.DrawCircle(W/2, H/2-40, 200)
 	dc.Fill()
 
@@ -1126,19 +1126,25 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32); err != nil {
 		dc.LoadFontFace("", 32)
 	}
-	dc.DrawStringAnchored("NR", 60, 60, 0, 0.5)
-
+	
+	startX := float64(60)
+	dc.DrawStringAnchored("NR", startX, 60, 0, 0.5)
+	nrWidth, _ := dc.MeasureString("NR")
+	
 	dc.SetColor(color.White)
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24); err != nil {
 		dc.LoadFontFace("", 24)
 	}
-	dc.DrawStringAnchored("NextRole", 115, 60, 0, 0.5)
+	nextRoleX := startX + nrWidth + 10
+	dc.DrawStringAnchored("NextRole", nextRoleX, 60, 0, 0.5)
+	nr2Width, _ := dc.MeasureString("NextRole")
 	
 	dc.SetColor(accentColor)
-	dc.DrawStringAnchored("NG", 235, 60, 0, 0.5)
+	ngX := nextRoleX + nr2Width + 5
+	dc.DrawStringAnchored("NG", ngX, 60, 0, 0.5)
 
 	// Main Score Gauge
-	dc.SetColor(color.RGBA{255, 255, 255, 20})
+	dc.SetColor(color.NRGBA{255, 255, 255, 20})
 	dc.DrawArc(W/2, H/2-40, 140, 0, 2*math.Pi)
 	dc.SetLineWidth(16)
 	dc.Stroke()
@@ -1158,11 +1164,11 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 
 	// Secondary Stats (ATS & Keywords)
 	drawStatBadge := func(x, y float64, label, value string, subValue string) {
-		dc.SetColor(color.RGBA{26, 29, 36, 215}) // closer to #1A1D24
+		dc.SetColor(color.NRGBA{26, 29, 36, 215}) // closer to #1A1D24
 		dc.DrawRoundedRectangle(x-90, y-45, 180, 90, 12)
 		dc.Fill()
 		
-		dc.SetColor(color.RGBA{255, 255, 255, 40})
+		dc.SetColor(color.NRGBA{255, 255, 255, 80})
 		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14); err != nil { dc.LoadFontFace("", 14) }
 		dc.DrawStringAnchored(strings.ToUpper(label), x, y-20, 0.5, 0.5)
 		
@@ -1185,14 +1191,14 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22); err != nil { dc.LoadFontFace("", 22) }
 	statusLabel := strings.ToUpper(status)
 	if statusLabel == "" { statusLabel = strings.ToUpper(alignment) }
-	dc.DrawStringAnchored(statusLabel, W/2, H/2+140, 0.5, 0.5)
+	dc.DrawStringAnchored(statusLabel, W/2, H/2+180, 0.5, 0.5)
 
-	dc.SetColor(color.RGBA{255, 255, 255, 60})
+	dc.SetColor(color.NRGBA{255, 255, 255, 120})
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
-	dc.DrawStringAnchored(role, W/2, H/2+175, 0.5, 0.5)
+	dc.DrawStringAnchored(role, W/2, H/2+215, 0.5, 0.5)
 
 	// Footer
-	dc.SetColor(color.RGBA{255, 255, 255, 30})
+	dc.SetColor(color.NRGBA{255, 255, 255, 80})
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16); err != nil { dc.LoadFontFace("", 16) }
 	dc.DrawStringAnchored("www.nextroleng.tech", 60, H-50, 0, 0.5)
 	dc.DrawStringAnchored("Powered by Gemini AI • Made for Nigeria", W-60, H-50, 1, 0.5)
@@ -1207,31 +1213,36 @@ func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 	dc := gg.NewContext(W, H)
 
 	// Background: Dark Deep Navy -> #0F1115
-	dc.SetColor(color.RGBA{15, 17, 21, 255})
+	dc.SetColor(color.NRGBA{15, 17, 21, 255})
 	dc.Clear()
 
 	// Abstract premium background elements
-	dc.SetColor(color.RGBA{0, 212, 170, 5})
+	dc.SetColor(color.NRGBA{0, 212, 170, 5})
 	for i := 0; i < 10; i++ {
 		dc.DrawCircle(float64(mrand.Intn(W)), float64(mrand.Intn(H)), float64(mrand.Intn(300)))
 		dc.Fill()
 	}
 
-	accentColor := color.RGBA{0, 212, 170, 255}
+	accentColor := color.NRGBA{0, 212, 170, 255}
 
 	// Center Branding
 	dc.SetColor(color.White)
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 80); err != nil { dc.LoadFontFace("", 80) }
-	dc.DrawStringAnchored("NextRole", W/2-40, H/2-40, 0.5, 0.5)
+	
+	mainText := "NextRole"
+	w1, _ := dc.MeasureString(mainText)
+	
+	dc.DrawStringAnchored(mainText, W/2 - 50, H/2-40, 0.5, 0.5)
+	
 	dc.SetColor(accentColor)
-	dc.DrawStringAnchored("NG", W/2+185, H/2-40, 0.5, 0.5)
+	dc.DrawStringAnchored("NG", W/2 - 50 + (w1/2) + 60, H/2-40, 0.5, 0.5)
 
-	dc.SetColor(color.RGBA{255, 255, 255, 60})
+	dc.SetColor(color.NRGBA{255, 255, 255, 120})
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 28); err != nil { dc.LoadFontFace("", 28) }
 	dc.DrawStringAnchored("AI-Powered CV Optimization for Nigeria", W/2, H/2+40, 0.5, 0.5)
 
 	// Feature line
-	dc.SetColor(color.RGBA{255, 255, 255, 20})
+	dc.SetColor(color.NRGBA{255, 255, 255, 40})
 	dc.SetLineWidth(2)
 	dc.DrawLine(W/2-300, H/2+100, W/2+300, H/2+100)
 	dc.Stroke()
