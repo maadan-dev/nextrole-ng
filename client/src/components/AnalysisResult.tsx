@@ -133,12 +133,12 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       const url = `${window.location.origin}/share/${id}`;
       const score = data.match_score;
       const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
-      const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;
+      const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours:`;
       if (navigator.share) {
         navigator.share({ title: 'NextRole NG Score', text, url }).catch(() => { });
         return;
       }
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`;
       if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
         window.location.href = waUrl;
       } else {
