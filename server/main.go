@@ -28,9 +28,8 @@ import (
 
 	"github.com/dslipak/pdf"
 	"github.com/fogleman/gg"
-	"github.com/google/generative-ai-go/genai"
 	"github.com/joho/godotenv"
-	"google.golang.org/api/option"
+	"cloud.google.com/go/vertexai/genai"
 )
 
 const GeminiModel = "gemini-3-flash-preview"
@@ -336,7 +335,8 @@ func (a *App) checkUsageLimit(ctx context.Context, userID string) (bool, error) 
 func (a *App) analyzeCV(
 	ctx context.Context,
 	extractedText string,
-	cvFileRef *genai.File,
+	cvFileContent []byte,
+	cvMimeType string,
 	jobDescription string,
 	targetRole string,
 	w http.ResponseWriter,
@@ -393,12 +393,12 @@ func (a *App) analyzeCV(
 
 	var phase1Parts []genai.Part
 
-	if cvFileRef != nil {
-		// Use Gemini multimodal — pass document directly
+	if len(cvFileContent) > 0 {
+		// Use Gemini multimodal — pass document directly as Blob
 		phase1Parts = []genai.Part{
-			genai.FileData{
-				URI:      cvFileRef.URI,
-				MIMEType: cvFileRef.MIMEType,
+			genai.Blob{
+				MIMEType: cvMimeType,
+				Data:     cvFileContent,
 			},
 			genai.Text("Extract structured CV data and perform keyword analysis from this document.\n\n" +
 				"OUTPUT STRICTLY VALID JSON.\n" +
@@ -420,8 +420,8 @@ func (a *App) analyzeCV(
 	phase1Ctx, phase1Cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer phase1Cancel()
 
-	if cvFileRef != nil {
-		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with file: URI=%s, MIME=%s", cvFileRef.URI, cvFileRef.MIMEType)
+	if len(cvFileContent) > 0 {
+		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with file: MIME=%s", cvMimeType)
 	} else {
 		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with text (length: %d)", len(extractedText))
 	}
@@ -440,7 +440,7 @@ func (a *App) analyzeCV(
 		return finalAnalysis, fmt.Errorf("extraction phase failed: %w", err)
 	}
 
-	if len(respIntel.Candidates) > 0 {
+	if len(respIntel.Candidates) > 0 && respIntel.Candidates[0].Content != nil {
 		var intelRaw string
 		for _, part := range respIntel.Candidates[0].Content.Parts {
 			if text, ok := part.(genai.Text); ok {
@@ -639,7 +639,7 @@ Projects: %s
 	}
 
 	var rewriteRaw string
-	if len(respRewrite.Candidates) > 0 {
+	if len(respRewrite.Candidates) > 0 && respRewrite.Candidates[0].Content != nil {
 		for _, part := range respRewrite.Candidates[0].Content.Parts {
 			if text, ok := part.(genai.Text); ok {
 				rewriteRaw += string(text)
@@ -1584,7 +1584,6 @@ func updateUserRecord(supabaseURL, supabaseKey, userID string, updates map[strin
 }
 
 func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
 	if a.setCORS(w, r) {
 		return
 	}
@@ -1689,7 +1688,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	targetRole := r.FormValue("target_role")
 
 	var extractedText string
-	var cvFileRef *genai.File
+	var mimeType string
 	var buf []byte
 
 	// Check for raw CV text first (paste-text mode), otherwise use PDF file
@@ -1712,7 +1711,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		mimeType := "application/pdf"
+		mimeType = "application/pdf"
 		if strings.HasSuffix(strings.ToLower(header.Filename), ".docx") {
 			mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 		}
@@ -1729,42 +1728,13 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		// Only upload to Gemini if we didn't already extract text, or if it's a PDF
 		if extractedText == "" {
-			uploadedFile, err := a.genaiClient.UploadFile(ctx,
-				"",
-				bytes.NewReader(buf),
-				&genai.UploadFileOptions{
-					MIMEType:    mimeType,
-					DisplayName: "document",
-				},
-			)
-			if err != nil {
-				log.Printf("[UPLOAD-FAILED] Gemini file upload failed: %v", err)
-				// Fallback for PDF
-				extractedText, err = extractTextFallback(buf)
-				if err != nil {
-					// Establish SSE Stream briefly to send error
-					w.Header().Set("Content-Type", "text/event-stream")
-					w.Header().Set("Cache-Control", "no-cache")
-					w.Header().Set("Connection", "keep-alive")
-					flusher, ok := w.(http.Flusher)
-					if ok {
-						sendSSE(w, flusher, "error", map[string]string{
-							"message": "Could not read your document. Please try pasting your CV text instead.",
-						})
-					}
-					return
-				}
-			} else {
-				defer a.genaiClient.DeleteFile(ctx, uploadedFile.Name)
-				cvFileRef = uploadedFile
-			}
+			log.Printf("[INPUT] Preparing direct buffer for multimodal analysis (Vertex AI)")
 		}
 	}
 
-	if cvFileRef != nil {
-		log.Printf("[INPUT] Using Gemini multimodal document extraction")
+	if len(buf) > 0 && extractedText == "" {
+		log.Printf("[INPUT] Using Vertex AI multimodal document extraction")
 	} else if strings.TrimSpace(cvText) != "" {
 		log.Printf("[INPUT] Using pasted CV text")
 	} else {
@@ -1772,7 +1742,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Quality Check (only for text-based path)
-	if cvFileRef == nil {
+	if len(buf) == 0 || extractedText != "" {
 		trimmedText := strings.TrimSpace(extractedText)
 		isReadable := true
 		if len(trimmedText) < 200 {
@@ -1820,7 +1790,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	var hashKey string
 	if supabaseURL != "" && supabaseKey != "" {
 		var hashInput string
-		if cvFileRef != nil {
+		if len(buf) > 0 && extractedText == "" {
 			// for PDFs uploaded directly to Gemini
 			hashInput = fmt.Sprintf("%x_%s_%s", sha256.Sum256(buf), jobDescription, targetRole)
 		} else {
@@ -1882,7 +1852,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	defer close(stopHeartbeat)
 
 	// Call Gemini for analysis (now streams Phase 1 internally)
-	analysis, err := a.analyzeCV(r.Context(), extractedText, cvFileRef, jobDescription, targetRole, w, flusher)
+	analysis, err := a.analyzeCV(r.Context(), extractedText, buf, mimeType, jobDescription, targetRole, w, flusher)
 	if err != nil {
 		log.Printf("AI analysis failed: %v", err)
 		sendSSE(w, flusher, "error", map[string]string{
@@ -2272,19 +2242,22 @@ func main() {
 		log.Println("No .env file found or error loading it, continuing...")
 	}
 
-	apiKey := os.Getenv("GEMINI_API_KEY")
-	if apiKey == "" || apiKey == "your_key_here" {
-		log.Println("FATAL: GEMINI_API_KEY is not set in the environment")
+	projectID := os.Getenv("GOOGLE_CLOUD_PROJECT")
+	location := os.Getenv("GOOGLE_CLOUD_LOCATION") // Set this to "us-central1" in Render
+
+	if projectID == "" || location == "" {
+		log.Println("FATAL: GOOGLE_CLOUD_PROJECT or GOOGLE_CLOUD_LOCATION is not set")
 		os.Exit(1)
 	}
 
 	ctx := context.Background()
-	client, err := genai.NewClient(ctx, option.WithAPIKey(apiKey))
+	// The Vertex SDK automatically finds your JSON key via GOOGLE_APPLICATION_CREDENTIALS
+	client, err := genai.NewClient(ctx, projectID, location)
 	if err != nil {
-		log.Fatalf("Failed to create Gemini client: %v", err)
+		log.Fatalf("Failed to create Vertex client: %v", err)
 	}
 	defer client.Close()
-	log.Printf("Gemini client successfully initialized! (Version: %s, Model: %s)", PipelineVersion, GeminiModel)
+	log.Printf("Vertex AI client successfully initialized! (Version: %s, Model: %s)", PipelineVersion, GeminiModel)
 
 	app := &App{genaiClient: client}
 
