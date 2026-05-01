@@ -1079,7 +1079,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:url" content="%s/v/%s">
+    <meta property="og:url" content="%s/share/%s">
     
     <!-- Redirect to the actual app -->
     <meta http-equiv="refresh" content="0; url=%s/share/%s">
@@ -1091,7 +1091,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
         <p>Redirecting to your score card...</p>
     </div>
 </body>
-</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
+</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id, frontendURL, id)
 }
 
 func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string, atsScore, keywords int) {

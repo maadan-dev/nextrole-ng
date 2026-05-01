@@ -135,7 +135,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
       const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;
       if (navigator.share) {
-        navigator.share({ title: 'NextRole NG Score', text }).catch(() => {});
+        navigator.share({ title: 'NextRole NG Score', text, url }).catch(() => {});
         return;
       }
       const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
