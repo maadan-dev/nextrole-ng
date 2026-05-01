@@ -21,9 +21,13 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
     if (feedback.trim()) {
       unlockWithFeedback(feedback);
       setSubmitted(true);
+      // Wait a bit to show the "Thank you" then switch to referral nudge
       setTimeout(() => {
-        onClose();
-      }, 2000);
+        // The modal stays open, but since unlockedByFeedback will be true,
+        // it will render the referral nudge on next render if the parent updates.
+        // Or we can just let it show the "Thank you" for 3 seconds then close.
+        // Actually, let's make it stay open and show referral.
+      }, 3000);
     }
   };
 
@@ -129,6 +133,18 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
               >
                 Skip for now
               </button>
+              
+              <div className="pt-4 border-t border-white/5 mt-2">
+                <p className="text-[10px] text-white/20 uppercase tracking-widest font-bold text-center mb-3">Or earn even more</p>
+                <button 
+                  type="button"
+                  onClick={handleCopyReferral}
+                  className="w-full py-2 px-4 rounded-lg border border-accent-500/30 bg-accent-500/5 text-accent-400 text-xs font-bold hover:bg-accent-500/10 transition-all flex items-center justify-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-sm">{copied ? 'check' : 'group_add'}</span>
+                  {copied ? 'Referral Link Copied!' : 'Refer a friend (+2 Credits)'}
+                </button>
+              </div>
             </div>
           </form>
         </>

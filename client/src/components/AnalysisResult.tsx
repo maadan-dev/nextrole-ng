@@ -149,6 +149,28 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
     else { handleShare().then(newId => { if (newId) executeShare(newId); }); }
   };
 
+  const [referralCopied, setReferralCopied] = useState(false);
+  const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback, unlockedByFeedback, fetchUsage } = useUsageLimit();
+
+  const handleCopyReferral = () => {
+    const link = getReferralLink();
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(link);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = link;
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      setReferralCopied(true);
+      setTimeout(() => setReferralCopied(false), 2500);
+    } catch (err) { console.error('Failed to copy referral link', err); }
+  };
+
   return (
     <div className="space-y-5 text-left animate-fade-up">
       {/* Degraded Banner */}
@@ -178,6 +200,30 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
         sharing={sharing}
         copied={copied}
       />
+
+      {/* Referral/Growth Banner */}
+      <div className="bg-gradient-to-r from-accent-600/20 to-emerald-600/20 border border-accent-500/30 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg shadow-accent-500/5 transition-all">
+        <div className="flex items-center gap-4 text-center md:text-left">
+          <div className="w-12 h-12 bg-accent-500/20 rounded-xl flex items-center justify-center flex-shrink-0 border border-accent-500/30">
+            <span className="material-symbols-outlined text-accent-400 text-2xl">card_giftcard</span>
+          </div>
+          <div>
+            <h4 className="text-sm md:text-base font-bold text-white tracking-tight">Get 2 More Free Analyses!</h4>
+            <p className="text-[11px] md:text-xs text-white/50 font-medium leading-relaxed">Refer a friend to NextRole NG and you both get extra credits automatically.</p>
+          </div>
+        </div>
+        <button 
+          onClick={handleCopyReferral}
+          className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black transition-all active:scale-[0.98] whitespace-nowrap shadow-xl ${
+            referralCopied 
+              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' 
+              : 'bg-accent-500 hover:bg-accent-400 text-white shadow-accent-500/20'
+          }`}
+        >
+          <span className="material-symbols-outlined text-sm font-bold">{referralCopied ? 'check' : 'content_copy'}</span>
+          {referralCopied ? 'Link Copied!' : 'Copy Referral Link'}
+        </button>
+      </div>
 
       {/* Tab Navigation — scrollable pill bar on mobile */}
       <div className="dash-tabs">
