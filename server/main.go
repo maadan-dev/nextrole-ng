@@ -1073,6 +1073,8 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
     <meta property="og:title" content="I scored %d%% on NextRole NG">
     <meta property="og:description" content="%s match for %s roles. ATS Score: %d%% | Keywords: %d. Optimized for the Nigerian job market.">
     <meta property="og:image" content="%s/share-image?id=%s">
+    <meta property="og:image:secure_url" content="%s/share-image?id=%s">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
@@ -1089,7 +1091,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
         <p>Redirecting to your score card...</p>
     </div>
 </body>
-</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
+</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
 }
 
 func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string, atsScore, keywords int) {

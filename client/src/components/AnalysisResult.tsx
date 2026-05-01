@@ -99,7 +99,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
   const copyShareLink = () => {
     const id = shareId;
     if (id) {
-      const url = `${window.location.origin}/share/${id}`;
+      const url = `${apiBaseUrl}/v/${id}`;
       try {
         if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(url);
@@ -119,7 +119,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       handleShare().then(newId => {
         if (newId) {
           try {
-            navigator.clipboard.writeText(`${window.location.origin}/share/${newId}`);
+            navigator.clipboard.writeText(`${apiBaseUrl}/v/${newId}`);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           } catch(e){}
@@ -130,7 +130,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
 
   const shareToWhatsApp = () => {
     const executeShare = (id: string) => {
-      const url = `${window.location.origin}/share/${id}`;
+      const url = `${apiBaseUrl}/v/${id}`;
       const score = data.match_score;
       const role = targetRole || data.cv_facts.contact.title || 'Professional Role';
       const text = `I scored ${score}% for ${role} on NextRole NG 🚀 Check yours: ${url}`;
