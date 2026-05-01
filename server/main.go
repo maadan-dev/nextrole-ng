@@ -26,13 +26,13 @@ import (
 
 	mrand "math/rand"
 
+	"cloud.google.com/go/vertexai/genai"
 	"github.com/dslipak/pdf"
 	"github.com/fogleman/gg"
 	"github.com/joho/godotenv"
-	"cloud.google.com/go/vertexai/genai"
 )
 
-const GeminiModel = "gemini-3-flash-preview"
+const GeminiModel = "gemini-3-flash-001"
 const PipelineVersion = "v2.2-retry"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
