@@ -7,6 +7,8 @@ interface ShareRecord {
   role: string;
   status: string;
   alignment: string;
+  ats_score?: number;
+  keywords_matched?: number;
 }
 
 export default function SharePage() {
@@ -79,7 +81,7 @@ export default function SharePage() {
   const scoreInfo = getScoreInfo(data.score);
 
   return (
-    <div className="min-h-screen bg-charcoal-950 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-charcoal-900 flex flex-col items-center justify-center p-6">
       <div className="minimal-card p-10 md:p-16 max-w-lg w-full text-center animate-scale-in relative overflow-hidden">
         {/* Subtle background glow */}
         <div className={`absolute top-0 left-0 w-full h-1 ${scoreInfo.bg.replace('/10', '/30')}`}></div>
@@ -108,7 +110,7 @@ export default function SharePage() {
              </span>
           </div>
 
-          <div className="space-y-2 mb-12">
+          <div className="space-y-2 mb-8">
             <h3 className="text-2xl font-bold text-white tracking-tight">
               for <span className="text-accent-500">{data.role}</span>
             </h3>
@@ -116,6 +118,23 @@ export default function SharePage() {
               Alignment: <span className="text-white">{data.alignment}</span>
             </p>
           </div>
+
+          {(data.ats_score !== undefined || data.keywords_matched !== undefined) && (
+            <div className="flex items-center justify-center gap-4 mb-10">
+              {data.ats_score !== undefined && (
+                <div className="bg-charcoal-800 rounded-xl p-4 border border-white/5 flex-1 max-w-[140px]">
+                  <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest mb-1">ATS Score</p>
+                  <p className="text-2xl font-black text-white">{data.ats_score}%</p>
+                </div>
+              )}
+              {data.keywords_matched !== undefined && (
+                <div className="bg-charcoal-800 rounded-xl p-4 border border-white/5 flex-1 max-w-[140px]">
+                  <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest mb-1">Keywords</p>
+                  <p className="text-2xl font-black text-white">{data.keywords_matched}</p>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="pt-8 border-t border-white/5 space-y-4">
             <p className="text-white/60 font-medium italic">How do you compare?</p>
@@ -148,6 +167,8 @@ export default function SharePage() {
           <meta property="og:description" content={`${data.alignment} match for ${data.role} roles in the Nigerian job market`} />
           <meta property="og:url" content={`https://www.nextroleng.tech/share/${id}`} />
           <meta property="og:image" content={`${apiBaseUrl}/share-image?id=${id}`} />
+          <meta property="og:image:secure_url" content={`${apiBaseUrl}/share-image?id=${id}`} />
+          <meta property="og:image:type" content="image/jpeg" />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta property="og:type" content="website" />

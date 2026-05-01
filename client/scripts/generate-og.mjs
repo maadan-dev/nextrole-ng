@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function generateOGImage() {
-  const browser = await puppeteer.launch();
+  const browser = await puppeteer.launch({ headless: 'new' });
   const page = await browser.newPage();
 
   // Set viewport to OG image size
@@ -20,10 +20,11 @@ async function generateOGImage() {
   await new Promise(resolve => setTimeout(resolve, 1000));
 
   // Take screenshot
-  const outputPath = path.join(__dirname, '..', 'public', 'og-image.png');
+  const outputPath = path.join(__dirname, '..', 'public', 'og-image.jpg');
   await page.screenshot({
     path: outputPath,
-    type: 'png',
+    type: 'jpeg',
+    quality: 80,
     clip: { x: 0, y: 0, width: 1200, height: 630 }
   });
 

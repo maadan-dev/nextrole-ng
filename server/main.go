@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image/color"
-	"image/png"
+	"image/jpeg"
 	"io"
 	"log"
 	"math"
@@ -1096,8 +1096,8 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	const W, H = 1200, 630
 	dc := gg.NewContext(W, H)
 
-	// Background gradient (Dark Charcoal)
-	dc.SetColor(color.RGBA{18, 18, 24, 255})
+	// Background gradient (Dark Charcoal - matching #0F1115)
+	dc.SetColor(color.RGBA{15, 17, 21, 255})
 	dc.Clear()
 
 	// Subtle premium grid
@@ -1158,7 +1158,7 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 
 	// Secondary Stats (ATS & Keywords)
 	drawStatBadge := func(x, y float64, label, value string, subValue string) {
-		dc.SetColor(color.RGBA{255, 255, 255, 10})
+		dc.SetColor(color.RGBA{26, 29, 36, 215}) // closer to #1A1D24
 		dc.DrawRoundedRectangle(x-90, y-45, 180, 90, 12)
 		dc.Fill()
 		
@@ -1197,17 +1197,17 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	dc.DrawStringAnchored("www.nextroleng.tech", 60, H-50, 0, 0.5)
 	dc.DrawStringAnchored("Powered by Gemini AI • Made for Nigeria", W-60, H-50, 1, 0.5)
 
-	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	png.Encode(w, dc.Image())
+	jpeg.Encode(w, dc.Image(), &jpeg.Options{Quality: 80})
 }
 
 func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 	const W, H = 1200, 630
 	dc := gg.NewContext(W, H)
 
-	// Background: Dark Deep Navy
-	dc.SetColor(color.RGBA{10, 10, 18, 255})
+	// Background: Dark Deep Navy -> #0F1115
+	dc.SetColor(color.RGBA{15, 17, 21, 255})
 	dc.Clear()
 
 	// Abstract premium background elements
@@ -1241,9 +1241,9 @@ func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
 	dc.DrawStringAnchored("www.nextroleng.tech", W/2, H-80, 0.5, 0.5)
 
-	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	png.Encode(w, dc.Image())
+	jpeg.Encode(w, dc.Image(), &jpeg.Options{Quality: 80})
 }
 
 func cleanupOldShares() {
