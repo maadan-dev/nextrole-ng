@@ -32,7 +32,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const GeminiModel = "gemini-3-flash-001"
+const GeminiModel = "gemini-1.5-flash-002"
 const PipelineVersion = "v2.2-retry"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
