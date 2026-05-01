@@ -19,14 +19,15 @@ import (
 	"os/signal"
 	"regexp"
 	"strings"
-	"syscall"
 	"sync"
+	"syscall"
 	"time"
 	"unicode"
 
-	"github.com/fogleman/gg"
 	mrand "math/rand"
+
 	"github.com/dslipak/pdf"
+	"github.com/fogleman/gg"
 	"github.com/google/generative-ai-go/genai"
 	"github.com/joho/godotenv"
 	"google.golang.org/api/option"
@@ -194,15 +195,15 @@ func formatProjects(projects []Project) string {
 }
 
 type UsageRecord struct {
-	UserID             string  `json:"user_id"`
-	UsageCount         int     `json:"usage_count"`
-	UsageLimit         int     `json:"usage_limit"`
-	Feedback           string  `json:"feedback,omitempty"`
-	UnlockedByFeedback bool    `json:"unlocked_by_feedback"`
-	Name               string  `json:"name,omitempty"`
-	LastRole           string  `json:"last_role,omitempty"`
-	LastScore          *int    `json:"last_score,omitempty"`
-	LastAlignment      string  `json:"last_alignment,omitempty"`
+	UserID             string `json:"user_id"`
+	UsageCount         int    `json:"usage_count"`
+	UsageLimit         int    `json:"usage_limit"`
+	Feedback           string `json:"feedback,omitempty"`
+	UnlockedByFeedback bool   `json:"unlocked_by_feedback"`
+	Name               string `json:"name,omitempty"`
+	LastRole           string `json:"last_role,omitempty"`
+	LastScore          *int   `json:"last_score,omitempty"`
+	LastAlignment      string `json:"last_alignment,omitempty"`
 }
 
 type UsageRequest struct {
@@ -342,7 +343,7 @@ func (a *App) analyzeCV(
 	flusher http.Flusher,
 ) (AnalysisResponse, error) {
 	log.Printf("[PIPELINE-START] Role Selected: '%s', CV Text Length: %d chars", targetRole, len(extractedText))
-	
+
 	var finalAnalysis AnalysisResponse
 
 	setupModel := func(modelName string, isJSON bool) *genai.GenerativeModel {
@@ -367,7 +368,7 @@ func (a *App) analyzeCV(
 		}
 		return resp, nil
 	}
-	
+
 	var phase1 Phase1Result
 	extractionSchema := `{
   "is_cv": bool,
@@ -381,7 +382,7 @@ func (a *App) analyzeCV(
   "matched_keywords": [], "missing_keywords": [],
   "ats_readability_score": int
 }`
-	
+
 	intelPrompt := "Perform a CV extraction and light keyword scan.\n\n" +
 		"OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comments.\n" +
 		extractionSchema + "\n\n" +
@@ -415,7 +416,7 @@ func (a *App) analyzeCV(
 	}
 
 	modelIntel := setupModel(GeminiModel, true)
-	
+
 	phase1Ctx, phase1Cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer phase1Cancel()
 
@@ -446,7 +447,7 @@ func (a *App) analyzeCV(
 				intelRaw += string(text)
 			}
 		}
-		
+
 		intelRaw = strings.TrimSpace(intelRaw)
 		intelRaw = strings.TrimPrefix(intelRaw, "```json")
 		intelRaw = strings.TrimPrefix(intelRaw, "```")
@@ -484,11 +485,11 @@ func (a *App) analyzeCV(
 
 	// SSE: Stream Phase 1 extraction results
 	sendSSE(w, flusher, "phase1_complete", map[string]interface{}{
-		"cv_facts":             phase1.CVFacts,
-		"matched_keywords":     phase1.MatchedKeywords,
-		"missing_keywords":     phase1.MissingKeywords,
+		"cv_facts":              phase1.CVFacts,
+		"matched_keywords":      phase1.MatchedKeywords,
+		"missing_keywords":      phase1.MissingKeywords,
 		"ats_readability_score": phase1.ATSReadabilityScore,
-		"is_cv":                phase1.IsCV,
+		"is_cv":                 phase1.IsCV,
 	})
 
 	keywordsRaw := phase1.TopKeywords
@@ -518,7 +519,7 @@ func (a *App) analyzeCV(
 
 	// 2. PHASE 2: Strategy + Generation
 	rewritePrompt := fmt.Sprintf(
-`You are a Senior Nigerian Recruiter.
+		`You are a Senior Nigerian Recruiter.
 
 Based on the candidate's CV facts and the job description, formulate a strategic recruitment positioning strategy, and generate a tailored CV summary and bullet points.
 
@@ -616,7 +617,7 @@ Projects: %s
 	)
 
 	modelRewrite := setupModel(GeminiModel, true)
-	
+
 	phase2Ctx, phase2Cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer phase2Cancel()
 
@@ -645,7 +646,7 @@ Projects: %s
 			}
 		}
 	}
-	
+
 	rewriteRaw = strings.TrimSpace(rewriteRaw)
 	rewriteRaw = strings.TrimPrefix(rewriteRaw, "```json")
 	rewriteRaw = strings.TrimPrefix(rewriteRaw, "```")
@@ -741,12 +742,12 @@ Projects: %s
 			for _, r := range phase1.CVFacts.Roles {
 				rTitle := strings.ToLower(strings.TrimSpace(r.Title))
 				rCompany := strings.ToLower(strings.TrimSpace(r.Company))
-				
+
 				if strings.Contains(bulletRole, rCompany) && strings.Contains(bulletRole, rTitle) {
 					matched = true
 					break
 				}
-				
+
 				if strings.Contains(bulletRole, rCompany) {
 					for _, w := range strings.Fields(rTitle) {
 						if len(w) > 3 && strings.Contains(bulletRole, w) {
@@ -791,7 +792,7 @@ Projects: %s
 		finalAnalysis.HonestAdvice = phase2.HonestAdvice
 		finalAnalysis.Strategy = phase2.Strategy
 		finalAnalysis.MatchScore = computedScore
-		
+
 		// Map Status String from deterministic score + derived alignment
 		if computedScore >= 75 && alignmentLabel == "strong" {
 			finalAnalysis.CandidateStatus = "High Potential"
@@ -1079,7 +1080,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:url" content="%s/share/%s">
+    <meta property="og:url" content="%s/v/%s">
     
     <!-- Redirect to the actual app -->
     <meta http-equiv="refresh" content="0; url=%s/share/%s">
@@ -1091,7 +1092,7 @@ func (a *App) shareRedirectHandler(w http.ResponseWriter, r *http.Request) {
         <p>Redirecting to your score card...</p>
     </div>
 </body>
-</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id, frontendURL, id)
+</html>`, rec.Score, rec.Score, rec.Alignment, rec.Role, rec.ATSScore, rec.KeywordsMatched, apiBaseURL, id, apiBaseURL, id, apiBaseURL, id, frontendURL, id, frontendURL, id)
 }
 
 func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, alignment string, atsScore, keywords int) {
@@ -1128,11 +1129,11 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32); err != nil {
 		dc.LoadFontFace("", 32)
 	}
-	
+
 	startX := float64(60)
 	dc.DrawStringAnchored("NR", startX, 60, 0, 0.5)
 	nrWidth, _ := dc.MeasureString("NR")
-	
+
 	dc.SetColor(color.White)
 	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24); err != nil {
 		dc.LoadFontFace("", 24)
@@ -1140,7 +1141,7 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 	nextRoleX := startX + nrWidth + 10
 	dc.DrawStringAnchored("NextRole", nextRoleX, 60, 0, 0.5)
 	nr2Width, _ := dc.MeasureString("NextRole")
-	
+
 	dc.SetColor(accentColor)
 	ngX := nextRoleX + nr2Width + 5
 	dc.DrawStringAnchored("NG", ngX, 60, 0, 0.5)
@@ -1169,18 +1170,24 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 		dc.SetColor(color.NRGBA{26, 29, 36, 215}) // closer to #1A1D24
 		dc.DrawRoundedRectangle(x-90, y-45, 180, 90, 12)
 		dc.Fill()
-		
+
 		dc.SetColor(color.NRGBA{255, 255, 255, 80})
-		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14); err != nil { dc.LoadFontFace("", 14) }
+		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14); err != nil {
+			dc.LoadFontFace("", 14)
+		}
 		dc.DrawStringAnchored(strings.ToUpper(label), x, y-20, 0.5, 0.5)
-		
+
 		dc.SetColor(color.White)
-		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32); err != nil { dc.LoadFontFace("", 32) }
+		if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32); err != nil {
+			dc.LoadFontFace("", 32)
+		}
 		dc.DrawStringAnchored(value, x, y+10, 0.5, 0.5)
-		
+
 		if subValue != "" {
 			dc.SetColor(accentColor)
-			if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12); err != nil { dc.LoadFontFace("", 12) }
+			if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12); err != nil {
+				dc.LoadFontFace("", 12)
+			}
 			dc.DrawStringAnchored(subValue, x, y+30, 0.5, 0.5)
 		}
 	}
@@ -1190,18 +1197,26 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 
 	// Status & Role Info
 	dc.SetColor(accentColor)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22); err != nil { dc.LoadFontFace("", 22) }
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22); err != nil {
+		dc.LoadFontFace("", 22)
+	}
 	statusLabel := strings.ToUpper(status)
-	if statusLabel == "" { statusLabel = strings.ToUpper(alignment) }
+	if statusLabel == "" {
+		statusLabel = strings.ToUpper(alignment)
+	}
 	dc.DrawStringAnchored(statusLabel, W/2, H/2+180, 0.5, 0.5)
 
 	dc.SetColor(color.NRGBA{255, 255, 255, 120})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18); err != nil {
+		dc.LoadFontFace("", 18)
+	}
 	dc.DrawStringAnchored(role, W/2, H/2+215, 0.5, 0.5)
 
 	// Footer
 	dc.SetColor(color.NRGBA{255, 255, 255, 80})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16); err != nil { dc.LoadFontFace("", 16) }
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16); err != nil {
+		dc.LoadFontFace("", 16)
+	}
 	dc.DrawStringAnchored("www.nextroleng.tech", 60, H-50, 0, 0.5)
 	dc.DrawStringAnchored("Powered by Gemini AI • Made for Nigeria", W-60, H-50, 1, 0.5)
 
@@ -1229,18 +1244,22 @@ func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 
 	// Center Branding
 	dc.SetColor(color.White)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 80); err != nil { dc.LoadFontFace("", 80) }
-	
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 80); err != nil {
+		dc.LoadFontFace("", 80)
+	}
+
 	mainText := "NextRole"
 	w1, _ := dc.MeasureString(mainText)
-	
-	dc.DrawStringAnchored(mainText, W/2 - 50, H/2-40, 0.5, 0.5)
-	
+
+	dc.DrawStringAnchored(mainText, W/2-50, H/2-40, 0.5, 0.5)
+
 	dc.SetColor(accentColor)
-	dc.DrawStringAnchored("NG", W/2 - 50 + (w1/2) + 60, H/2-40, 0.5, 0.5)
+	dc.DrawStringAnchored("NG", W/2-50+(w1/2)+60, H/2-40, 0.5, 0.5)
 
 	dc.SetColor(color.NRGBA{255, 255, 255, 120})
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 28); err != nil { dc.LoadFontFace("", 28) }
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 28); err != nil {
+		dc.LoadFontFace("", 28)
+	}
 	dc.DrawStringAnchored("AI-Powered CV Optimization for Nigeria", W/2, H/2+40, 0.5, 0.5)
 
 	// Feature line
@@ -1251,7 +1270,9 @@ func (a *App) renderGenericShareImage(w http.ResponseWriter) {
 
 	// Bottom URL
 	dc.SetColor(accentColor)
-	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18); err != nil { dc.LoadFontFace("", 18) }
+	if err := dc.LoadFontFace("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18); err != nil {
+		dc.LoadFontFace("", 18)
+	}
 	dc.DrawStringAnchored("www.nextroleng.tech", W/2, H-80, 0.5, 0.5)
 
 	w.Header().Set("Content-Type", "image/jpeg")
@@ -1312,7 +1333,7 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Supabase communication error", http.StatusInternalServerError)
 			return
 		}
-		
+
 		bodyBytes, _ := io.ReadAll(resp.Body)
 		defer resp.Body.Close()
 
@@ -1331,12 +1352,22 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 		result := UsageRecord{UserID: userID, UsageCount: 0, UsageLimit: 2, UnlockedByFeedback: false}
 		if len(records) > 0 {
 			rec := records[0]
-			
-			if c, ok := rec["usage_count"].(float64); ok { result.UsageCount = int(c) }
-			if l, ok := rec["usage_limit"].(float64); ok && l > 0 { result.UsageLimit = int(l) }
-			if u, ok := rec["unlocked_by_feedback"].(bool); ok { result.UnlockedByFeedback = u }
-			if f, ok := rec["feedback"].(string); ok { result.Feedback = f }
-			if n, ok := rec["name"].(string); ok { result.Name = n }
+
+			if c, ok := rec["usage_count"].(float64); ok {
+				result.UsageCount = int(c)
+			}
+			if l, ok := rec["usage_limit"].(float64); ok && l > 0 {
+				result.UsageLimit = int(l)
+			}
+			if u, ok := rec["unlocked_by_feedback"].(bool); ok {
+				result.UnlockedByFeedback = u
+			}
+			if f, ok := rec["feedback"].(string); ok {
+				result.Feedback = f
+			}
+			if n, ok := rec["name"].(string); ok {
+				result.Name = n
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -1371,14 +1402,31 @@ func (a *App) usageHandler(w http.ResponseWriter, r *http.Request) {
 			if json.Unmarshal(bodyBytes, &rawRecords) == nil && len(rawRecords) > 0 {
 				rec := rawRecords[0]
 				current.UserID = uReq.UserID
-				if c, ok := rec["usage_count"].(float64); ok { current.UsageCount = int(c) }
-				if l, ok := rec["usage_limit"].(float64); ok { current.UsageLimit = int(l) }
-				if u, ok := rec["unlocked_by_feedback"].(bool); ok { current.UnlockedByFeedback = u }
-				if f, ok := rec["feedback"].(string); ok { current.Feedback = f }
-				if n, ok := rec["name"].(string); ok { current.Name = n }
-				if lr, ok := rec["last_role"].(string); ok { current.LastRole = lr }
-				if ls, ok := rec["last_score"].(float64); ok { v := int(ls); current.LastScore = &v }
-				if la, ok := rec["last_alignment"].(string); ok { current.LastAlignment = la }
+				if c, ok := rec["usage_count"].(float64); ok {
+					current.UsageCount = int(c)
+				}
+				if l, ok := rec["usage_limit"].(float64); ok {
+					current.UsageLimit = int(l)
+				}
+				if u, ok := rec["unlocked_by_feedback"].(bool); ok {
+					current.UnlockedByFeedback = u
+				}
+				if f, ok := rec["feedback"].(string); ok {
+					current.Feedback = f
+				}
+				if n, ok := rec["name"].(string); ok {
+					current.Name = n
+				}
+				if lr, ok := rec["last_role"].(string); ok {
+					current.LastRole = lr
+				}
+				if ls, ok := rec["last_score"].(float64); ok {
+					v := int(ls)
+					current.LastScore = &v
+				}
+				if la, ok := rec["last_alignment"].(string); ok {
+					current.LastAlignment = la
+				}
 				log.Printf("[USAGE-POST] Fetched current record: count=%d, limit=%d", current.UsageCount, current.UsageLimit)
 			}
 		}
@@ -1498,7 +1546,7 @@ func extractDocxText(buf []byte) (string, error) {
 	text = strings.ReplaceAll(text, "&gt;", ">")
 	text = strings.ReplaceAll(text, "&quot;", "\"")
 	text = strings.ReplaceAll(text, "&apos;", "'")
-	
+
 	// Clean up whitespace
 	spaceRe := regexp.MustCompile(`\s+`)
 	text = strings.TrimSpace(spaceRe.ReplaceAllString(text, " "))
@@ -1509,10 +1557,9 @@ func extractDocxText(buf []byte) (string, error) {
 	if len(links) > 0 {
 		text += "\n[Metadata Links: " + strings.Join(links, " ") + "]"
 	}
-	
+
 	return text, nil
 }
-
 
 func updateUserRecord(supabaseURL, supabaseKey, userID string, updates map[string]interface{}) {
 	if supabaseURL == "" || supabaseKey == "" || userID == "" {
@@ -1558,7 +1605,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		req.Header.Set("apikey", supabaseKey)
 		req.Header.Set("Authorization", "Bearer "+supabaseKey)
 		resp, err := sharedHTTPClient.Do(req)
-		
+
 		var records []map[string]interface{}
 		if err == nil && resp.StatusCode == 200 {
 			json.NewDecoder(resp.Body).Decode(&records)
@@ -1592,7 +1639,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		// Upsert the count
 		upsertURL := fmt.Sprintf("%s/rest/v1/ip_rate_limits", supabaseURL)
 		data := map[string]interface{}{
-			"ip": clientIP,
+			"ip":            clientIP,
 			"request_count": currentCount + 1,
 		}
 		if currentCount == 0 {
@@ -1762,7 +1809,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
-	
+
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "Streaming not supported", http.StatusInternalServerError)
@@ -1786,7 +1833,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 		req.Header.Set("apikey", supabaseKey)
 		req.Header.Set("Authorization", "Bearer "+supabaseKey)
 		resp, err := sharedHTTPClient.Do(req)
-		
+
 		var cachedRecords []map[string]interface{}
 		if err == nil && resp.StatusCode == 200 {
 			json.NewDecoder(resp.Body).Decode(&cachedRecords)
@@ -1901,7 +1948,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	} else if phone != "" {
 		maskedPhone = "****" + phone[len(phone)-1:]
 	}
-	
+
 	logRole := targetRole
 	if logRole == "" {
 		logRole = "unspecified"
@@ -1910,7 +1957,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	if logAlignment == "" {
 		logAlignment = "N/A"
 	}
-	
+
 	log.Printf("[SUCCESS] %s | %s | %s | %d | %s", name, maskedPhone, logRole, analysis.MatchScore, logAlignment)
 
 	// User Data Persistence & Referral System
@@ -1939,7 +1986,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 				rpcReq.Header.Set("apikey", supabaseKey)
 				rpcReq.Header.Set("Authorization", "Bearer "+supabaseKey)
 				rpcReq.Header.Set("Content-Type", "application/json")
-				
+
 				// Fire and forget in a goroutine
 				go func() {
 					resp, err := sharedHTTPClient.Do(rpcReq)

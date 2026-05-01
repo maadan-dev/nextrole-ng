@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/share/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*WhatsApp.*|.*facebookexternalhit.*|.*Twitterbot.*|.*LinkedInBot.*|.*Slackbot.*|.*Discordbot.*)"
+        }
+      ],
+      "destination": "https://nextrole-ng.onrender.com/v/:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
