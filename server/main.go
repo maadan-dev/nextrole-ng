@@ -2243,11 +2243,26 @@ func main() {
 	}
 
 	projectID := os.Getenv("GOOGLE_CLOUD_PROJECT")
-	location := os.Getenv("GOOGLE_CLOUD_LOCATION") // Set this to "us-central1" in Render
+	location := os.Getenv("GOOGLE_CLOUD_LOCATION")
 
-	if projectID == "" || location == "" {
-		log.Println("FATAL: GOOGLE_CLOUD_PROJECT or GOOGLE_CLOUD_LOCATION is not set")
-		os.Exit(1)
+	if projectID == "" {
+		log.Fatal("FATAL: GOOGLE_CLOUD_PROJECT is not set")
+	}
+	if location == "" {
+		log.Fatal("FATAL: GOOGLE_CLOUD_LOCATION is not set")
+	}
+
+	// Automatic Credential Discovery for Render
+	if os.Getenv("GOOGLE_APPLICATION_CREDENTIALS") == "" {
+		// Check common Render secret paths
+		paths := []string{"./gcp-key.json", "/etc/secrets/gcp-key.json"}
+		for _, p := range paths {
+			if _, err := os.Stat(p); err == nil {
+				os.Setenv("GOOGLE_APPLICATION_CREDENTIALS", p)
+				log.Printf("Detected credentials file at: %s", p)
+				break
+			}
+		}
 	}
 
 	ctx := context.Background()
