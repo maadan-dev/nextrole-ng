@@ -138,7 +138,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-charcoal-900/90 backdrop-blur-md animate-fade-in">
-      <div className="bg-charcoal-800 border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl relative animate-scale-in">
+      <div className="bg-[#1A1D24] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl relative animate-scale-in">
         <button 
           onClick={onClose}
           className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors z-10"

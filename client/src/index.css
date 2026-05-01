@@ -13,9 +13,9 @@
 @layer base {
   :root {
     --charcoal-900: #0F1115;
-    --charcoal-800: #17273B;
-    --surface: #16191D;
-    --surface-light: #1C2027;
+    --charcoal-800: #14171C;
+    --surface: #1A1D24;
+    --surface-light: #20242B;
     --accent-500: #14B8A6;
     --accent-600: #0D9488;
   }
