@@ -66,6 +66,24 @@ export default function RiskTab({ data }: { data: AnalysisResponse }) {
         </div>
       )}
 
+      {/* Strategic Omissions */}
+      {(data.strategy?.role_omissions?.length ?? 0) > 0 && (
+        <div className="minimal-card p-5 border-l-4 border-l-blue-500 border-blue-500/10 bg-blue-500/[0.03]">
+          <div className="flex items-center gap-2 mb-4">
+            <span className="material-symbols-outlined text-blue-400 text-lg">visibility_off</span>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Strategic Omissions</h3>
+          </div>
+          <div className="space-y-3">
+            {data.strategy!.role_omissions!.map((om, i) => (
+              <div key={i} className="space-y-1">
+                <p className="text-xs font-bold text-blue-300/80">{om.role}</p>
+                <p className="text-xs text-white/40 font-medium leading-relaxed italic">"{om.reason}"</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!hasFlags && !hasWeaks && (
         <div className="minimal-card p-8 text-center">
           <span className="material-symbols-outlined text-emerald-400 text-4xl mb-3 block">check_circle</span>

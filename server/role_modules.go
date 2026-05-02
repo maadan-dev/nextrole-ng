@@ -17,6 +17,7 @@ HARD FILTERS — CHECK BEFORE OPTIMIZING:
 - MTN Graduate Programme: minimum 2:1 or HND Upper Credit.
 - Dangote Management Trainee: 2:2 acceptable, but age limit 28 years.
 - NYSC completion status must be visible in Education or header.
+- CRITICAL: Do NOT calculate candidate age from graduation year. Only flag age-related risks if Date of Birth is explicitly stated on the CV.
 
 NYSC STRATEGIC NOMENCLATURE:
 Never write "NYSC" as a standalone entry. Use role-specific titles:
@@ -34,7 +35,9 @@ METRICS THAT MATTER:
 PATTERN: "[Metric-driven action verb] + [specific volume or scope from CVFacts] + [result as percentage or count] + [context from candidate's actual experience]"
 
 BLOCKLISTED PHRASES:
-Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.`
+Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.
+
+ACADEMIC FILTER RULE: In Nigeria, HND Upper Credit or Distinction is equivalent to B.Sc. 2:1. Do not flag HND Upper Credit as a missing 2:1 unless the JD explicitly bans HNDs. OND is below both — flag as high risk for any role requiring a degree.`
 
 	case "tech":
 		return `[TECHNOLOGY & ENGINEERING ROLE CONTEXT]
@@ -112,6 +115,7 @@ Example: "Analytical Economics graduate with a Second Class Upper from [Universi
 - Telecoms (MTN Graduate Programme): minimum 2:1 or HND Upper Credit.
 - Dangote Management Trainee: 2:2 acceptable, but age limit 28 years.
 - NYSC completion or discharge certificate status MUST be visible in Education or header. Flag if missing.
+- CRITICAL: Do NOT calculate candidate age from graduation year. Only flag age-related risks if Date of Birth is explicitly stated on the CV.
 - If LinkedIn URL is missing from contact info, flag as MEDIUM risk: "LinkedIn profile is now mandatory for 2025 corporate recruitment — recruiters use it as a secondary verification layer."
 
 --- NYSC STRATEGIC NOMENCLATURE ---
@@ -164,7 +168,9 @@ Rather than listing "Teamwork" or "Communication" in a skills section, demonstra
 - "Team player" → Remove. Demonstrate through specific team-based achievements.
 - "Career Objective" → Replace with "Professional Statement".
 
-PATTERN: "[Leadership/action verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]"`
+PATTERN: "[Leadership/action verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]
+
+ACADEMIC FILTER RULE: In Nigeria, HND Upper Credit or Distinction is equivalent to B.Sc. 2:1. Do not flag HND Upper Credit as a missing 2:1 unless the JD explicitly bans HNDs. OND is below both — flag as high risk for any role requiring a degree.`
 
 	case "customer-service":
 		return `[CUSTOMER SERVICE & CLIENT SUCCESS ROLE CONTEXT]
@@ -206,7 +212,9 @@ Reconciliation, ERP tools, financial reporting, budget management, tax complianc
 
 NYSC FRAMING:
 - If PPA was finance/accounting: treat as full corporate role.
-- If PPA was teaching/other: Frame as administrative accuracy, data integrity, and trust. Example: "Maintained accurate daily records of student performance and school inventory, ensuring strict compliance and zero discrepancies in termly reporting."`
+- If PPA was teaching/other: Frame as administrative accuracy, data integrity, and trust. Example: "Maintained accurate daily records of student performance and school inventory, ensuring strict compliance and zero discrepancies in termly reporting."
+
+ACADEMIC FILTER RULE: In Nigeria, HND Upper Credit or Distinction is equivalent to B.Sc. 2:1. Do not flag HND Upper Credit as a missing 2:1 unless the JD explicitly bans HNDs. OND is below both — flag as high risk for any role requiring a degree.`
 
 	case "hr":
 		return `[HUMAN RESOURCES ROLE CONTEXT]

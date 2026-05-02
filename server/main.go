@@ -32,7 +32,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const GeminiModel = "gemini-3.1-pro-preview"
+const GeminiModel = "gemini-2.0-flash-001"
 const PipelineVersion = "v2.2-retry"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
@@ -59,6 +59,11 @@ type RiskFlag struct {
 	Severity string `json:"severity"`
 }
 
+type RoleOmission struct {
+	Role   string `json:"role"`
+	Reason string `json:"reason"`
+}
+
 type AnalysisResponse struct {
 	IsCV                 bool             `json:"is_cv"`
 	Degraded             bool             `json:"degraded"`
@@ -75,19 +80,20 @@ type AnalysisResponse struct {
 }
 
 type Strategy struct {
-	TargetPositioning     string     `json:"target_positioning"`
-	NarrativeAngle        string     `json:"narrative_angle"`
-	SeniorityLevel        string     `json:"seniority_level"`
-	MarketTier            string     `json:"market_tier"`
-	KeyStrengths          []string   `json:"key_strengths"`
-	WeakAreas             []string   `json:"weak_areas"`
-	RiskFlags             []RiskFlag `json:"risk_flags"`
-	RepositioningStrategy string     `json:"repositioning_strategy"`
-	BulletFocus           string     `json:"bullet_focus"`
-	ATSStrategy           string     `json:"ats_strategy"`
-	ConfidenceScore       int        `json:"confidence_score"`
-	Alignment             string     `json:"alignment"`
-	RecommendedAction     string     `json:"recommended_action"`
+	TargetPositioning     string         `json:"target_positioning"`
+	NarrativeAngle        string         `json:"narrative_angle"`
+	SeniorityLevel        string         `json:"seniority_level"`
+	MarketTier            string         `json:"market_tier"`
+	KeyStrengths          []string       `json:"key_strengths"`
+	WeakAreas             []string       `json:"weak_areas"`
+	RiskFlags             []RiskFlag     `json:"risk_flags"`
+	RepositioningStrategy string         `json:"repositioning_strategy"`
+	BulletFocus           string         `json:"bullet_focus"`
+	ATSStrategy           string         `json:"ats_strategy"`
+	ConfidenceScore       int            `json:"confidence_score"`
+	Alignment             string         `json:"alignment"`
+	RecommendedAction     string         `json:"recommended_action"`
+	RoleOmissions         []RoleOmission `json:"role_omissions"`
 }
 
 type CVRole struct {
@@ -388,7 +394,11 @@ func (a *App) analyzeCV(
 		extractionSchema + "\n\n" +
 		"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n" +
 		"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n" +
+		"CRITICAL EXTRACTION RULE: Professional body memberships (ICAN, ACCA, COREN, NSE, CIPM, NBA, ICAN) must be extracted into the certifications array with their exact membership status (e.g., 'Associate Member, ICAN' or 'Graduate Member, NSE'). Never treat them as generic certifications.\n\n" +
 		"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n" +
+		"CRITICAL EXTRACTION RULE: If a certification is marked 'In-View', 'In-Progress', or 'Part Qualified', preserve that qualifier exactly in the certifications array. Never extract it as completed.\n\n" +
+		"CRITICAL EXTRACTION RULE: If the CV contains 'Awaiting Posting', 'Awaiting Mobilisation', or 'Awaiting Discharge', do not treat this as an employment gap. Flag it in the roles array with duration marked as 'NYSC (Pending)'.\n\n" +
+		"CRITICAL EXTRACTION RULE: If the CV contains an NYSC Exemption Letter reference, do not flag the absence of a Discharge Certificate as a risk. Extract it under certifications as 'NYSC Exemption Certificate'.\n\n" +
 		"--- CV ---\n" + extractedText + "\n\n--- JD ---\n" + jobDescription
 
 	var phase1Parts []genai.Part
@@ -542,7 +552,8 @@ OUTPUT STRICTLY VALID JSON. Do not include trailing commas. Do not include comme
     "bullet_focus": "string",
     "ats_strategy": "string",
     "confidence_score": int,
-    "recommended_action": "string (proceed, upskill, pivot_role, risky)"
+    "recommended_action": "string (proceed, upskill, pivot_role, risky)",
+    "role_omissions": [{"role": "string", "reason": "string"}]
   },
   "improved_bullet_points": [
     {"role": "string", "bullet": "string"}
@@ -564,6 +575,7 @@ CRITICAL TRUTHFULNESS OVERRIDE: When adapting experience for a different role (e
 - Allowed: Reframing "Taught 50 students" into "Managed a cohort of 50 individuals, demonstrating presentation and stakeholder management skills."
 - Forbidden: Claiming a teacher digitized records, managed financial accounts, or generated sales leads if those actions are not explicitly in the CVFacts.
 - Missing Metrics: If the original CV lacks numbers/percentages, use scope-based phrasing (e.g., 'multiple', 'daily', 'a cohort of'). NEVER invent a number or percentage to satisfy the APR format.
+- STRICT ROLE BOUNDARY: A bullet must only reflect duties, tools, and context from that specific role's original bullets. If two roles overlap in time (e.g., Freelance Developer and NYSC Teacher running concurrently), never inject tools, projects, or responsibilities from one role into the other. Each role's bullets are isolated. Treat each role's original_bullets as a closed, private fact set.
 
 ROLE FORMAT RULE: Each bullet's "role" field MUST use the exact format "TITLE @ COMPANY" matching one of the candidate roles listed above. Example: "Data Analyst Intern (NYSC) @ Cowrywise". No variations, no reversals, no title-only values.
 You must remain truthful to the candidate’s experience.
@@ -586,6 +598,8 @@ CRITICAL: Start with a noun identity ("Results-driven Statistics graduate..." or
 10. STRAIGHT TALK (honest_advice field): minimum 60 words, maximum 100 words. This is the most important section for the candidate. Be direct, specific, and honest. Name the actual gaps, name the actual strengths, and give one concrete actionable recommendation. If alignment is "weak" or recommended_action is "pivot_role", you MUST name at least one specific alternative Nigerian programme or company the candidate should target instead. Do not repeat what is already in the summary. Do not soften criticism with corporate language.
 
 11. LINKEDIN WARNING: If the candidate's LinkedIn field is empty or missing, check if the word "LinkedIn" exists in the CV text. If the word exists but the URL is missing (likely due to it being a hidden hyperlink), do not flag it as missing. Instead, add a risk_flag with issue: "Visible LinkedIn URL recommended — keeping your profile as a hidden hyperlink can prevent some legacy ATS systems from correctly indexing your profile." and severity: "low". Only flag as "medium" severity if the word "LinkedIn" is completely absent.
+
+13. ROLE OMISSION RULE: If a role is completely irrelevant to the JD (e.g., NYSC teaching role for an international remote tech JD) and the candidate has other relevant experience covering that period, add it to role_omissions with a one-sentence reason. Do NOT generate improved_bullet_points for omitted roles. Exception: always retain NYSC roles for Nigerian Graduate Trainee or banking JDs regardless of relevance.
 
 CRITICAL NEGATIVE CONSTRAINT: The following keywords are ABSENT from the candidate's CV. You are strictly forbidden from writing these words anywhere in the tailored_summary or the improved_bullet_points. Do not attempt to compensate for their absence. Reflect missing skills honestly in the weak_areas and honest_advice fields only: %s
 JD KEYWORDS (Include at least one in every bullet): %s

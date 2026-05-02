@@ -18,7 +18,7 @@ export interface Education { institution: string; degree: string; start_date: st
 export interface Project { name: string; description: string; tech_stack: string[]; link: string; }
 export interface CVFacts { contact: CVContact; roles: CVRole[]; achievements: string[]; tools: string[]; numbers: (string | number)[]; education: Education[]; certifications: string[]; projects: Project[]; }
 export interface ImprovedBullet { role: string; bullet: string; }
-export interface Strategy { target_positioning: string; narrative_angle: string; seniority_level: string; market_tier: string; key_strengths: string[]; weak_areas: string[]; risk_flags: { issue: string; severity: string }[]; repositioning_strategy: string; bullet_focus: string; ats_strategy: string; confidence_score: number; alignment: string; recommended_action: string; }
+export interface Strategy { target_positioning: string; narrative_angle: string; seniority_level: string; market_tier: string; key_strengths: string[]; weak_areas: string[]; risk_flags: { issue: string; severity: string }[]; repositioning_strategy: string; bullet_focus: string; ats_strategy: string; confidence_score: number; alignment: string; recommended_action: string; role_omissions?: { role: string; reason: string }[]; }
 export interface AnalysisResponse { is_cv: boolean; degraded: boolean; match_score: number; ats_readability_score: number; matched_keywords: string[]; missing_keywords: string[]; candidate_status?: string; strategy?: Strategy; tailored_summary: string; honest_advice: string; improved_bullet_points: ImprovedBullet[]; cv_facts: CVFacts; }
 
 type DashTab = 'overview' | 'bullets' | 'risk' | 'cv' | 'apply';
