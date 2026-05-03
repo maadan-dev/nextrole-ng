@@ -200,8 +200,8 @@ function ToolPage() {
       return
     }
 
-    if (!hasCV || !jobDescription) {
-      setError('Missing CV or Job Description.')
+    if (!hasCV) {
+      setError('Please upload your CV or paste your CV text.')
       return
     }
 
