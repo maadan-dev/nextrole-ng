@@ -230,8 +230,7 @@
     scrollbar-width: none;
     -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
-    mask-image: linear-gradient(to right, black 88%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
+    /* UI-6: Removed gradient mask — replaced by scroll indicator in component */
     animation: tabBounce 1s ease-out 1.2s;
   }
 

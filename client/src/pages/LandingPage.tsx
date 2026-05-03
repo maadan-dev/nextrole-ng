@@ -1,32 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 
 const LandingPage = () => {
   const [cvPhase, setCvPhase] = useState<'initial' | 'scanning' | 'transforming' | 'optimized'>('initial');
   const [scanProgress, setScanProgress] = useState(0);
+  const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // CV transformation animation sequence
   useEffect(() => {
-    const runSequence = () => {
-      const sequence = [
-        { delay: 2000, action: () => setCvPhase('scanning') },
-        { delay: 4000, action: () => setScanProgress(100) },
-        { delay: 4500, action: () => setCvPhase('transforming') },
-        { delay: 8000, action: () => setCvPhase('optimized') },
-        { delay: 12000, action: () => {
-          setCvPhase('initial');
-          setScanProgress(0);
-          runSequence();
-        }},
-      ];
+    let cancelled = false;
 
-      sequence.forEach(({ delay, action }) => {
-        setTimeout(action, delay);
+    const runSequence = () => {
+      if (cancelled) return;
+      // Clear any previous timeouts before scheduling new ones
+      timeoutsRef.current.forEach(clearTimeout);
+      timeoutsRef.current = [];
+
+      const schedule = (delay: number, action: () => void) => {
+        const id = setTimeout(() => { if (!cancelled) action(); }, delay);
+        timeoutsRef.current.push(id);
+      };
+
+      schedule(2000, () => setCvPhase('scanning'));
+      schedule(4000, () => setScanProgress(100));
+      schedule(4500, () => setCvPhase('transforming'));
+      schedule(8000, () => setCvPhase('optimized'));
+      schedule(12000, () => {
+        setCvPhase('initial');
+        setScanProgress(0);
+        runSequence();
       });
     };
 
     runSequence();
+
+    return () => {
+      cancelled = true;
+      timeoutsRef.current.forEach(clearTimeout);
+      timeoutsRef.current = [];
+    };
   }, []);
 
   return (

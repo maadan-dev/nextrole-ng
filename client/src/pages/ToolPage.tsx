@@ -444,7 +444,7 @@ function ToolPage() {
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-white/25 font-medium mt-4 text-center">🔒 Your CV is never stored on our servers or used to train AI models.</p>
+                <p className="text-xs text-white/25 font-medium mt-4 text-center">🔒 Your CV file is not stored. Analysis results are cached temporarily and deleted within 24 hours.</p>
               </div>
             ) : (
               <div className="minimal-card p-8 md:p-12">
@@ -456,7 +456,7 @@ function ToolPage() {
                   onChange={(e) => setPastedText(e.target.value)}
                 />
                 <div className="flex justify-between items-center mt-3">
-                  <p className="text-xs text-white/25 font-medium">🔒 Your CV is never stored on our servers.</p>
+                  <p className="text-xs text-white/25 font-medium">🔒 Your CV file is not stored. Results are cached temporarily.</p>
                   <span className={`text-[10px] font-bold tracking-widest uppercase ${
                     pastedText.trim().length >= 100 ? 'text-accent-500' : 'text-white/20'
                   }`}>
@@ -566,10 +566,18 @@ function ToolPage() {
                 rows={6}
                 maxLength={5000}
                 className="input-field text-sm font-medium leading-relaxed resize-none"
-                placeholder="Paste the job description, requirements, or role brief..."
+                placeholder="Paste the job description for best results, or leave blank for a general optimization..."
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
               />
+              {!jobDescription.trim() && (
+                <div className="mt-3 p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-2.5">
+                  <span className="material-symbols-outlined text-amber-400 text-sm mt-0.5 flex-shrink-0">info</span>
+                  <p className="text-xs text-white/40 font-medium leading-relaxed">
+                    <span className="text-amber-300/80 font-bold">Optional but recommended.</span> Adding a real job description produces significantly more accurate keyword matching and tailored bullet points.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Error display */}
@@ -631,9 +639,9 @@ function ToolPage() {
                     }
                     handleSubmit();
                   }}
-                  disabled={!jobDescription.trim() || loading}
+                  disabled={loading}
                   className={`btn-primary text-base px-10 py-4 gap-3 ${
-                    (!jobDescription.trim() || loading) ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : !agreedToTerms ? 'opacity-60' : ''
+                    loading ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : !agreedToTerms ? 'opacity-60' : ''
                   }`}
                 >
                   {loading ? (
@@ -648,7 +656,7 @@ function ToolPage() {
                     </>
                   )}
                 </button>
-                {!agreedToTerms && jobDescription.trim() && !loading && (
+                {!agreedToTerms && !loading && (
                   <span className="text-[10px] text-white/20 font-medium mt-2 md:hidden">Accept terms above to enable</span>
                 )}
               </div>

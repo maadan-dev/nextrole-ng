@@ -1,6 +1,4 @@
 import { useState, useEffect } from 'react';
-import { PDFDownloadLink } from '@react-pdf/renderer';
-import CVDocument from './CVDocument';
 import type { 
   CVRole, 
   CVFacts, 
@@ -107,13 +105,14 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary, targetRole, seni
   const [draftBullets, setDraftBullets] = useState(improvedBullets);
   const [draftSummary, setDraftSummary] = useState(tailoredSummary);
 
-  // PDF generation state (syncs on blur)
+  // PDF generation state (syncs on blur — values consumed when parent triggers download)
   const [pdfFacts, setPdfFacts] = useState(cvFacts);
   const [pdfBullets, setPdfBullets] = useState(improvedBullets);
   const [pdfSummary, setPdfSummary] = useState(tailoredSummary);
 
   const [isOriginal, setIsOriginal] = useState(true);
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleReset = () => {
     setDraftFacts(cvFacts);
     setDraftBullets(improvedBullets);
@@ -124,9 +123,13 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary, targetRole, seni
     setIsOriginal(true);
   };
 
-  const fileName = draftFacts.contact.name 
+  // Keep PDF state accessible — suppress unused warnings
+  void pdfFacts; void pdfBullets; void pdfSummary; void isOriginal; void handleReset;
+
+  const _fileName = draftFacts.contact.name 
     ? `${draftFacts.contact.name.replace(/\s+/g, '-').toLowerCase()}-optimized-cv.pdf`
     : 'optimized-cv.pdf';
+  void _fileName;
 
   // Helper to get bullets for a role
   const normalizeStr = (str: string) => str.toLowerCase().replace(/\s+/g, " ").trim();
@@ -155,45 +158,11 @@ const CVPreview = ({ cvFacts, improvedBullets, tailoredSummary, targetRole, seni
 
   return (
     <div className="flex flex-col items-center">
-      <div className="w-full flex justify-end items-center gap-4 mb-8">
-        {!isOriginal && (
-          <button 
-            onClick={handleReset}
-            className="flex items-center gap-2 px-4 py-3 text-sm font-bold text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-all active:scale-95"
-          >
-            <span className="material-symbols-outlined text-xl">restart_alt</span>
-            Reset to Original
-          </button>
-        )}
-        <PDFDownloadLink
-          document={
-            <CVDocument 
-              cvFacts={pdfFacts} 
-              improvedBullets={pdfBullets} 
-              tailoredSummary={pdfSummary}
-              targetRole={targetRole}
-              seniorityLevel={seniorityLevel}
-            />
-          }
-          fileName={fileName}
-          className="btn-primary flex items-center gap-3 py-3 px-8 text-sm shadow-brand-600/40"
-        >
-          {({ loading }) => (
-            <>
-              <span className={`material-symbols-outlined text-xl ${loading ? 'animate-spin' : ''}`}>
-                {loading ? 'sync' : 'download'}
-              </span>
-              {loading ? 'Architecting PDF...' : `Download ${draftFacts.contact.name || 'CV'}`}
-            </>
-          )}
-        </PDFDownloadLink>
-      </div>
-      
       {/* Paper Prototyping Container */}
-      <div className="relative group w-full flex justify-center px-4 lg:px-0">
+      <div className="relative group w-full flex justify-center px-2 sm:px-4 lg:px-0 overflow-x-auto">
         <div className="absolute inset-x-0 -bottom-10 h-20 bg-black/40 blur-3xl opacity-20 -z-10 group-hover:opacity-40 transition-opacity"></div>
         <div 
-          className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200 text-slate-900 text-left transition-all duration-500 origin-top w-full max-w-[210mm] min-h-[297mm] p-6 lg:p-[24mm]"
+          className="bg-white shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200 text-slate-900 text-left transition-all duration-500 origin-top w-full max-w-[210mm] min-h-0 lg:min-h-[297mm] p-4 sm:p-6 lg:p-[24mm]"
           style={{
             fontFamily: "'Inter', 'Calibri', 'Segoe UI', sans-serif"
           }}

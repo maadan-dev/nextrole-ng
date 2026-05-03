@@ -1,4 +1,35 @@
+import { useState } from 'react';
 import type { AnalysisResponse } from '../AnalysisResult';
+
+function SummaryCopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* ignore */ }
+  };
+  return (
+    <button onClick={handleCopy} title="Copy summary"
+      className="ml-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all hover:bg-white/5 active:scale-95 flex-shrink-0"
+    >
+      <span className={`material-symbols-outlined text-sm ${copied ? 'text-emerald-400' : 'text-white/25'}`}>
+        {copied ? 'check' : 'content_copy'}
+      </span>
+      <span className={copied ? 'text-emerald-400' : 'text-white/25'}>{copied ? 'Copied!' : 'Copy'}</span>
+    </button>
+  );
+}
 
 export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisResponse; onNavigateToCV: () => void }) {
   return (
@@ -8,11 +39,24 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
         <div className="flex items-center gap-2 mb-3">
           <span className="material-symbols-outlined text-accent-500 text-lg">auto_awesome</span>
           <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Executive Summary</h3>
+          <SummaryCopyButton text={data.tailored_summary} />
         </div>
         <p className="text-base text-white/70 leading-relaxed font-medium border-l-3 border-accent-500/40 pl-4 italic">
           "{data.tailored_summary}"
         </p>
       </div>
+
+      {/* Honest Advice — core brand differentiator */}
+      {data.honest_advice && (
+        <div className="minimal-card p-5 border-l-4 border-amber-500/50 bg-amber-500/[0.03]">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="material-symbols-outlined text-amber-400 text-lg">gpp_maybe</span>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-amber-400/80">Honest Take</h3>
+            <SummaryCopyButton text={data.honest_advice} />
+          </div>
+          <p className="text-sm text-white/60 leading-relaxed font-medium">{data.honest_advice}</p>
+        </div>
+      )}
 
       {/* Strategy Grid */}
       {data.strategy && (

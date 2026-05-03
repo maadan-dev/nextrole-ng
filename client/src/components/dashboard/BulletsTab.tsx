@@ -1,17 +1,55 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { AnalysisResponse, ImprovedBullet, CVRole } from '../AnalysisResult';
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* ignore */ }
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      title="Copy to clipboard"
+      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/10 rounded-md flex-shrink-0"
+    >
+      <span className={`material-symbols-outlined text-xs ${copied ? 'text-emerald-400' : 'text-white/30'}`}>
+        {copied ? 'check' : 'content_copy'}
+      </span>
+    </button>
+  );
+}
+
 export default function BulletsTab({ data }: { data: AnalysisResponse }) {
-  // Match improved bullets to original roles by fuzzy role name matching
+  // UI-7: Use role_index for matching when available, fall back to fuzzy matching
   const groupedBullets = useMemo(() => {
     const groups: { role: CVRole; original: string[]; improved: ImprovedBullet[] }[] = [];
     
-    for (const role of data.cv_facts.roles) {
-      const rTitle = role.title.toLowerCase();
-      const rCompany = role.company.toLowerCase();
+    for (let ri = 0; ri < data.cv_facts.roles.length; ri++) {
+      const role = data.cv_facts.roles[ri];
       
+      // Prefer role_index match (backend-assigned), fall back to fuzzy match
       const matched = data.improved_bullet_points.filter(b => {
+        // Use role_index if the backend assigned it (>= 0)
+        if (b.role_index !== undefined && b.role_index >= 0) {
+          return b.role_index === ri;
+        }
+        // Fuzzy fallback for older cached results
         const br = b.role.toLowerCase();
+        const rTitle = role.title.toLowerCase();
+        const rCompany = role.company.toLowerCase();
         return (br.includes(rCompany) && br.includes(rTitle)) ||
                (br.includes(rCompany) && rTitle.split(' ').some(w => w.length > 3 && br.includes(w)));
       });
@@ -21,7 +59,7 @@ export default function BulletsTab({ data }: { data: AnalysisResponse }) {
       }
     }
     
-    // Add any unmatched improved bullets
+    // Add any unmatched improved bullets (role_index === -1 or truly unmatched)
     const matchedIds = new Set(groups.flatMap(g => g.improved.map(b => b.bullet)));
     const unmatched = data.improved_bullet_points.filter(b => !matchedIds.has(b.bullet));
     if (unmatched.length > 0) {
@@ -82,12 +120,15 @@ export default function BulletsTab({ data }: { data: AnalysisResponse }) {
                     {group.original[bi] ? `"${group.original[bi]}"` : '—  No original bullet'}
                   </p>
                 </div>
-                {/* Improved */}
-                <div className="p-3 bg-accent-500/[0.04] rounded-lg border border-accent-500/10">
-                  <span className="md:hidden text-[9px] font-bold uppercase tracking-widest text-accent-500/60 block mb-1.5">Optimized</span>
-                  <p className="text-xs text-white/70 font-semibold leading-relaxed">
-                    {bullet.bullet}
-                  </p>
+                {/* UI-8: Improved bullet with copy button */}
+                <div className="group p-3 bg-accent-500/[0.04] rounded-lg border border-accent-500/10 flex items-start gap-2">
+                  <div className="flex-1">
+                    <span className="md:hidden text-[9px] font-bold uppercase tracking-widest text-accent-500/60 block mb-1.5">Optimized</span>
+                    <p className="text-xs text-white/70 font-semibold leading-relaxed">
+                      {bullet.bullet}
+                    </p>
+                  </div>
+                  <CopyButton text={bullet.bullet} />
                 </div>
               </div>
             ))}

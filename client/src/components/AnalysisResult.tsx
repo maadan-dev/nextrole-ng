@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CVDocument from './CVDocument';
 import FeedbackModal from './FeedbackModal';
@@ -17,7 +17,7 @@ export interface CVRole { title: string; company: string; duration: string; orig
 export interface Education { institution: string; degree: string; start_date: string; end_date: string; grade: string; coursework: string[]; }
 export interface Project { name: string; description: string; tech_stack: string[]; link: string; }
 export interface CVFacts { contact: CVContact; roles: CVRole[]; achievements: string[]; tools: string[]; numbers: (string | number)[]; education: Education[]; certifications: string[]; projects: Project[]; }
-export interface ImprovedBullet { role: string; bullet: string; }
+export interface ImprovedBullet { role: string; bullet: string; role_index: number; }
 export interface Strategy { target_positioning: string; narrative_angle: string; seniority_level: string; market_tier: string; key_strengths: string[]; weak_areas: string[]; risk_flags: { issue: string; severity: string }[]; repositioning_strategy: string; bullet_focus: string; ats_strategy: string; confidence_score: number; alignment: string; recommended_action: string; role_omissions?: { role: string; reason: string }[]; }
 export interface AnalysisResponse { is_cv: boolean; degraded: boolean; match_score: number; ats_readability_score: number; matched_keywords: string[]; missing_keywords: string[]; candidate_status?: string; strategy?: Strategy; tailored_summary: string; honest_advice: string; improved_bullet_points: ImprovedBullet[]; cv_facts: CVFacts; }
 
@@ -42,7 +42,6 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
   const [activeTab, setActiveTab] = useState<DashTab>('overview');
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [hasTriggeredFeedback, setHasTriggeredFeedback] = useState(false);
-  const feedbackTimerRef = useRef<any>(null);
   const scoreLabel = getScoreLabel(data.match_score);
 
   const [shareId, setShareId] = useState<string | null>(null);
@@ -51,22 +50,8 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
 
   const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 
-  // Pre-generate share link
-  useEffect(() => {
-    if (!shareId && !sharing) handleShare();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Trigger feedback modal after 20s
-  useEffect(() => {
-    if (!hasTriggeredFeedback) {
-      feedbackTimerRef.current = setTimeout(() => {
-        setFeedbackOpen(true);
-        setHasTriggeredFeedback(true);
-      }, 20000);
-    }
-    return () => clearTimeout(feedbackTimerRef.current);
-  }, [hasTriggeredFeedback]);
+  // UI-1: Feedback modal is now triggered by Apply Ready tab, not a timer
+  // UI-2: Share link is generated lazily on first share/copy click
 
   const handleShare = async () => {
     if (shareId) return shareId;
@@ -226,17 +211,30 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       </div>
 
       {/* Tab Navigation — scrollable pill bar on mobile */}
-      <div className="dash-tabs">
-        {TABS.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`dash-tab ${activeTab === tab.key ? 'dash-tab-active' : ''}`}
-          >
-            <span className="material-symbols-outlined text-sm">{tab.icon}</span>
-            {tab.label}
-          </button>
-        ))}
+      <div className="relative">
+        <div className="dash-tabs">
+          {TABS.map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => {
+                setActiveTab(tab.key);
+                // UI-1: Show feedback prompt when user reaches Apply tab (intent signal)
+                if (tab.key === 'apply' && !hasTriggeredFeedback) {
+                  setFeedbackOpen(true);
+                  setHasTriggeredFeedback(true);
+                }
+              }}
+              className={`dash-tab ${activeTab === tab.key ? 'dash-tab-active' : ''}`}
+            >
+              <span className="material-symbols-outlined text-sm">{tab.icon}</span>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {/* UI-6: Scroll indicator for mobile (replaces gradient mask) */}
+        <div className="absolute right-0 top-0 bottom-0 w-8 flex items-center justify-center pointer-events-none md:hidden">
+          <span className="material-symbols-outlined text-white/20 text-sm animate-pulse">chevron_right</span>
+        </div>
       </div>
 
       {/* Tab Content */}
