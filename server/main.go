@@ -34,8 +34,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const GeminiModel = "gemini-3.1-pro-preview"
-const PipelineVersion = "v2.3-retry"
+const GeminiModel = "gemini-2.5-flash"
+const PipelineVersion = "v2.4-retry"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
 
