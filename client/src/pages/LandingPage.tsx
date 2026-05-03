@@ -89,7 +89,7 @@ const LandingPage = () => {
               
               <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
                 <Link to="/tool" className="btn-primary text-lg px-8 py-4 shadow-[0_0_40px_rgba(20,184,166,0.4)] hover:shadow-[0_0_50px_rgba(20,184,166,0.6)] w-full sm:w-auto text-center font-bold">
-                  Check My CV — Free <span className="opacity-80 font-normal ml-1">(2 credits)</span>
+                  Check My CV — Free
                 </Link>
                 <div className="flex flex-col justify-center sm:h-[60px]">
                    <p className="text-xs font-bold text-white/50 text-center sm:text-left">No signup • No card • Takes 2 minutes</p>

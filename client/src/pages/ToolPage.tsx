@@ -53,6 +53,7 @@ function ToolPage() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [hasCompletedAnalysis, setHasCompletedAnalysis] = useState(false)
 
   const tosRef = useRef<HTMLLabelElement>(null);
 
@@ -87,6 +88,23 @@ function ToolPage() {
   const [showUploadAnim, setShowUploadAnim] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const phaseRef = useRef<'phase1' | 'phase2'>('phase1');
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const timeoutRef = useRef<any>(null);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const handleCancel = () => {
+    if (abortControllerRef.current) abortControllerRef.current.abort();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setLoading(false);
+    setCurrentStep('ROLE_JD');
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -223,10 +241,22 @@ function ToolPage() {
     formData.append('referred_by', localStorage.getItem('nr_referred_by') || '');
 
     const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '')
+    
+    // Initialize AbortController and Timeout
+    abortControllerRef.current = new AbortController();
+    timeoutRef.current = setTimeout(() => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        setError('Analysis is taking too long. Please try again.');
+        setLoading(false);
+      }
+    }, 120000);
+
     try {
       const response = await fetch(`${apiBaseUrl}/process`, {
         method: 'POST',
         body: formData,
+        signal: abortControllerRef.current.signal,
       })
  
       if (!response.ok) {
@@ -278,6 +308,7 @@ function ToolPage() {
             } else if (currentEvent === "phase2_complete") {
               // Strategy & Generation complete
               setResult(data);
+              setHasCompletedAnalysis(true);
               incrementUsage();
               // Re-fetch usage state slightly after to ensure DB is updated
               setTimeout(() => fetchUsage(), 1500);
@@ -296,8 +327,10 @@ function ToolPage() {
         }
       }
     } catch (err: any) {
+      if (err.name === 'AbortError') return;
       setError(err.message || 'Processing failure. Please try again.')
     } finally {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
       setTimeout(() => setLoading(false), 400);
     }
   }
@@ -327,10 +360,12 @@ function ToolPage() {
 
           {/* Step Indicator & Credits Left */}
           <div className="flex items-center gap-3 md:gap-6">
-            <div className="flex items-center gap-1.5 px-2 md:px-3 py-1 bg-white/5 rounded-lg border border-white/10 text-[10px] md:text-xs font-bold text-white/50">
-              <span className="material-symbols-outlined text-[12px] md:text-[14px] text-accent-500">generating_tokens</span>
-              <span className="text-white">{creditsLeft}</span> <span className="hidden sm:inline">{creditsLeft === 1 ? 'credit' : 'credits'} left</span>
-            </div>
+            {(hasCompletedAnalysis || result || currentStep === 'LIMIT') && (
+              <div className="flex items-center gap-1.5 px-2 md:px-3 py-1 bg-white/5 rounded-lg border border-white/10 text-[10px] md:text-xs font-bold text-white/50">
+                <span className="material-symbols-outlined text-[12px] md:text-[14px] text-accent-500">generating_tokens</span>
+                <span className="text-white">{creditsLeft}</span> <span className="hidden sm:inline">{creditsLeft === 1 ? 'credit' : 'credits'} left</span>
+              </div>
+            )}
             
             {(currentStep === 'LIMIT' || currentStep === 'RESULTS' || currentStep === 'ROLE_JD' || currentStep === 'UPLOAD') && (
               <div className="step-indicator">
@@ -701,6 +736,14 @@ function ToolPage() {
                       <span className="text-xs font-bold text-accent-500">{Math.round(loadingProgress)}%</span>
                     </div>
                   </div>
+
+                  <button 
+                    onClick={handleCancel}
+                    className="mt-8 px-6 py-2 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 text-[10px] font-bold uppercase tracking-widest text-white/40 transition-all flex items-center gap-2 mx-auto"
+                  >
+                    <span className="material-symbols-outlined text-sm">close</span>
+                    Cancel Analysis
+                  </button>
                 </div>
               </div>
             ) : error === 'free_limit_reached' ? (
