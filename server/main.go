@@ -34,8 +34,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const GeminiModel = "gemini-2.0-flash-001"
-const PipelineVersion = "v2.2-retry"
+const GeminiModel = "gemini-3.1-pro-preview"
+const PipelineVersion = "v2.3-retry"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
 
@@ -640,7 +640,8 @@ Projects: %s
 
 <user_jd_content>
 %s
-</user_jd_content>`,
+</user_jd_content>`,
+
 		missingKeywordsStr,
 		keywordsRaw,
 		rolesBlock.String(),
