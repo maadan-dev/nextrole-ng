@@ -7,7 +7,7 @@ import OverviewTab from './dashboard/OverviewTab';
 import BulletsTab from './dashboard/BulletsTab';
 import RiskTab from './dashboard/RiskTab';
 import ApplyTab from './dashboard/ApplyTab';
-import Icon from '../components/Icon';
+import Icon, { type IconName } from '../components/Icon';
 import { getReferralLink } from '../utils/referral';
 
 const CVPreview = lazy(() => import('./CVPreview'));
@@ -24,7 +24,7 @@ export interface AnalysisResponse { is_cv: boolean; degraded: boolean; match_sco
 
 type DashTab = 'overview' | 'bullets' | 'risk' | 'cv' | 'apply';
 
-const TABS: { key: DashTab; label: string; icon: string }[] = [
+const TABS: { key: DashTab; label: string; icon: IconName }[] = [
   { key: 'overview', label: 'Overview', icon: 'dashboard' },
   { key: 'bullets', label: 'Bullets', icon: 'edit_note' },
   { key: 'risk', label: 'Risk Analysis', icon: 'warning' },

@@ -5,10 +5,12 @@ import type { AnalysisResponse } from '../components/AnalysisResult'
 import { useUsageLimit } from '../hooks/useUsageLimit'
 import UsageLimitScreen from '../components/UsageLimitScreen'
 import Footer from '../components/Footer'
-import Icon from '../components/Icon'
+import Icon, { type IconName } from '../components/Icon'
 
 type Step = 'UPLOAD' | 'ROLE_JD' | 'RESULTS' | 'LIMIT'
 type InputMode = 'file' | 'paste'
+
+type RoleOption = { value: string; label: string; icon: IconName }
 
 const LOADING_MESSAGES = [
   "Reading your CV...",
@@ -20,13 +22,13 @@ const LOADING_MESSAGES = [
   "Almost done..."
 ];
 
-const ROLES_POPULAR = [
+const ROLES_POPULAR: RoleOption[] = [
   { value: "graduate-trainee", label: "Graduate Trainee", icon: "school" },
   { value: "tech", label: "Tech & Engineering", icon: "code" },
   { value: "sales", label: "Sales & Business Dev", icon: "trending_up" },
 ];
 
-const ROLES_ALL = [
+const ROLES_ALL: RoleOption[] = [
   { value: "admin", label: "Admin & Operations", icon: "folder_managed" },
   { value: "customer-service", label: "Customer Service", icon: "support_agent" },
   { value: "marketing", label: "Marketing", icon: "campaign" },
@@ -36,7 +38,7 @@ const ROLES_ALL = [
   { value: "data-analysis", label: "Data Analysis", icon: "bar_chart" },
 ];
 
-const ROLES_OTHER = [
+const ROLES_OTHER: RoleOption[] = [
   { value: "", label: "Other / Not Listed", icon: "more_horiz" },
 ];
 

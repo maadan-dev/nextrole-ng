@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import Icon from '../Icon';
+import Icon, { type IconName } from '../Icon';
+
+const APPLY_ITEMS: { icon: IconName; label: string; desc: string }[] = [
+  { icon: 'download', label: 'Download the optimized CV', desc: 'Use the CV Preview tab → Download as PDF' },
+  { icon: 'content_copy', label: 'Copy the tailored professional summary', desc: 'Paste directly into your cover letter intro' },
+  { icon: 'format_list_numbered', label: 'Review bullet improvements', desc: 'Replace originals with the optimized versions above' },
+  { icon: 'spellcheck', label: 'Proofread one final time', desc: 'Check for context specific to the company / role' },
+  { icon: 'send', label: 'Submit your application', desc: 'Apply directly or track with a job board' },
+];
 
 export default function ApplyTab() {
   const [checks, setChecks] = useState<boolean[]>([false, false, false, false, false]);
-
-  const items = [
-    { icon: 'download', label: 'Download the optimized CV', desc: 'Use the CV Preview tab → Download as PDF' },
-    { icon: 'content_copy', label: 'Copy the tailored professional summary', desc: 'Paste directly into your cover letter intro' },
-    { icon: 'format_list_numbered', label: 'Review bullet improvements', desc: 'Replace originals with the optimized versions above' },
-    { icon: 'spellcheck', label: 'Proofread one final time', desc: 'Check for context specific to the company / role' },
-    { icon: 'send', label: 'Submit your application', desc: 'Apply directly or track with a job board' },
-  ];
 
   const done = checks.filter(Boolean).length;
 
@@ -27,7 +27,7 @@ export default function ApplyTab() {
         </div>
 
         <div className="space-y-2">
-          {items.map((item, i) => (
+          {APPLY_ITEMS.map((item, i) => (
             <button key={i} onClick={() => { const n = [...checks]; n[i] = !n[i]; setChecks(n); }}
               className={`w-full flex items-start gap-4 p-4 rounded-xl text-left transition-all ${
                 checks[i] ? 'bg-emerald-500/5 border border-emerald-500/20' : 'bg-white/[0.02] border border-white/5 hover:bg-white/[0.04]'

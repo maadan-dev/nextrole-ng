@@ -1,7 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
-import Icon from '../components/Icon';
+import Icon, { type IconName } from '../components/Icon';
+
+const FEATURE_CARDS: { icon: IconName; title: string; desc: string }[] = [
+  { icon: 'join_inner', title: 'Match', desc: 'We match your CV to real job descriptions.' },
+  { icon: 'key', title: 'Insert', desc: 'We insert the keywords recruiters filter for.' },
+  { icon: 'edit_square', title: 'Rewrite', desc: 'We rewrite your bullets to show impact — not tasks.' },
+  { icon: 'gpp_maybe', title: 'Honesty', desc: "We tell you honestly if you're a weak fit." },
+];
 
 const LandingPage = () => {
   const [cvPhase, setCvPhase] = useState<'initial' | 'scanning' | 'transforming' | 'optimized'>('initial');
@@ -208,12 +215,7 @@ const LandingPage = () => {
               <h2 className="text-4xl md:text-5xl font-black mb-6">NextRole NG rewrites your CV <br/><span className="text-accent-500">for the Nigerian job market.</span></h2>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
-              {[
-                { icon: 'join_inner', title: 'Match', desc: 'We match your CV to real job descriptions.' },
-                { icon: 'key', title: 'Insert', desc: 'We insert the keywords recruiters filter for.' },
-                { icon: 'edit_square', title: 'Rewrite', desc: 'We rewrite your bullets to show impact — not tasks.' },
-                { icon: 'gpp_maybe', title: 'Honesty', desc: "We tell you honestly if you're a weak fit." }
-              ].map((item, i) => (
+              {FEATURE_CARDS.map((item, i) => (
                 <div key={i} className="bg-[#1A1D24] border border-white/5 rounded-2xl p-8 hover:border-accent-500/30 transition-colors group">
                   <div className="w-12 h-12 bg-accent-500/10 rounded-xl flex items-center justify-center mb-6 text-accent-500 group-hover:scale-110 transition-transform">
                     <Icon name={item.icon} />

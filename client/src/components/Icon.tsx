@@ -1,19 +1,6 @@
 import React from 'react';
 
-interface IconProps {
-  name: string;
-  className?: string;
-}
-
-/**
- * A reusable Icon component that inlines Material Symbols SVG paths.
- * This eliminates the need for the Material Symbols font, reducing bundle size
- * and removing the network request to Google Fonts.
- */
-const Icon: React.FC<IconProps> = ({ name, className = "" }) => {
-  // Mapping Material Symbols names to their SVG paths
-  // Using viewBox="0 -960 960 960" which is standard for Material Symbols glyphs
-  const paths: Record<string, string> = {
+const ICON_PATHS = {
     'school': 'M160-120v-170l-80-43v-307l400-220 400 220v307l-80 43v170H160Zm320-337 282-155-282-155-282 155 282 155Zm-240 68v129l240 130 240-130v-129l-240 130-240-130Z',
     'code': 'M280-160 80-360l200-200 43 43-157 157 157 157-43 43Zm400 0-43-43 157-157-157-157 43-43 200 200-200 200Zm-281-23-45-12 182-582 45 12-182 582Z',
     'trending_up': 'M120-120v-80l300-300 160 160 214-214H640v-80h280v280h-80v-154L580-254 420-414 120-114v-6Z',
@@ -88,13 +75,36 @@ const Icon: React.FC<IconProps> = ({ name, className = "" }) => {
     'credit_card': 'M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm0-80h640v-240H160v240Zm0-320h640v-160H160v160Zm0 320v-400 400Z',
     'architecture': 'M480-480q-33 0-56.5-23.5T400-560q0-33 23.5-56.5T480-640q33 0 56.5 23.5T560-560q0 33-23.5 56.5T480-480ZM240-80v-80h480v80H240Zm0-160v-444q-42-12-68.5-47T145-412q0-54 38-92t92-38q38 0 67 21t41 57h194q12-36 41-57t67-21q54 0 92 38t38 92q0 46-26.5 81T675-284v444H240Zm120-80h240v-356q-19-14-30-36t-11-47q0-10 2-19h-162q2 9 2 19 0 25-11 47T540-316v356h-180Z',
     'chat': 'M80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z',
-  };
+} as const;
 
-  const path = paths[name];
+export type IconName = keyof typeof ICON_PATHS;
+
+interface IconProps {
+  name: IconName;
+  className?: string;
+}
+
+/**
+ * A reusable Icon component that inlines Material Symbols SVG paths.
+ * This eliminates the need for the Material Symbols font, reducing bundle size
+ * and removing the network request to Google Fonts.
+ */
+const Icon: React.FC<IconProps> = ({ name, className = "" }) => {
+  const path = ICON_PATHS[name];
 
   if (!path) {
-    console.warn(`Icon "${name}" not found in mapping.`);
-    return null;
+    console.warn(`Icon "${name}" not found in mapping. Falling back to warning icon.`);
+    return (
+      <svg
+        viewBox="0 -960 960 960"
+        className={`fill-current inline-block ${className}`}
+        width="1em"
+        height="1em"
+        aria-hidden="true"
+      >
+        <path d={ICON_PATHS.warning} />
+      </svg>
+    );
   }
 
   return (
