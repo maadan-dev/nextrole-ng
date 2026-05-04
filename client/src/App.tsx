@@ -4,7 +4,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import ScrollToTop from './components/ScrollToTop';
 
 // Lazy loading components to reduce initial JS bundle size
-const LandingPage = lazy(() => import('./pages/LandingPage'));
+import LandingPage from './pages/LandingPage';
 const ToolPage = lazy(() => import('./pages/ToolPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
@@ -14,7 +14,7 @@ const FAQPage = lazy(() => import('./pages/FAQPage'));
 
 // Simple loading fallback
 const PageLoader = () => (
-  <div className="min-h-screen bg-charcoal-900 flex items-center justify-center">
+  <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#0C0C0E' }}>
     <div className="w-8 h-8 rounded-full border-2 border-accent-500 border-t-transparent animate-spin"></div>
   </div>
 );
