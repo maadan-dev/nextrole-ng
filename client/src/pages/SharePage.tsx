@@ -90,7 +90,7 @@ export default function SharePage() {
         <div className="relative z-10">
           <div className="flex items-center justify-center mb-12">
             <Link to="/">
-              <img src="/logo-transparent.png" alt="NextRole NG" className="h-12 w-auto" />
+              <img src="/logo-transparent.webp" alt="NextRole NG" className="h-12 w-auto" width={200} height={76} />
             </Link>
           </div>
 

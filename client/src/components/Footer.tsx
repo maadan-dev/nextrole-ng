@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="grid md:grid-cols-4 gap-12 mb-16">
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center mb-6">
-              <img src="/logo-transparent.png" alt="NextRole NG" className="h-14 w-auto" />
+              <img src="/logo-transparent.webp" alt="NextRole NG" className="h-14 w-auto" width={200} height={76} />
             </Link>
             <p className="text-white/40 max-w-sm leading-relaxed text-sm">
               The AI-powered CV optimization platform tailored for the Nigerian labor market. Build strategies, fix resumes, and land your next role.

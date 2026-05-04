@@ -49,7 +49,7 @@ const LandingPage = () => {
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#0F1115]/80 backdrop-blur-xl border-b border-white/5 transition-all duration-300">
         <nav className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex justify-between items-center">
           <Link to="/" className="flex items-center group">
-            <img src="/logo-transparent.png" alt="NextRole NG" className="h-10 md:h-12 w-auto group-hover:opacity-90 transition-opacity" fetchPriority="high" width={812} height={307} />
+            <img src="/logo-transparent.webp" alt="NextRole NG" className="h-10 md:h-12 w-auto group-hover:opacity-90 transition-opacity" fetchPriority="high" width={200} height={76} />
           </Link>
           <div className="hidden md:flex items-center gap-10 text-xs font-bold uppercase tracking-widest text-white/60">
             <a href="#how-it-works" className="hover:text-accent-400 transition-colors">How It Works</a>

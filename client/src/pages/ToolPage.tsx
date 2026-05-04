@@ -354,7 +354,7 @@ function ToolPage() {
               <span className="material-symbols-outlined text-white/60 text-sm">arrow_back</span>
             </Link>
             <Link to="/" className="flex items-center">
-              <img src="/logo-transparent.png" alt="NextRole NG" className="h-10 md:h-14 w-auto" fetchPriority="high" width={812} height={307} />
+              <img src="/logo-transparent.webp" alt="NextRole NG" className="h-10 md:h-14 w-auto" fetchPriority="high" width={200} height={76} />
             </Link>
           </div>
 
