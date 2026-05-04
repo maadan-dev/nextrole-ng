@@ -49,14 +49,12 @@ function ToolPage() {
   const [pastedText, setPastedText] = useState('')
   const [jobDescription, setJobDescription] = useState('')
   const [targetRole, setTargetRole] = useState('')
-  const [agreedToTerms, setAgreedToTerms] = useState(false)
-  const [tosNudge, setTosNudge] = useState(false)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [hasCompletedAnalysis, setHasCompletedAnalysis] = useState(false)
 
-  const tosRef = useRef<HTMLLabelElement>(null);
+
 
   // Load saved results from localStorage on mount
   useEffect(() => {
@@ -193,6 +191,8 @@ function ToolPage() {
     if (hasCV) {
       setCurrentStep('ROLE_JD');
       setError(null);
+    } else {
+      setError('Please upload your CV or paste your CV text.');
     }
   }
 
@@ -214,6 +214,7 @@ function ToolPage() {
   }
 
   const handleSubmit = async () => {
+    if (loading) return;
     if (hasReachedLimit) {
       setCurrentStep('LIMIT')
       return
@@ -507,10 +508,7 @@ function ToolPage() {
             <div className="flex justify-center pt-4">
               <button
                 onClick={handleContinueToRoleJD}
-                disabled={!hasCV}
-                className={`btn-primary text-base px-12 py-4 gap-3 ${
-                  !hasCV ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : ''
-                }`}
+                className="btn-primary text-base px-12 py-4 gap-3"
               >
                 Continue
                 <Icon name="arrow_forward" className="text-lg" />
@@ -625,36 +623,7 @@ function ToolPage() {
               </div>
             )}
 
-            {/* Legal Disclaimer with Checkbox — ABOVE the CTA */}
-            <div className="flex flex-col items-center pt-4 pb-2">
-              <label ref={tosRef} className="flex items-start gap-3 cursor-pointer group max-w-xs">
-                <div className="relative mt-0.5">
-                  <input 
-                    type="checkbox" 
-                    className="sr-only" 
-                    checked={agreedToTerms}
-                    onChange={(e) => {
-                      setAgreedToTerms(e.target.checked);
-                      if (e.target.checked) setTosNudge(false);
-                    }}
-                  />
-                  <div className={`w-5 h-5 rounded border transition-all flex items-center justify-center ${
-                    agreedToTerms ? 'bg-accent-500 border-accent-500' : tosNudge ? 'bg-red-500/10 border-red-500/50' : 'bg-white/5 border-white/10 group-hover:border-white/20'
-                  }`}>
-                    {agreedToTerms && <Icon name="check" className="text-white text-[14px] font-bold" />}
-                  </div>
-                </div>
-                <span className="text-[10px] md:text-xs font-medium text-white/30 leading-relaxed text-left">
-                  I agree to the <a href="/terms" target="_blank" className="text-white/50 hover:text-accent-500 underline transition-colors">Terms of Service</a> and <a href="/privacy" target="_blank" className="text-white/50 hover:text-accent-500 underline transition-colors">Privacy Policy</a>.
-                </span>
-              </label>
-              {tosNudge && (
-                <p className="text-xs font-bold text-red-400 mt-2 animate-fade-in flex items-center gap-1">
-                  <Icon name="error" className="text-sm" />
-                  Please accept the terms to continue
-                </p>
-              )}
-            </div>
+
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 justify-between pt-2">
@@ -668,18 +637,8 @@ function ToolPage() {
               </button>
               <div className="flex flex-col items-center sm:items-end">
                 <button
-                  onClick={() => {
-                    if (!agreedToTerms) {
-                      setTosNudge(true);
-                      tosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      return;
-                    }
-                    handleSubmit();
-                  }}
-                  disabled={loading}
-                  className={`btn-primary text-base px-10 py-4 gap-3 ${
-                    loading ? 'opacity-30 cursor-not-allowed !transform-none !shadow-none' : !agreedToTerms ? 'opacity-60' : ''
-                  }`}
+                  onClick={handleSubmit}
+                  className="btn-primary text-base px-10 py-4 gap-3"
                 >
                   {loading ? (
                     <>
@@ -693,9 +652,9 @@ function ToolPage() {
                     </>
                   )}
                 </button>
-                {!agreedToTerms && !loading && (
-                  <span className="text-[10px] text-white/20 font-medium mt-2 md:hidden">Accept terms above to enable</span>
-                )}
+                <span className="text-[10px] text-white/30 font-medium mt-3">
+                  By clicking 'Tailor My CV', you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
+                </span>
               </div>
             </div>
           </div>
