@@ -522,34 +522,34 @@ function ToolPage() {
           <div className="animate-fade-up space-y-10">
             <div className="text-center mb-8">
               <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">
-                {showAdvanced ? 'Specific Job Optimization' : 'General Health Check'}
+                {showAdvanced ? 'Specific Job Optimization' : 'Ready for the Straight Talk?'}
               </h2>
               <p className="text-white/40 text-base font-medium">
                 {showAdvanced 
                   ? "Select your target role and paste the job description below." 
-                  : "Quickly analyze your CV or optimize it for a specific role."}
+                  : "Get an honest analysis of your CV now, or optimize it for a specific role."}
               </p>
             </div>
 
             {!showAdvanced ? (
-              <div className="space-y-8 animate-fade-up">
-                <div className="flex flex-col items-center gap-4">
+              <div className="space-y-12 animate-fade-up">
+                <div className="flex flex-col items-center gap-5">
                   <button
                     onClick={handleSubmit}
                     className="btn-primary w-full py-6 text-lg gap-4 shadow-xl shadow-accent-500/10 hover:shadow-accent-500/20 active:scale-[0.98]"
                   >
                     <Icon name="bolt" className="text-2xl text-amber-400" />
-                    Just Check My CV Quality (Fast)
+                    Get My Honest Take Now (Fast)
                   </button>
                   <span className="text-[10px] text-white/30 font-medium">
                     By clicking, you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
                   </span>
                 </div>
                 
-                <div className="text-center">
+                <div className="text-center py-4">
                   <button 
                     onClick={() => setShowAdvanced(true)}
-                    className="text-white/40 hover:text-white/60 text-sm font-bold underline underline-offset-8 decoration-white/10 hover:decoration-accent-500/40 transition-all flex items-center justify-center gap-2 mx-auto"
+                    className="text-white/40 hover:text-white/60 text-sm font-bold underline underline-offset-8 decoration-white/10 hover:decoration-accent-500/40 transition-all flex items-center justify-center gap-2 mx-auto min-h-[44px]"
                   >
                     <Icon name="tune" className="text-sm" />
                     Optimize for a specific job (Recommended for 2x better results)
@@ -689,12 +689,12 @@ function ToolPage() {
                       ) : (
                         <>
                           <Icon name="architecture" className="text-lg" />
-                          Tailor My CV
+                          Tailor My CV for This Role
                         </>
                       )}
                     </button>
                     <span className="text-[10px] text-white/30 font-medium mt-3">
-                      By clicking 'Tailor My CV', you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
+                      By clicking 'Tailor My CV for This Role', you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
                     </span>
                   </div>
                 </div>

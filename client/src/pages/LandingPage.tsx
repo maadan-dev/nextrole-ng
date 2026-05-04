@@ -90,7 +90,7 @@ const LandingPage = () => {
               
               <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
                 <Link to="/tool" className="btn-primary text-lg px-8 py-4 shadow-[0_0_40px_rgba(20,184,166,0.4)] hover:shadow-[0_0_50px_rgba(20,184,166,0.6)] w-full sm:w-auto text-center font-bold">
-                  Check My CV — Free
+                  Find Out Why I'm Not Getting Hired
                 </Link>
                 <div className="flex flex-col justify-center sm:h-[60px]">
                    <p className="text-xs font-bold text-white/50 text-center sm:text-left">No signup • No card • Takes 2 minutes</p>
@@ -448,7 +448,7 @@ const LandingPage = () => {
             </p>
             <div className="flex flex-col items-center gap-6">
               <Link to="/tool" className="inline-flex items-center justify-center px-10 py-5 bg-accent-500 hover:bg-accent-400 text-charcoal-900 text-lg font-black rounded-2xl shadow-[0_0_40px_rgba(20,184,166,0.4)] hover:scale-105 transition-all">
-                Optimize My CV — It's Free →
+                Find Out Why I'm Not Getting Hired →
               </Link>
               <p className="text-sm font-bold text-white/40 uppercase tracking-widest flex items-center gap-3">
                 <span>No signup</span> • <span>No card</span> • <span className="text-accent-500">Just clarity</span>
