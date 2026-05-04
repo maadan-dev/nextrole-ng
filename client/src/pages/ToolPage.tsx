@@ -53,6 +53,7 @@ function ToolPage() {
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [hasCompletedAnalysis, setHasCompletedAnalysis] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
 
 
@@ -517,146 +518,188 @@ function ToolPage() {
           </div>
         )}
 
-        {/* ─── STEP 2: ROLE & JD ─── */}
         {currentStep === 'ROLE_JD' && (
           <div className="animate-fade-up space-y-10">
             <div className="text-center mb-8">
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Target Role & Job Description</h2>
-              <p className="text-white/40 text-base font-medium">Select a role category and paste the JD you're applying to.</p>
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">
+                {showAdvanced ? 'Specific Job Optimization' : 'General Health Check'}
+              </h2>
+              <p className="text-white/40 text-base font-medium">
+                {showAdvanced 
+                  ? "Select your target role and paste the job description below." 
+                  : "Quickly analyze your CV or optimize it for a specific role."}
+              </p>
             </div>
 
-            {/* Role Grid */}
-            <div>
-              <label className="text-xs font-bold text-white/50 uppercase tracking-widest block mb-4">Role Category</label>
-              <div className="flex flex-wrap gap-3">
-                {/* Popular */}
-                <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mb-1">— Popular —</div>
-                {ROLES_POPULAR.map((role) => (
+            {!showAdvanced ? (
+              <div className="space-y-8 animate-fade-up">
+                <div className="flex flex-col items-center gap-4">
                   <button
-                    key={role.value}
-                    onClick={() => setTargetRole(role.value)}
-                    className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                    onClick={handleSubmit}
+                    className="btn-primary w-full py-6 text-lg gap-4 shadow-xl shadow-accent-500/10 hover:shadow-accent-500/20 active:scale-[0.98]"
                   >
-                    <Icon name={role.icon} className="text-base" />
-                    {role.label}
+                    <Icon name="bolt" className="text-2xl text-amber-400" />
+                    Just Check My CV Quality (Fast)
                   </button>
-                ))}
+                  <span className="text-[10px] text-white/30 font-medium">
+                    By clicking, you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
+                  </span>
+                </div>
+                
+                <div className="text-center">
+                  <button 
+                    onClick={() => setShowAdvanced(true)}
+                    className="text-white/40 hover:text-white/60 text-sm font-bold underline underline-offset-8 decoration-white/10 hover:decoration-accent-500/40 transition-all flex items-center justify-center gap-2 mx-auto"
+                  >
+                    <Icon name="tune" className="text-sm" />
+                    Optimize for a specific job (Recommended for 2x better results)
+                  </button>
+                </div>
 
-                {/* All Roles */}
-                <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— All Roles —</div>
-                {ROLES_ALL.map((role) => (
+                <div className="flex justify-center pt-8">
                   <button
-                    key={role.value}
-                    onClick={() => setTargetRole(role.value)}
-                    className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                    onClick={handleBackToUpload}
+                    className="btn-secondary gap-2 text-xs opacity-40 hover:opacity-100 py-2"
                   >
-                    <Icon name={role.icon} className="text-base" />
-                    {role.label}
+                    <Icon name="arrow_back" className="text-sm" />
+                    Back to Upload
                   </button>
-                ))}
-
-                {/* Other */}
-                <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— Other —</div>
-                {ROLES_OTHER.map((role) => (
-                  <button
-                    key={role.value || '__other'}
-                    onClick={() => setTargetRole(role.value)}
-                    className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
-                  >
-                    <Icon name={role.icon} className="text-base" />
-                    {role.label}
-                  </button>
-                ))}
+                </div>
               </div>
-              {/* Role Intelligence Nudge */}
-              {targetRole === '' ? (
-                <div className="mt-4 p-4 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-3">
-                  <Icon name="lightbulb" className="text-amber-400 text-lg mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-bold text-amber-300/90 mb-1">You're using generic mode</p>
-                    <p className="text-xs text-white/40 font-medium leading-relaxed">
-                      Picking a specific role unlocks <span className="text-white/60 font-bold">industry-specific intelligence</span> — tailored keywords, recruiter insights, NYSC framing rules, and formatting standards for your sector.
+            ) : (
+              <div className="animate-fade-in space-y-10">
+                {/* Role Grid */}
+                <div>
+                  <label className="text-xs font-bold text-white/50 uppercase tracking-widest block mb-4">Role Category</label>
+                  <div className="flex flex-wrap gap-3">
+                    {/* Popular */}
+                    <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mb-1">— Popular —</div>
+                    {ROLES_POPULAR.map((role) => (
+                      <button
+                        key={role.value}
+                        onClick={() => setTargetRole(role.value)}
+                        className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                      >
+                        <Icon name={role.icon} className="text-base" />
+                        {role.label}
+                      </button>
+                    ))}
+
+                    {/* All Roles */}
+                    <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— All Roles —</div>
+                    {ROLES_ALL.map((role) => (
+                      <button
+                        key={role.value}
+                        onClick={() => setTargetRole(role.value)}
+                        className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                      >
+                        <Icon name={role.icon} className="text-base" />
+                        {role.label}
+                      </button>
+                    ))}
+
+                    {/* Other */}
+                    <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— Other —</div>
+                    {ROLES_OTHER.map((role) => (
+                      <button
+                        key={role.value || '__other'}
+                        onClick={() => setTargetRole(role.value)}
+                        className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
+                      >
+                        <Icon name={role.icon} className="text-base" />
+                        {role.label}
+                      </button>
+                    ))}
+                  </div>
+                  {/* Role Intelligence Nudge */}
+                  {targetRole === '' ? (
+                    <div className="mt-4 p-4 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-3">
+                      <Icon name="lightbulb" className="text-amber-400 text-lg mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="text-sm font-bold text-amber-300/90 mb-1">You're using generic mode</p>
+                        <p className="text-xs text-white/40 font-medium leading-relaxed">
+                          Picking a specific role unlocks <span className="text-white/60 font-bold">industry-specific intelligence</span> — tailored keywords, recruiter insights, NYSC framing rules, and formatting standards for your sector.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-[10px] text-white/25 font-medium flex items-center gap-1.5">
+                      <Icon name="check_circle" className="text-accent-500 text-xs" />
+                      Role-specific intelligence will be applied to your analysis.
                     </p>
+                  )}
+                </div>
+
+                {/* JD Input */}
+                <div>
+                  <div className="flex justify-between items-center mb-4">
+                    <label className="text-xs font-bold text-white/50 uppercase tracking-widest block">Job Description</label>
+                    <span className={`text-[10px] font-bold tracking-widest uppercase ${
+                      jobDescription.length >= 5000 ? 'text-red-400' : 'text-white/20'
+                    }`}>
+                      {jobDescription.length} / 5000
+                    </span>
+                  </div>
+                  <textarea
+                    rows={6}
+                    maxLength={5000}
+                    className="input-field text-sm font-medium leading-relaxed resize-none"
+                    placeholder="Paste the job description for best results, or leave blank for a general optimization..."
+                    value={jobDescription}
+                    onChange={(e) => setJobDescription(e.target.value)}
+                  />
+                  {!jobDescription.trim() && (
+                    <div className="mt-3 p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-2.5">
+                      <Icon name="info" className="text-amber-400 text-sm mt-0.5 flex-shrink-0" />
+                      <p className="text-xs text-white/40 font-medium leading-relaxed">
+                        <span className="text-amber-300/80 font-bold">Optional but recommended.</span> Adding a real job description produces significantly more accurate keyword matching and tailored bullet points.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Error display */}
+                {error && error !== 'free_limit_reached' && error !== 'unreadable_cv' && (
+                  <div className="minimal-card p-5 border-red-500/30 bg-red-500/5 flex items-start gap-3">
+                    <Icon name="report" className="text-red-400 text-xl" />
+                    <div className="text-sm font-bold text-red-300">{error}</div>
+                  </div>
+                )}
+
+                {/* Action Buttons */}
+                <div className="flex flex-col sm:flex-row gap-4 justify-between pt-2">
+                  <button
+                    onClick={() => setShowAdvanced(false)}
+                    disabled={loading}
+                    className="btn-secondary gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Icon name="close" className="text-sm" />
+                    Cancel
+                  </button>
+                  <div className="flex flex-col items-center sm:items-end">
+                    <button
+                      onClick={handleSubmit}
+                      className="btn-primary text-base px-10 py-4 gap-3"
+                    >
+                      {loading ? (
+                        <>
+                          <Icon name="sync" className="text-lg animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="architecture" className="text-lg" />
+                          Tailor My CV
+                        </>
+                      )}
+                    </button>
+                    <span className="text-[10px] text-white/30 font-medium mt-3">
+                      By clicking 'Tailor My CV', you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
+                    </span>
                   </div>
                 </div>
-              ) : (
-                <p className="mt-3 text-[10px] text-white/25 font-medium flex items-center gap-1.5">
-                  <Icon name="check_circle" className="text-accent-500 text-xs" />
-                  Role-specific intelligence will be applied to your analysis.
-                </p>
-              )}
-            </div>
-
-            {/* JD Input */}
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <label className="text-xs font-bold text-white/50 uppercase tracking-widest block">Job Description</label>
-                <span className={`text-[10px] font-bold tracking-widest uppercase ${
-                  jobDescription.length >= 5000 ? 'text-red-400' : 'text-white/20'
-                }`}>
-                  {jobDescription.length} / 5000
-                </span>
-              </div>
-              <textarea
-                rows={6}
-                maxLength={5000}
-                className="input-field text-sm font-medium leading-relaxed resize-none"
-                placeholder="Paste the job description for best results, or leave blank for a general optimization..."
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-              />
-              {!jobDescription.trim() && (
-                <div className="mt-3 p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-2.5">
-                  <Icon name="info" className="text-amber-400 text-sm mt-0.5 flex-shrink-0" />
-                  <p className="text-xs text-white/40 font-medium leading-relaxed">
-                    <span className="text-amber-300/80 font-bold">Optional but recommended.</span> Adding a real job description produces significantly more accurate keyword matching and tailored bullet points.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Error display */}
-            {error && error !== 'free_limit_reached' && error !== 'unreadable_cv' && (
-              <div className="minimal-card p-5 border-red-500/30 bg-red-500/5 flex items-start gap-3">
-                <Icon name="report" className="text-red-400 text-xl" />
-                <div className="text-sm font-bold text-red-300">{error}</div>
               </div>
             )}
-
-
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-between pt-2">
-              <button
-                onClick={handleBackToUpload}
-                disabled={loading}
-                className="btn-secondary gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Icon name="arrow_back" className="text-sm" />
-                Back
-              </button>
-              <div className="flex flex-col items-center sm:items-end">
-                <button
-                  onClick={handleSubmit}
-                  className="btn-primary text-base px-10 py-4 gap-3"
-                >
-                  {loading ? (
-                    <>
-                      <Icon name="sync" className="text-lg animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="architecture" className="text-lg" />
-                      Tailor My CV
-                    </>
-                  )}
-                </button>
-                <span className="text-[10px] text-white/30 font-medium mt-3">
-                  By clicking 'Tailor My CV', you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
-                </span>
-              </div>
-            </div>
           </div>
         )}
 
