@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
+import Icon from '../components/Icon';
 
 const LandingPage = () => {
   const [cvPhase, setCvPhase] = useState<'initial' | 'scanning' | 'transforming' | 'optimized'>('initial');
@@ -172,9 +173,9 @@ const LandingPage = () => {
                   'bg-accent-900 border-accent-500/60 text-accent-400 shadow-[0_0_35px_rgba(20,184,166,0.3)]'
                 } backdrop-blur-lg`}>
                   {cvPhase === 'initial' && <><span className="w-2 h-2 rounded-full bg-gray-500"></span>Ready</>}
-                  {cvPhase === 'scanning' && <><span className="material-symbols-outlined text-[14px] animate-spin">sync</span>Scanning...</>}
-                  {cvPhase === 'transforming' && <><span className="material-symbols-outlined text-[14px] animate-pulse">auto_awesome</span>Rewriting...</>}
-                  {cvPhase === 'optimized' && <><span className="material-symbols-outlined text-[14px]">check_circle</span>Optimized</>}
+                  {cvPhase === 'scanning' && <><Icon name="sync" className="text-[14px] animate-spin" />Scanning...</>}
+                  {cvPhase === 'transforming' && <><Icon name="auto_awesome" className="text-[14px] animate-pulse" />Rewriting...</>}
+                  {cvPhase === 'optimized' && <><Icon name="check_circle" className="text-[14px]" />Optimized</>}
                 </div>
               </div>
             </div>
@@ -188,9 +189,9 @@ const LandingPage = () => {
               You've been applying… <br className="hidden md:block"/>but nothing is happening.
             </h2>
             <div className="flex justify-center gap-4 md:gap-8 mb-12 text-white/50 text-lg md:text-xl font-medium">
-              <span className="flex items-center gap-2"><span className="material-symbols-outlined text-red-500">close</span> No callbacks.</span>
-              <span className="flex items-center gap-2"><span className="material-symbols-outlined text-red-500">close</span> No interviews.</span>
-              <span className="flex items-center gap-2"><span className="material-symbols-outlined text-red-500">close</span> Just silence.</span>
+              <span className="flex items-center gap-2"><Icon name="close" className="text-red-500" /> No callbacks.</span>
+              <span className="flex items-center gap-2"><Icon name="close" className="text-red-500" /> No interviews.</span>
+              <span className="flex items-center gap-2"><Icon name="close" className="text-red-500" /> Just silence.</span>
             </div>
             <div className="bg-accent-500/10 border border-accent-500/20 rounded-2xl p-8 max-w-2xl mx-auto transform hover:scale-[1.02] transition-transform">
               <p className="text-xl md:text-2xl font-bold text-white mb-2">It's not because you're not qualified.</p>
@@ -215,7 +216,7 @@ const LandingPage = () => {
               ].map((item, i) => (
                 <div key={i} className="bg-[#1A1D24] border border-white/5 rounded-2xl p-8 hover:border-accent-500/30 transition-colors group">
                   <div className="w-12 h-12 bg-accent-500/10 rounded-xl flex items-center justify-center mb-6 text-accent-500 group-hover:scale-110 transition-transform">
-                    <span className="material-symbols-outlined">{item.icon}</span>
+                    <Icon name={item.icon} />
                   </div>
                   <h3 className="text-xl font-bold mb-3 text-white">{item.title}</h3>
                   <p className="text-white/60 font-medium">{item.desc}</p>
@@ -298,7 +299,7 @@ const LandingPage = () => {
           <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
             <div className="bg-[#1A1D24] p-10 rounded-3xl border border-white/5 hover:border-accent-500/30 transition-colors">
               <div className="w-14 h-14 bg-accent-500/10 rounded-2xl flex items-center justify-center mb-6 text-accent-500">
-                <span className="material-symbols-outlined text-3xl">military_tech</span>
+                <Icon name="military_tech" className="text-3xl" />
               </div>
               <h3 className="text-2xl font-bold mb-4">NYSC Valuation</h3>
               <p className="text-white/60 font-medium leading-relaxed">We don't just list NYSC. We position it the way Nigerian recruiters actually interpret it.</p>
@@ -306,7 +307,7 @@ const LandingPage = () => {
             
             <div className="bg-[#1A1D24] p-10 rounded-3xl border border-white/5 hover:border-accent-500/30 transition-colors">
               <div className="w-14 h-14 bg-accent-500/10 rounded-2xl flex items-center justify-center mb-6 text-accent-500">
-                <span className="material-symbols-outlined text-3xl">gpp_good</span>
+                <Icon name="gpp_good" className="text-3xl" />
               </div>
               <h3 className="text-2xl font-bold mb-4">Honest Alignment</h3>
               <p className="text-white/60 font-medium leading-relaxed">If your CV is weak for a role, we tell you. No fake scores. No sugarcoating.</p>
@@ -314,7 +315,7 @@ const LandingPage = () => {
 
             <div className="bg-[#1A1D24] p-10 rounded-3xl border border-white/5 hover:border-accent-500/30 transition-colors">
               <div className="w-14 h-14 bg-accent-500/10 rounded-2xl flex items-center justify-center mb-6 text-accent-500">
-                <span className="material-symbols-outlined text-3xl">tune</span>
+                <Icon name="tune" className="text-3xl" />
               </div>
               <h3 className="text-2xl font-bold mb-4">Role-Specific Optimization</h3>
               <p className="text-white/60 font-medium leading-relaxed">Banking CV ≠ Tech CV ≠ FMCG CV. We adjust your CV based on your target role.</p>

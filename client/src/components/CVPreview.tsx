@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Icon from './Icon';
 import type { 
   CVRole, 
   CVFacts, 
@@ -82,7 +83,7 @@ const Editable = ({
       style={style}
     >
       {value || <span className="text-gray-300 italic font-normal">Empty</span>}
-      <span className="material-symbols-outlined text-[16px] absolute -right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover/item:opacity-40 text-brand-600 pointer-events-none font-normal">edit</span>
+      <Icon name="edit" className="text-[16px] absolute -right-6 top-1/2 -translate-y-1/2 opacity-0 group-hover/item:opacity-40 text-brand-600 pointer-events-none font-normal" />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import Icon from '../Icon';
 import type { AnalysisResponse } from '../AnalysisResult';
 
 const getScoreColor = (s: number) => s >= 70 ? 'text-emerald-400' : s >= 45 ? 'text-accent-500' : 'text-red-400';
@@ -72,25 +73,25 @@ export default function DashHeader({ data, targetRole, onShare, onCopy, onStartN
         <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
           <button onClick={onShare} disabled={sharing}
             className="flex items-center gap-1.5 px-3 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold transition-all active:scale-[0.97]">
-            <span className="material-symbols-outlined text-sm">chat</span>
+            <Icon name="chat" className="text-sm" />
             {sharing ? '...' : 'WhatsApp'}
           </button>
           <button onClick={onCopy} disabled={sharing}
             className={`flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[11px] font-bold transition-all border border-white/5 active:scale-[0.97] ${copied ? 'text-emerald-400 border-emerald-500/30' : ''}`}>
-            <span className="material-symbols-outlined text-sm">{copied ? 'check' : 'content_copy'}</span>
+            <Icon name={copied ? 'check' : 'content_copy'} className="text-sm" />
             {copied ? 'Copied' : 'Link'}
           </button>
           {shareId && (
             <a href={`${apiBaseUrl}/share-image?id=${shareId}&download=true`} download
               className="flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[11px] font-bold transition-all border border-white/5 active:scale-[0.97]">
-              <span className="material-symbols-outlined text-sm">download</span>
+              <Icon name="download" className="text-sm" />
               Save
             </a>
           )}
           {onStartNew && (
             <button onClick={onStartNew}
               className="flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[11px] font-bold transition-all border border-white/5 active:scale-[0.97]">
-              <span className="material-symbols-outlined text-sm">add</span>
+              <Icon name="add" className="text-sm" />
               New
             </button>
           )}

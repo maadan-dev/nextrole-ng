@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import Icon from '../components/Icon';
 
 interface ShareRecord {
   score: number;
@@ -55,7 +56,7 @@ export default function SharePage() {
       <div className="min-h-screen bg-charcoal-950 flex flex-col items-center justify-center p-6 text-center">
         <div className="minimal-card p-10 md:p-16 max-w-md w-full animate-scale-in">
           <div className="w-20 h-20 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-red-500/20">
-            <span className="material-symbols-outlined text-red-500 text-4xl">warning</span>
+            <Icon name="warning" className="text-red-500 text-4xl" />
           </div>
           <h2 className="text-2xl font-bold text-white mb-4">Link Expired</h2>
           <p className="text-white/50 mb-10 leading-relaxed font-medium">
@@ -144,7 +145,7 @@ export default function SharePage() {
                 className="w-full inline-block py-4 px-8 bg-accent-500 hover:bg-accent-400 text-white rounded-xl font-bold transition-all shadow-lg shadow-accent-500/20 active:scale-[0.98] flex items-center justify-center gap-2"
               >
                 Optimize my CV free
-                <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                <Icon name="arrow_forward" className="text-lg" />
               </Link>
               
               <a 
@@ -152,7 +153,7 @@ export default function SharePage() {
                 download={`NextRole_NG_Score_${id}.png`}
                 className="w-full inline-block py-3 px-8 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm"
               >
-                <span className="material-symbols-outlined text-base">download</span>
+                <Icon name="download" className="text-base" />
                 Download Score Card
               </a>
             </div>

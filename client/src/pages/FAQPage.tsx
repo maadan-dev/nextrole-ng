@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Icon from '../components/Icon';
 
 const FAQS = [
   {
@@ -76,7 +77,7 @@ export default function FAQPage() {
           <h2 className="text-xl font-bold text-white mb-2">Still have questions?</h2>
           <p className="text-white/60 text-sm mb-6">We're here to help you land your next role.</p>
           <a href="https://wa.me/2347067801635" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white px-6 py-3 rounded-xl font-bold transition-all active:scale-95">
-            <span className="material-symbols-outlined text-base">chat</span>
+            <Icon name="chat" className="text-base" />
             Message on WhatsApp
           </a>
         </div>

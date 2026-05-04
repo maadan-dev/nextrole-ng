@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import Icon from '../Icon';
 import type { AnalysisResponse, ImprovedBullet, CVRole } from '../AnalysisResult';
 
 function CopyButton({ text }: { text: string }) {
@@ -25,9 +26,7 @@ function CopyButton({ text }: { text: string }) {
       title="Copy to clipboard"
       className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/10 rounded-md flex-shrink-0"
     >
-      <span className={`material-symbols-outlined text-xs ${copied ? 'text-emerald-400' : 'text-white/30'}`}>
-        {copied ? 'check' : 'content_copy'}
-      </span>
+      <Icon name={copied ? 'check' : 'content_copy'} className={`text-xs ${copied ? 'text-emerald-400' : 'text-white/30'}`} />
     </button>
   );
 }
@@ -76,7 +75,7 @@ export default function BulletsTab({ data }: { data: AnalysisResponse }) {
   if (!data.improved_bullet_points?.length) {
     return (
       <div className="minimal-card p-8 text-center animate-fade-up">
-        <span className="material-symbols-outlined text-white/20 text-4xl mb-3 block">edit_note</span>
+        <Icon name="edit_note" className="text-white/20 text-4xl mb-3 block" />
         <p className="text-white/40 font-medium">No bullet improvements available for this analysis.</p>
       </div>
     );
@@ -88,7 +87,7 @@ export default function BulletsTab({ data }: { data: AnalysisResponse }) {
         <div key={gi} className="minimal-card p-5">
           {/* Role Header */}
           <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/5">
-            <span className="material-symbols-outlined text-accent-500 text-lg">work</span>
+            <Icon name="work" className="text-accent-500 text-lg" />
             <div>
               <h4 className="text-sm font-bold text-white">{group.role.title}</h4>
               {group.role.company && (

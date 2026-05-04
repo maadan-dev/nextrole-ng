@@ -7,6 +7,7 @@ import OverviewTab from './dashboard/OverviewTab';
 import BulletsTab from './dashboard/BulletsTab';
 import RiskTab from './dashboard/RiskTab';
 import ApplyTab from './dashboard/ApplyTab';
+import Icon from '../components/Icon';
 import { getReferralLink } from '../utils/referral';
 
 const CVPreview = lazy(() => import('./CVPreview'));
@@ -161,14 +162,14 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       {/* Degraded Banner */}
       {data.degraded && (
         <div className="minimal-card p-4 border-amber-500/30 bg-amber-500/[0.06] flex items-start gap-3">
-          <span className="material-symbols-outlined text-amber-400 text-xl flex-shrink-0">warning</span>
+          <Icon name="warning" className="text-amber-400 text-xl flex-shrink-0" />
           <div className="flex-1">
             <h4 className="text-sm font-bold text-amber-300 mb-1">⚠️ Partial Analysis</h4>
             <p className="text-xs text-white/40 font-medium">We extracted your CV but couldn't complete the full optimization. Try again for complete results.</p>
           </div>
           {onStartNew && (
             <button onClick={onStartNew} className="flex items-center gap-1.5 px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 rounded-xl font-bold text-xs border border-amber-500/20 flex-shrink-0">
-              <span className="material-symbols-outlined text-sm">refresh</span> Retry
+              <Icon name="refresh" className="text-sm" /> Retry
             </button>
           )}
         </div>
@@ -190,7 +191,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       <div className="bg-gradient-to-r from-accent-600/20 to-emerald-600/20 border border-accent-500/30 rounded-2xl p-4 md:p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-lg shadow-accent-500/5 transition-all">
         <div className="flex items-center gap-4 text-center md:text-left">
           <div className="w-12 h-12 bg-accent-500/20 rounded-xl flex items-center justify-center flex-shrink-0 border border-accent-500/30">
-            <span className="material-symbols-outlined text-accent-400 text-2xl">card_giftcard</span>
+            <Icon name="card_giftcard" className="text-accent-400 text-2xl" />
           </div>
           <div>
             <h4 className="text-sm md:text-base font-bold text-white tracking-tight">Get 2 More Free Analyses!</h4>
@@ -205,7 +206,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
               : 'bg-accent-500 hover:bg-accent-400 text-white shadow-accent-500/20'
           }`}
         >
-          <span className="material-symbols-outlined text-sm font-bold">{referralCopied ? 'check' : 'content_copy'}</span>
+          <Icon name={referralCopied ? 'check' : 'content_copy'} className="text-sm font-bold" />
           {referralCopied ? 'Link Copied!' : 'Copy Referral Link'}
         </button>
       </div>
@@ -226,14 +227,14 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
               }}
               className={`dash-tab ${activeTab === tab.key ? 'dash-tab-active' : ''}`}
             >
-              <span className="material-symbols-outlined text-sm">{tab.icon}</span>
+              <Icon name={tab.icon} className="text-sm" />
               {tab.label}
             </button>
           ))}
         </div>
         {/* UI-6: Scroll indicator for mobile (replaces gradient mask) */}
         <div className="absolute right-0 top-0 bottom-0 w-8 flex items-center justify-center pointer-events-none md:hidden">
-          <span className="material-symbols-outlined text-white/20 text-sm animate-pulse">chevron_right</span>
+          <Icon name="chevron_right" className="text-white/20 text-sm animate-pulse" />
         </div>
       </div>
 
@@ -261,7 +262,7 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
                 {({ loading: pdfLoading }) => (
                   <button disabled={pdfLoading}
                     className="flex items-center gap-1.5 px-4 py-2 bg-accent-500 hover:bg-accent-400 text-white rounded-lg text-xs font-bold transition-all disabled:opacity-50">
-                    <span className="material-symbols-outlined text-sm">{pdfLoading ? 'hourglass_empty' : 'download'}</span>
+                    <Icon name={pdfLoading ? 'hourglass_empty' : 'download'} className="text-sm" />
                     {pdfLoading ? 'Building...' : 'Download PDF'}
                   </button>
                 )}

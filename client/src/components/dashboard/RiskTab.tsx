@@ -1,3 +1,4 @@
+import Icon from '../Icon';
 import type { AnalysisResponse } from '../AnalysisResult';
 
 export default function RiskTab({ data }: { data: AnalysisResponse }) {
@@ -24,7 +25,7 @@ export default function RiskTab({ data }: { data: AnalysisResponse }) {
       {hasFlags && (
         <div className="minimal-card p-5">
           <div className="flex items-center gap-2 mb-4">
-            <span className="material-symbols-outlined text-red-400 text-lg">warning</span>
+            <Icon name="warning" className="text-red-400 text-lg" />
             <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Risk Flags</h3>
             <span className="text-xs font-black text-red-400 ml-auto">{data.strategy!.risk_flags.length}</span>
           </div>
@@ -52,7 +53,7 @@ export default function RiskTab({ data }: { data: AnalysisResponse }) {
       {hasWeaks && (
         <div className="minimal-card p-5">
           <div className="flex items-center gap-2 mb-4">
-            <span className="material-symbols-outlined text-amber-400 text-lg">query_stats</span>
+            <Icon name="query_stats" className="text-amber-400 text-lg" />
             <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Weak Areas</h3>
           </div>
           <div className="space-y-2">
@@ -70,7 +71,7 @@ export default function RiskTab({ data }: { data: AnalysisResponse }) {
       {(data.strategy?.role_omissions?.length ?? 0) > 0 && (
         <div className="minimal-card p-5 border-l-4 border-l-blue-500 border-blue-500/10 bg-blue-500/[0.03]">
           <div className="flex items-center gap-2 mb-4">
-            <span className="material-symbols-outlined text-blue-400 text-lg">visibility_off</span>
+            <Icon name="visibility_off" className="text-blue-400 text-lg" />
             <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Strategic Omissions</h3>
           </div>
           <div className="space-y-3">
@@ -86,7 +87,7 @@ export default function RiskTab({ data }: { data: AnalysisResponse }) {
 
       {!hasFlags && !hasWeaks && (
         <div className="minimal-card p-8 text-center">
-          <span className="material-symbols-outlined text-emerald-400 text-4xl mb-3 block">check_circle</span>
+          <Icon name="check_circle" className="text-emerald-400 text-4xl mb-3 block" />
           <p className="text-white/50 font-medium">No critical gaps identified.</p>
         </div>
       )}
@@ -95,7 +96,7 @@ export default function RiskTab({ data }: { data: AnalysisResponse }) {
       {data.ats_readability_score < 70 && (
         <div className="minimal-card p-5 border-l-4 border-l-amber-500 border-amber-500/20 bg-amber-500/5">
           <div className="flex items-start gap-3">
-            <span className="material-symbols-outlined text-amber-400 text-xl mt-0.5">warning</span>
+            <Icon name="warning" className="text-amber-400 text-xl mt-0.5" />
             <div>
               <h4 className="text-sm font-bold text-amber-300 mb-1">ATS Readability Risk ({data.ats_readability_score}%)</h4>
               <p className="text-xs text-amber-200/60 font-medium leading-relaxed">

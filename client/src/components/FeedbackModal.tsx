@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
+import Icon from './Icon';
 import { useUsageLimit } from '../hooks/useUsageLimit';
 import { getReferralLink } from '../utils/referral';
 
@@ -56,7 +57,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const renderReferralNudge = () => (
     <div className="text-center py-6 space-y-6">
       <div className="w-14 h-14 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto border border-accent-500/20">
-        <span className="material-symbols-outlined text-accent-500 text-3xl">group_add</span>
+        <Icon name="group_add" className="text-accent-500 text-3xl" />
       </div>
       <div className="space-y-2">
         <h3 className="text-xl font-bold text-white tracking-tight">Enjoying NextRole NG?</h3>
@@ -72,7 +73,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
             : 'bg-accent-500 hover:bg-accent-400 text-white shadow-lg shadow-accent-500/20'
         }`}
       >
-        <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
+        <Icon name={copied ? 'check' : 'content_copy'} className="text-base" />
         {copied ? 'Link Copied!' : 'Copy Referral Link'}
       </button>
       <button 
@@ -91,7 +92,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
       {submitted ? (
         <div className="text-center py-8">
           <div className="w-16 h-16 bg-accent-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-accent-500/20">
-            <span className="material-symbols-outlined text-accent-500 text-3xl">favorite</span>
+            <Icon name="favorite" className="text-accent-500 text-3xl" />
           </div>
           <h3 className="text-xl font-bold text-white mb-2">Thank you!</h3>
           <p className="text-sm text-white/50">We've unlocked an extra credit for you.</p>
@@ -100,7 +101,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
         <>
           <div className="text-center mb-6">
             <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
-              <span className="material-symbols-outlined text-white/60 text-2xl">rate_review</span>
+              <Icon name="rate_review" className="text-white/60 text-2xl" />
             </div>
             <h3 className="text-xl font-bold text-white mb-2">How was your experience?</h3>
             <p className="text-sm text-white/50">
@@ -124,7 +125,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 disabled={!feedback.trim()}
               >
                 Submit & Claim Extra Credit
-                <span className="material-symbols-outlined text-sm">redeem</span>
+                <Icon name="redeem" className="text-sm" />
               </button>
               <button 
                 type="button" 
@@ -141,7 +142,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   onClick={handleCopyReferral}
                   className="w-full py-2 px-4 rounded-lg border border-accent-500/30 bg-accent-500/5 text-accent-400 text-xs font-bold hover:bg-accent-500/10 transition-all flex items-center justify-center gap-2"
                 >
-                  <span className="material-symbols-outlined text-sm">{copied ? 'check' : 'group_add'}</span>
+                  <Icon name={copied ? 'check' : 'group_add'} className="text-sm" />
                   {copied ? 'Referral Link Copied!' : 'Refer a friend (+2 Credits)'}
                 </button>
               </div>
@@ -159,7 +160,7 @@ const FeedbackModal: React.FC<Props> = ({ isOpen, onClose }) => {
           onClick={onClose}
           className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors z-10"
         >
-          <span className="material-symbols-outlined">close</span>
+          <Icon name="close" />
         </button>
         
         <div className="p-6 md:p-8">

@@ -5,6 +5,7 @@ import type { AnalysisResponse } from '../components/AnalysisResult'
 import { useUsageLimit } from '../hooks/useUsageLimit'
 import UsageLimitScreen from '../components/UsageLimitScreen'
 import Footer from '../components/Footer'
+import Icon from '../components/Icon'
 
 type Step = 'UPLOAD' | 'ROLE_JD' | 'RESULTS' | 'LIMIT'
 type InputMode = 'file' | 'paste'
@@ -351,7 +352,7 @@ function ToolPage() {
         <div className="max-w-5xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to="/" className="w-9 h-9 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition-all border border-white/10 active:scale-90">
-              <span className="material-symbols-outlined text-white/60 text-sm">arrow_back</span>
+              <Icon name="arrow_back" className="text-white/60 text-sm" />
             </Link>
             <Link to="/" className="flex items-center">
               <img src="/logo-transparent.webp" alt="NextRole NG" className="h-10 md:h-14 w-auto" fetchPriority="high" width={200} height={76} />
@@ -362,7 +363,7 @@ function ToolPage() {
           <div className="flex items-center gap-3 md:gap-6">
             {(hasCompletedAnalysis || result || currentStep === 'LIMIT') && (
               <div className="flex items-center gap-1.5 px-2 md:px-3 py-1 bg-white/5 rounded-lg border border-white/10 text-[10px] md:text-xs font-bold text-white/50">
-                <span className="material-symbols-outlined text-[12px] md:text-[14px] text-accent-500">generating_tokens</span>
+                <Icon name="generating_tokens" className="text-[12px] md:text-[14px] text-accent-500" />
                 <span className="text-white">{creditsLeft}</span> <span className="hidden sm:inline">{creditsLeft === 1 ? 'credit' : 'credits'} left</span>
               </div>
             )}
@@ -377,7 +378,7 @@ function ToolPage() {
                   'step-dot-pending'
                 }`}>
                   {idx < currentIdx ? (
-                    <span className="material-symbols-outlined text-xs">check</span>
+                    <Icon name="check" className="text-xs" />
                   ) : step.num}
                 </div>
                 <span className={`hidden md:inline text-[10px] font-bold uppercase tracking-widest ${
@@ -420,7 +421,7 @@ function ToolPage() {
                       : 'text-white/40 hover:text-white/60'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-sm">upload_file</span>
+                  <Icon name="upload_file" className="text-sm" />
                   PDF / DOCX
                 </button>
                 <button
@@ -431,7 +432,7 @@ function ToolPage() {
                       : 'text-white/40 hover:text-white/60'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-sm">content_paste</span>
+                  <Icon name="content_paste" className="text-sm" />
                   Paste Text
                 </button>
               </div>
@@ -462,14 +463,15 @@ function ToolPage() {
                     {/* Upload Animation Overlay */}
                     <div className={`absolute top-0 left-0 h-full bg-accent-500 z-10 transition-all duration-500 ease-out flex items-center justify-center overflow-hidden ${showUploadAnim ? 'w-full opacity-100' : 'w-0 opacity-0'}`}>
                       <div className="w-full h-full absolute inset-0 flex items-center justify-center min-w-[300px]">
-                        <span className="material-symbols-outlined text-white text-6xl drop-shadow-md">check_circle</span>
+                        <Icon name="check_circle" className="text-white text-6xl drop-shadow-md" />
                       </div>
                     </div>
 
                     <div className="relative z-0">
-                      <span className={`material-symbols-outlined text-5xl md:text-6xl mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-accent-500' : 'text-white/20'}`}>
-                        {file ? 'task_alt' : 'cloud_upload'}
-                      </span>
+                      <Icon 
+                        name={file ? 'task_alt' : 'cloud_upload'} 
+                        className={`text-5xl md:text-6xl mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-accent-500' : 'text-white/20'}`} 
+                      />
                       <p className="text-base md:text-lg font-bold text-white mb-1 leading-tight px-2 truncate">
                         {file ? file.name : 'Drop your CV here or click to browse'}
                       </p>
@@ -511,7 +513,7 @@ function ToolPage() {
                 }`}
               >
                 Continue
-                <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                <Icon name="arrow_forward" className="text-lg" />
               </button>
             </div>
           </div>
@@ -537,7 +539,7 @@ function ToolPage() {
                     onClick={() => setTargetRole(role.value)}
                     className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
                   >
-                    <span className="material-symbols-outlined text-base">{role.icon}</span>
+                    <Icon name={role.icon} className="text-base" />
                     {role.label}
                   </button>
                 ))}
@@ -550,7 +552,7 @@ function ToolPage() {
                     onClick={() => setTargetRole(role.value)}
                     className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
                   >
-                    <span className="material-symbols-outlined text-base">{role.icon}</span>
+                    <Icon name={role.icon} className="text-base" />
                     {role.label}
                   </button>
                 ))}
@@ -563,7 +565,7 @@ function ToolPage() {
                     onClick={() => setTargetRole(role.value)}
                     className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
                   >
-                    <span className="material-symbols-outlined text-base">{role.icon}</span>
+                    <Icon name={role.icon} className="text-base" />
                     {role.label}
                   </button>
                 ))}
@@ -571,7 +573,7 @@ function ToolPage() {
               {/* Role Intelligence Nudge */}
               {targetRole === '' ? (
                 <div className="mt-4 p-4 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-3">
-                  <span className="material-symbols-outlined text-amber-400 text-lg mt-0.5 flex-shrink-0">lightbulb</span>
+                  <Icon name="lightbulb" className="text-amber-400 text-lg mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="text-sm font-bold text-amber-300/90 mb-1">You're using generic mode</p>
                     <p className="text-xs text-white/40 font-medium leading-relaxed">
@@ -581,7 +583,7 @@ function ToolPage() {
                 </div>
               ) : (
                 <p className="mt-3 text-[10px] text-white/25 font-medium flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-accent-500 text-xs">check_circle</span>
+                  <Icon name="check_circle" className="text-accent-500 text-xs" />
                   Role-specific intelligence will be applied to your analysis.
                 </p>
               )}
@@ -607,7 +609,7 @@ function ToolPage() {
               />
               {!jobDescription.trim() && (
                 <div className="mt-3 p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-2.5">
-                  <span className="material-symbols-outlined text-amber-400 text-sm mt-0.5 flex-shrink-0">info</span>
+                  <Icon name="info" className="text-amber-400 text-sm mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-white/40 font-medium leading-relaxed">
                     <span className="text-amber-300/80 font-bold">Optional but recommended.</span> Adding a real job description produces significantly more accurate keyword matching and tailored bullet points.
                   </p>
@@ -618,7 +620,7 @@ function ToolPage() {
             {/* Error display */}
             {error && error !== 'free_limit_reached' && error !== 'unreadable_cv' && (
               <div className="minimal-card p-5 border-red-500/30 bg-red-500/5 flex items-start gap-3">
-                <span className="material-symbols-outlined text-red-400 text-xl">report</span>
+                <Icon name="report" className="text-red-400 text-xl" />
                 <div className="text-sm font-bold text-red-300">{error}</div>
               </div>
             )}
@@ -639,7 +641,7 @@ function ToolPage() {
                   <div className={`w-5 h-5 rounded border transition-all flex items-center justify-center ${
                     agreedToTerms ? 'bg-accent-500 border-accent-500' : tosNudge ? 'bg-red-500/10 border-red-500/50' : 'bg-white/5 border-white/10 group-hover:border-white/20'
                   }`}>
-                    {agreedToTerms && <span className="material-symbols-outlined text-white text-[14px] font-bold">check</span>}
+                    {agreedToTerms && <Icon name="check" className="text-white text-[14px] font-bold" />}
                   </div>
                 </div>
                 <span className="text-[10px] md:text-xs font-medium text-white/30 leading-relaxed text-left">
@@ -648,7 +650,7 @@ function ToolPage() {
               </label>
               {tosNudge && (
                 <p className="text-xs font-bold text-red-400 mt-2 animate-fade-in flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
+                  <Icon name="error" className="text-sm" />
                   Please accept the terms to continue
                 </p>
               )}
@@ -661,7 +663,7 @@ function ToolPage() {
                 disabled={loading}
                 className="btn-secondary gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="material-symbols-outlined text-sm">arrow_back</span>
+                <Icon name="arrow_back" className="text-sm" />
                 Back
               </button>
               <div className="flex flex-col items-center sm:items-end">
@@ -681,12 +683,12 @@ function ToolPage() {
                 >
                   {loading ? (
                     <>
-                      <span className="material-symbols-outlined text-lg animate-spin">refresh</span>
+                      <Icon name="sync" className="text-lg animate-spin" />
                       Processing...
                     </>
                   ) : (
                     <>
-                      <span className="material-symbols-outlined text-lg">architecture</span>
+                      <Icon name="architecture" className="text-lg" />
                       Tailor My CV
                     </>
                   )}
@@ -714,7 +716,7 @@ function ToolPage() {
                   </div>
 
                   <div className="w-20 h-20 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-accent-500/20">
-                    <span className="material-symbols-outlined text-accent-500 text-4xl animate-pulse">model_training</span>
+                    <Icon name="model_training" className="text-accent-500 text-4xl animate-pulse" />
                   </div>
 
                   <h3 className="text-xl md:text-2xl font-bold text-white mb-3 tracking-tight">
@@ -741,7 +743,7 @@ function ToolPage() {
                     onClick={handleCancel}
                     className="mt-8 px-6 py-2 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 text-[10px] font-bold uppercase tracking-widest text-white/40 transition-all flex items-center gap-2 mx-auto"
                   >
-                    <span className="material-symbols-outlined text-sm">close</span>
+                    <Icon name="close" className="text-sm" />
                     Cancel Analysis
                   </button>
                 </div>
@@ -759,7 +761,7 @@ function ToolPage() {
                     rel="noopener noreferrer"
                     className="btn-primary py-4 text-base flex justify-center gap-2 items-center"
                   >
-                    <span className="material-symbols-outlined">chat</span>
+                    <Icon name="chat" />
                     Message on WhatsApp
                   </a>
                   <button onClick={handleStartNew} className="btn-secondary py-3 text-sm">
@@ -771,7 +773,7 @@ function ToolPage() {
               <div className="max-w-lg mx-auto">
                 <div className="minimal-card p-10 border-amber-500/20 bg-amber-500/5 text-center space-y-6">
                   <div className="w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto border border-amber-500/20">
-                    <span className="material-symbols-outlined text-amber-400 text-3xl">warning</span>
+                    <Icon name="warning" className="text-amber-400 text-3xl" />
                   </div>
                   <div>
                     <h3 className="text-2xl font-bold tracking-tight mb-3">CV Unreadable</h3>
@@ -791,7 +793,7 @@ function ToolPage() {
               <div className="max-w-lg mx-auto">
                 <div className="minimal-card p-10 border-red-500/20 bg-red-500/5 text-center space-y-6">
                   <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto border border-red-500/20">
-                    <span className="material-symbols-outlined text-red-400 text-3xl">error</span>
+                    <Icon name="error" className="text-red-400 text-3xl" />
                   </div>
                   <div>
                     <h3 className="text-2xl font-bold tracking-tight mb-3">Something went wrong</h3>

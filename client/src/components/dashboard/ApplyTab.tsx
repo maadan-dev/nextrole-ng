@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from '../Icon';
 
 export default function ApplyTab() {
   const [checks, setChecks] = useState<boolean[]>([false, false, false, false, false]);
@@ -19,7 +20,7 @@ export default function ApplyTab() {
       <div className="minimal-card p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-accent-500 text-lg">checklist</span>
+            <Icon name="checklist" className="text-accent-500 text-lg" />
             <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Apply Ready Checklist</h3>
           </div>
           <span className={`text-xs font-black ${done === 5 ? 'text-emerald-400' : 'text-accent-500'}`}>{done}/5</span>
@@ -34,7 +35,7 @@ export default function ApplyTab() {
               <div className={`w-6 h-6 rounded-lg flex-shrink-0 flex items-center justify-center transition-all ${
                 checks[i] ? 'bg-emerald-500' : 'bg-white/10 border border-white/10'
               }`}>
-                {checks[i] && <span className="material-symbols-outlined text-white text-xs">check</span>}
+                {checks[i] && <Icon name="check" className="text-white text-xs" />}
               </div>
               <div>
                 <p className={`text-sm font-bold ${checks[i] ? 'text-emerald-300 line-through opacity-70' : 'text-white/70'}`}>{item.label}</p>
@@ -49,7 +50,7 @@ export default function ApplyTab() {
       <div className="minimal-card p-6 bg-gradient-to-br from-accent-500/5 to-transparent border-accent-500/15">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 bg-accent-500/15 rounded-xl flex items-center justify-center border border-accent-500/20">
-            <span className="material-symbols-outlined text-accent-500 text-xl">share</span>
+            <Icon name="share" className="text-accent-500 text-xl" />
           </div>
           <div>
             <p className="text-sm font-bold text-white">Share and earn credits</p>
@@ -57,7 +58,7 @@ export default function ApplyTab() {
           </div>
         </div>
         <div className="flex items-center gap-3 p-3 bg-white/[0.03] rounded-xl border border-white/5">
-          <span className="material-symbols-outlined text-white/20 text-base">link</span>
+          <Icon name="link" className="text-white/20 text-base" />
           <code className="text-xs text-accent-500 font-mono font-bold truncate flex-1">
             www.nextroleng.tech/tool?ref={localStorage.getItem('nr_user_id')?.slice(0, 8) || 'share'}
           </code>

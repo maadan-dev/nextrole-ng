@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import FeedbackModal from './FeedbackModal';
+import Icon from './Icon';
 import { getReferralLink } from '../utils/referral';
 
 interface UsageLimitScreenProps {
@@ -90,7 +91,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
               </div>
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-accent-500/10 flex items-center justify-center border border-accent-500/20 text-accent-500 flex-shrink-0">
-                  <span className="material-symbols-outlined text-2xl">group_add</span>
+                  <Icon name="group_add" className="text-2xl" />
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-white tracking-tight">Share with a friend</h3>
@@ -108,7 +109,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
                     : 'bg-accent-500 hover:bg-accent-400 text-white shadow-lg shadow-accent-500/20'
                 }`}
               >
-                <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
+                <Icon name={copied ? 'check' : 'content_copy'} className="text-base" />
                 {copied ? 'Copied!' : 'Copy Referral Link'}
               </button>
             </div>
@@ -125,7 +126,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 text-white/60 flex-shrink-0 group-hover:text-accent-500 group-hover:border-accent-500/20 transition-colors">
-                    <span className="material-symbols-outlined text-2xl">rate_review</span>
+                    <Icon name="rate_review" className="text-2xl" />
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-white tracking-tight">Rate your experience</h3>
@@ -138,7 +139,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
                 className="w-full md:w-auto py-3.5 px-8 bg-white/5 hover:bg-white/10 text-white rounded-xl font-bold text-sm transition-all border border-white/10 hover:border-accent-500/20 flex items-center justify-center gap-2 active:scale-[0.98]"
               >
                 Give Feedback
-                <span className="material-symbols-outlined text-base">arrow_forward</span>
+                <Icon name="arrow_forward" className="text-base" />
               </button>
             </div>
           </div>
@@ -152,7 +153,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
             </div>
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center border border-purple-500/20 text-purple-400 flex-shrink-0">
-                <span className="material-symbols-outlined text-2xl">credit_card</span>
+                <Icon name="credit_card" className="text-2xl" />
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white tracking-tight">Buy credits</h3>
@@ -162,7 +163,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
             
             {notifySubmitted ? (
               <div className="flex items-center gap-2 py-3 px-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                <span className="material-symbols-outlined text-emerald-400 text-lg">check_circle</span>
+                <Icon name="check_circle" className="text-emerald-400 text-lg" />
                 <span className="text-sm font-bold text-emerald-400">You're on the list! We'll notify you at launch.</span>
               </div>
             ) : (
@@ -182,7 +183,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
                   }`}
                 >
                   Notify Me
-                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  <Icon name="arrow_forward" className="text-base" />
                 </button>
               </div>
             )}
@@ -197,7 +198,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-sm font-medium text-white/30 hover:text-emerald-400 transition-colors"
           >
-            <span className="material-symbols-outlined text-base">chat</span>
+            <Icon name="chat" className="text-base" />
             Or message us on WhatsApp for manual top-up
           </a>
         </div>
@@ -213,7 +214,7 @@ export default function UsageLimitScreen({ userId, usageLimit, unlockedByFeedbac
               onClick={handleCopyId}
               className="ml-2 flex items-center gap-1 transition-all hover:text-white"
             >
-              <span className="material-symbols-outlined text-[14px]">content_copy</span>
+              <Icon name="content_copy" className="text-[14px]" />
               <span className="font-bold">Copy</span>
             </button>
           </div>

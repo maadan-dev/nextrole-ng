@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Icon from '../components/Icon';
 
 export default function AdminPage() {
   const [token, setToken] = useState<string>(
@@ -181,7 +182,7 @@ export default function AdminPage() {
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-accent-500 rounded-lg flex items-center justify-center">
-              <span className="material-symbols-outlined text-white font-bold text-lg">admin_panel_settings</span>
+              <Icon name="admin_panel_settings" className="text-white font-bold text-lg" />
             </div>
             <h1 className="text-xl font-bold tracking-tight">System Admin</h1>
           </div>
@@ -195,7 +196,7 @@ export default function AdminPage() {
         {/* Analytics Section */}
         <section className="animate-fade-up">
           <h2 className="text-xs font-bold tracking-[0.2em] uppercase text-white/40 mb-6 flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm">monitoring</span>
+            <Icon name="monitoring" className="text-sm" />
             System Analytics
           </h2>
           {analytics ? (
@@ -235,7 +236,7 @@ export default function AdminPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-xs font-bold tracking-[0.2em] uppercase text-white/40 flex items-center gap-2 mb-1">
-                <span className="material-symbols-outlined text-sm">person_search</span>
+                <Icon name="person_search" className="text-sm" />
                 User Directory
               </h2>
               <p className="text-[10px] text-white/20 font-bold uppercase tracking-widest">{users.length} Users Found</p>
@@ -247,13 +248,13 @@ export default function AdminPage() {
                   onClick={() => setViewLayout('grid')}
                   className={`p-1.5 rounded-lg transition-all ${viewLayout === 'grid' ? 'bg-accent-500 text-white' : 'text-white/40 hover:text-white/60'}`}
                 >
-                  <span className="material-symbols-outlined text-sm">grid_view</span>
+                  <Icon name="grid_view" className="text-sm" />
                 </button>
                 <button 
                   onClick={() => setViewLayout('list')}
                   className={`p-1.5 rounded-lg transition-all ${viewLayout === 'list' ? 'bg-accent-500 text-white' : 'text-white/40 hover:text-white/60'}`}
                 >
-                  <span className="material-symbols-outlined text-sm">format_list_bulleted</span>
+                  <Icon name="format_list_bulleted" className="text-sm" />
                 </button>
               </div>
               <button onClick={fetchUsers} className="text-[10px] bg-white/5 hover:bg-white/10 px-4 py-2 rounded-xl font-bold uppercase text-white/60 transition-all">
@@ -330,14 +331,14 @@ export default function AdminPage() {
           <div className="flex justify-between items-center mb-6">
             <div>
               <h2 className="text-xs font-bold tracking-[0.2em] uppercase text-white/40 flex items-center gap-2 mb-1">
-                <span className="material-symbols-outlined text-sm">terminal</span>
+                <Icon name="terminal" className="text-sm" />
                 System Logs
               </h2>
               <p className="text-[10px] text-white/20 font-bold uppercase tracking-widest">{logs.length} Lines Buffered</p>
             </div>
             <div className="flex items-center gap-3">
               <button onClick={copyLogs} className="text-[10px] bg-white/5 hover:bg-white/10 px-4 py-2 rounded-xl font-bold uppercase text-white/60 transition-all flex items-center gap-2">
-                <span className="material-symbols-outlined text-sm">content_copy</span>
+                <Icon name="content_copy" className="text-sm" />
                 Copy All
               </button>
               <button 
@@ -345,7 +346,7 @@ export default function AdminPage() {
                 disabled={fetchingLogs}
                 className="text-[10px] bg-accent-500 hover:bg-accent-400 text-white px-4 py-2 rounded-xl font-bold uppercase transition-all flex items-center gap-2 shadow-lg shadow-accent-500/20"
               >
-                <span className={`material-symbols-outlined text-sm ${fetchingLogs ? 'animate-spin' : ''}`}>sync</span>
+                <Icon name="sync" className={`text-sm ${fetchingLogs ? 'animate-spin' : ''}`} />
                 Sync
               </button>
             </div>
@@ -373,7 +374,7 @@ export default function AdminPage() {
               </div>
             ) : (
               <div className="h-full flex flex-col items-center justify-center opacity-20 text-center uppercase tracking-widest">
-                <span className="material-symbols-outlined text-5xl mb-4">database_off</span>
+                <Icon name="database_off" className="text-5xl mb-4" />
                 <span className="text-xs font-black">No Logs Available</span>
               </div>
             )}
@@ -397,7 +398,7 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <button onClick={() => setSelectedUser(null)} className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white transition-all">
-                  <span className="material-symbols-outlined">close</span>
+                  <Icon name="close" />
                 </button>
               </div>
 
@@ -442,7 +443,7 @@ export default function AdminPage() {
               {selectedUser.feedback && (
                 <div className="bg-emerald-500/5 border border-emerald-500/10 p-6 rounded-3xl mb-8">
                   <p className="text-[10px] font-black uppercase tracking-widest text-emerald-500/40 mb-3 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-sm">rate_review</span>
+                    <Icon name="rate_review" className="text-sm" />
                     User Feedback
                   </p>
                   <p className="text-sm text-white/80 italic font-medium leading-relaxed">

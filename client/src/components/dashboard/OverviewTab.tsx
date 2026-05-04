@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from '../Icon';
 import type { AnalysisResponse } from '../AnalysisResult';
 
 function SummaryCopyButton({ text }: { text: string }) {
@@ -23,9 +24,7 @@ function SummaryCopyButton({ text }: { text: string }) {
     <button onClick={handleCopy} title="Copy summary"
       className="ml-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all hover:bg-white/5 active:scale-95 flex-shrink-0"
     >
-      <span className={`material-symbols-outlined text-sm ${copied ? 'text-emerald-400' : 'text-white/25'}`}>
-        {copied ? 'check' : 'content_copy'}
-      </span>
+      <Icon name={copied ? 'check' : 'content_copy'} className={`text-sm ${copied ? 'text-emerald-400' : 'text-white/25'}`} />
       <span className={copied ? 'text-emerald-400' : 'text-white/25'}>{copied ? 'Copied!' : 'Copy'}</span>
     </button>
   );
@@ -37,7 +36,7 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
       {/* Executive Summary */}
       <div className="minimal-card p-5 md:p-6">
         <div className="flex items-center gap-2 mb-3">
-          <span className="material-symbols-outlined text-accent-500 text-lg">auto_awesome</span>
+          <Icon name="auto_awesome" className="text-accent-500 text-lg" />
           <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Executive Summary</h3>
           <SummaryCopyButton text={data.tailored_summary} />
         </div>
@@ -50,7 +49,7 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
       {data.honest_advice && (
         <div className="minimal-card p-5 border-l-4 border-amber-500/50 bg-amber-500/[0.03]">
           <div className="flex items-center gap-2 mb-3">
-            <span className="material-symbols-outlined text-amber-400 text-lg">gpp_maybe</span>
+            <Icon name="gpp_maybe" className="text-amber-400 text-lg" />
             <h3 className="text-sm font-bold uppercase tracking-widest text-amber-400/80">Honest Take</h3>
             <SummaryCopyButton text={data.honest_advice} />
           </div>
@@ -101,13 +100,13 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
       {data.strategy?.key_strengths && data.strategy.key_strengths.length > 0 && (
         <div className="minimal-card p-5">
           <div className="flex items-center gap-2 mb-4">
-            <span className="material-symbols-outlined text-accent-500 text-lg">bolt</span>
+            <Icon name="bolt" className="text-accent-500 text-lg" />
             <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Core Strengths</h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {data.strategy!.key_strengths.map((s, i) => (
               <div key={i} className="flex items-start gap-2 p-3 bg-white/[0.02] rounded-lg border border-white/5">
-                <span className="material-symbols-outlined text-accent-500 text-base mt-0.5">verified</span>
+                <Icon name="verified" className="text-accent-500 text-base mt-0.5" />
                 <p className="text-sm text-white/60 font-medium">{s}</p>
               </div>
             ))}
@@ -126,7 +125,7 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
           className="btn-primary !py-2.5 !px-6 !text-xs flex items-center gap-2 shadow-lg shadow-accent-500/20"
         >
           View Optimized CV
-          <span className="material-symbols-outlined text-sm">arrow_forward</span>
+          <Icon name="arrow_forward" className="text-sm" />
         </button>
       </div>
     </div>
@@ -139,7 +138,7 @@ function StratCard({ label, value, icon, span, highlight }: {
   return (
     <div className={`metric-card ${span ? 'md:col-span-2 lg:col-span-1' : ''} ${highlight ? 'border-amber-500/30' : ''}`}>
       <div className="flex items-center gap-1.5 mb-1">
-        <span className="material-symbols-outlined text-accent-500 text-sm">{icon}</span>
+        <Icon name={icon} className="text-accent-500 text-sm" />
         <span className="metric-label !mb-0">{label}</span>
       </div>
       <p className={`text-sm font-semibold capitalize ${highlight ? 'text-amber-400' : 'text-white/70'}`}>
