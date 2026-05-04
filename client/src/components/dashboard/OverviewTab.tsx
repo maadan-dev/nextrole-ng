@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Icon from '../Icon';
+import Icon, { type IconName } from '../Icon';
 import type { AnalysisResponse } from '../AnalysisResult';
 
 function SummaryCopyButton({ text }: { text: string }) {
@@ -133,7 +133,7 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
 }
 
 function StratCard({ label, value, icon, span, highlight }: {
-  label: string; value?: string; icon: string; span?: boolean; highlight?: boolean;
+  label: string; value?: string; icon: IconName; span?: boolean; highlight?: boolean;
 }) {
   return (
     <div className={`metric-card ${span ? 'md:col-span-2 lg:col-span-1' : ''} ${highlight ? 'border-amber-500/30' : ''}`}>

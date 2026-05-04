@@ -720,7 +720,7 @@ function ToolPage() {
                   </div>
 
                   <div className="w-20 h-20 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-accent-500/20">
-                    <Icon name="model_training" className="text-accent-500 text-4xl animate-pulse" />
+                    <Icon name="refresh" className="text-accent-500 text-4xl animate-pulse" />
                   </div>
 
                   <h3 className="text-xl md:text-2xl font-bold text-white mb-3 tracking-tight">
