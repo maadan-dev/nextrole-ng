@@ -33,6 +33,48 @@ function SummaryCopyButton({ text }: { text: string }) {
 export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisResponse; onNavigateToCV: () => void }) {
   return (
     <div className="space-y-6 animate-fade-up">
+      {/* Transformation Impact - New Section */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="minimal-card p-5 md:p-6 bg-accent-500/[0.03] border-accent-500/20">
+          <div className="flex items-center gap-2 mb-4">
+            <Icon name="model_training" className="text-accent-500 text-lg" />
+            <h3 className="text-sm font-bold uppercase tracking-widest text-white/50">Transformation Impact</h3>
+          </div>
+          <div className="flex items-end justify-between">
+            <div className="space-y-1">
+              <p className="text-3xl font-black text-white">{data.improved_bullet_points.length}</p>
+              <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Optimized Bullet Points</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-black text-emerald-400">+{data.ats_readability_score - 20}%</p>
+              <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">ATS Visibility Boost</p>
+            </div>
+          </div>
+          <div className="mt-6 p-3 bg-white/5 rounded-xl border border-white/5">
+            <p className="text-[11px] font-medium text-white/40 italic">
+              "We've shifted your narrative from <span className="text-red-400/60 font-bold">tasks performed</span> to <span className="text-emerald-400 font-bold">results achieved</span>."
+            </p>
+          </div>
+        </div>
+
+        {/* Alignment Gap Insight */}
+        <div className="minimal-card p-5 md:p-6 border-l-4 border-l-red-500/40 bg-red-500/[0.02]">
+          <div className="flex items-center gap-2 mb-4">
+            <Icon name="error_outline" className="text-red-400 text-lg" />
+            <h3 className="text-sm font-bold uppercase tracking-widest text-red-400/60">The Alignment Gap</h3>
+          </div>
+          <p className="text-sm text-white/60 font-medium leading-relaxed mb-4">
+            {data.match_score < 70 
+              ? `Recruiters for ${targetRole || 'this role'} will likely find your CV ${data.strategy?.alignment?.toLowerCase() || 'misaligned'}. The main gap is your ${data.strategy?.bullet_focus?.toLowerCase() || 'lack of quantifiable impact'}.`
+              : `Your alignment is strong, but there's still room to sharpen your ${data.strategy?.narrative_angle?.toLowerCase() || 'professional story'}.`}
+          </p>
+          <div className="flex items-center gap-2 text-[10px] font-bold text-accent-500 uppercase tracking-widest">
+            <Icon name="lightbulb" className="text-xs" />
+            Scroll to Bullets to see the fix
+          </div>
+        </div>
+      </div>
+
       {/* Executive Summary */}
       <div className="minimal-card p-5 md:p-6">
         <div className="flex items-center gap-2 mb-3">

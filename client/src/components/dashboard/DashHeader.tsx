@@ -37,9 +37,12 @@ export default function DashHeader({ data, targetRole, onShare, onCopy, onStartN
           </div>
           <div>
             <p className={`text-sm font-bold uppercase tracking-widest ${scoreColor}`}>{status}</p>
-            <p className="text-[10px] text-white/30 font-bold uppercase tracking-wider mt-1">{targetRole || 'General'}</p>
-            {data.strategy?.confidence_score != null && (
-              <p className="text-[10px] text-white/25 font-medium mt-1">Confidence: <span className="text-accent-500 font-bold">{data.strategy.confidence_score}%</span></p>
+            <p className="text-[10px] text-white/30 font-bold uppercase tracking-wider mt-1">{targetRole || 'General Health Check'}</p>
+            {data.match_score < 70 && (
+              <div className="mt-2 px-2 py-1 bg-red-500/10 border border-red-500/20 rounded-md inline-flex items-center gap-1.5 animate-pulse">
+                <Icon name="link_off" className="text-[10px] text-red-400" />
+                <span className="text-[9px] font-black uppercase tracking-widest text-red-400">Alignment Gap Detected</span>
+              </div>
             )}
           </div>
         </div>

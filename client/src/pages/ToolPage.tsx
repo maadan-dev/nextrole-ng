@@ -12,15 +12,32 @@ type InputMode = 'file' | 'paste'
 
 type RoleOption = { value: string; label: string; icon: IconName }
 
-const LOADING_MESSAGES = [
-  "Reading your CV...",
-  "Extracting your experience and achievements...",
-  "Analysing job requirements...",
-  "Matching your profile to the role...",
-  "Rewriting your bullet points...",
-  "Building your tailored CV...",
-  "Almost done..."
+const LOADING_STEPS = [
+  { id: 'extracting', label: "Extracting your CV", status: 'pending' },
+  { id: 'understanding', label: "Understanding your experience", status: 'pending' },
+  { id: 'matching', label: "Matching to Nigerian job requirements", status: 'pending' },
+  { id: 'rewriting', label: "Rewriting your bullet points", status: 'pending' },
+  { id: 'calculating', label: "Calculating your match score", status: 'pending' }
 ];
+
+const SAMPLE_CV = `ADEOLA OJO
+Lagos, Nigeria | +234 800 000 0000 | adeola.ojo@email.com
+
+EXPERIENCE
+Social Media Executive | Creative Agency Lagos | 2021 – Present
+- Managed social media accounts for the company
+- Created graphics using Canva
+- Responded to customer comments and DMs
+- Posted on social media and ran ads for the company
+
+Education
+B.Sc. Mass Communication | University of Lagos | 2020
+
+Skills
+- Social Media Management
+- Content Creation
+- Customer Service
+- Basic Graphic Design`;
 
 const ROLES_POPULAR: RoleOption[] = [
   { value: "graduate-trainee", label: "Graduate Trainee", icon: "school" },
@@ -46,7 +63,7 @@ const ROLES = [...ROLES_POPULAR, ...ROLES_ALL, ...ROLES_OTHER];
 
 function ToolPage() {
   const [currentStep, setCurrentStep] = useState<Step>('UPLOAD')
-  const [inputMode, setInputMode] = useState<InputMode>('file')
+  const [inputMode, setInputMode] = useState<InputMode>('paste') // Default to paste
   const [file, setFile] = useState<File | null>(null)
   const [pastedText, setPastedText] = useState('')
   const [jobDescription, setJobDescription] = useState('')
@@ -55,7 +72,8 @@ function ToolPage() {
   const [result, setResult] = useState<AnalysisResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [hasCompletedAnalysis, setHasCompletedAnalysis] = useState(false)
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [isFormStarted, setIsFormStarted] = useState(false)
+  const [loadingStepIdx, setLoadingStepIdx] = useState(0)
 
 
 
@@ -123,31 +141,30 @@ function ToolPage() {
   useEffect(() => {
     let interval: any;
     if (loading) {
-      setLoadingMessageIdx(0);
+      setLoadingStepIdx(0);
       setLoadingProgress(0);
       phaseRef.current = 'phase1';
 
       interval = setInterval(() => {
         setLoadingProgress((prev) => {
-          const max = phaseRef.current === 'phase1' ? 45 : 95;
+          const max = phaseRef.current === 'phase1' ? 40 : 95;
           let newProgress = prev;
           if (prev < max) {
-            newProgress = prev + (max - prev) * 0.05 + 0.3; // Eases towards max
+            newProgress = prev + (max - prev) * 0.05 + 0.3;
           }
           
           let newIdx = 0;
           if (newProgress > 15) newIdx = 1;
           if (newProgress > 30) newIdx = 2;
           if (phaseRef.current === 'phase2') {
-             if (newProgress > 50) newIdx = 3;
-             if (newProgress > 65) newIdx = 4;
-             if (newProgress > 80) newIdx = 5;
+             if (newProgress > 55) newIdx = 3;
+             if (newProgress > 80) newIdx = 4;
           }
-          setLoadingMessageIdx(newIdx);
+          setLoadingStepIdx(newIdx);
 
           return newProgress;
         });
-      }, 500);
+      }, 600);
     }
     return () => clearInterval(interval);
   }, [loading]);
@@ -213,7 +230,24 @@ function ToolPage() {
     setResult(null);
     setError(null);
     setLoading(false);
+    setIsFormStarted(false);
     localStorage.removeItem('nr_last_analysis_result');
+  }
+
+  const handleUseSample = () => {
+    setInputMode('paste');
+    setPastedText(SAMPLE_CV);
+    setIsFormStarted(true);
+    // Smooth scroll to advanced options
+    setTimeout(() => {
+      document.getElementById('advanced-options')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  }
+
+  const onCVInput = () => {
+    if (!isFormStarted) {
+      setIsFormStarted(true);
+    }
   }
 
   const handleSubmit = async () => {
@@ -305,19 +339,17 @@ function ToolPage() {
             const data = JSON.parse(trimmedLine.slice(6));
 
             if (currentEvent === "phase1_complete") {
-              // Extraction complete - Update UI immediately
-              setLoadingMessageIdx(ROLES.findIndex(r => r.value === targetRole) >= 0 ? 3 : 2); // Transition to Analysing role fit
+              setLoadingStepIdx(2);
               setLoadingProgress(45);
               phaseRef.current = 'phase2';
               console.log("Phase 1 Complete:", data);
             } else if (currentEvent === "phase2_complete") {
-              // Strategy & Generation complete
               setResult(data);
               setHasCompletedAnalysis(true);
               incrementUsage();
-              // Re-fetch usage state slightly after to ensure DB is updated
               setTimeout(() => fetchUsage(), 1500);
               setLoadingProgress(100);
+              setLoadingStepIdx(LOADING_STEPS.length - 1);
             } else if (currentEvent === "error") {
               if (data.error === "free_limit_reached") {
                 throw new Error("free_limit_reached");
@@ -340,14 +372,7 @@ function ToolPage() {
     }
   }
 
-  // Step indicator
-  const steps: { key: Step; label: string; num: number }[] = [
-    { key: 'UPLOAD', label: 'Upload', num: 1 },
-    { key: 'ROLE_JD', label: 'Role & JD', num: 2 },
-    { key: 'RESULTS', label: 'Results', num: 3 },
-  ];
-  const stepOrder: Step[] = ['UPLOAD', 'ROLE_JD', 'RESULTS'];
-  const currentIdx = stepOrder.indexOf(currentStep);
+
 
   return (
     <div className="min-h-screen bg-charcoal-900 text-white font-sans">
@@ -371,30 +396,6 @@ function ToolPage() {
                 <span className="text-white">{creditsLeft}</span> <span className="hidden sm:inline">{creditsLeft === 1 ? 'credit' : 'credits'} left</span>
               </div>
             )}
-            
-            {(currentStep === 'LIMIT' || currentStep === 'RESULTS' || currentStep === 'ROLE_JD' || currentStep === 'UPLOAD') && (
-              <div className="step-indicator">
-                {steps.map((step, idx) => (
-              <div key={step.key} className="flex items-center gap-2">
-                <div className={`step-dot ${
-                  idx < currentIdx ? 'step-dot-complete' :
-                  idx === currentIdx ? 'step-dot-active' :
-                  'step-dot-pending'
-                }`}>
-                  {idx < currentIdx ? (
-                    <Icon name="check" className="text-xs" />
-                  ) : step.num}
-                </div>
-                <span className={`hidden md:inline text-[10px] font-bold uppercase tracking-widest ${
-                  idx <= currentIdx ? 'text-white/60' : 'text-white/20'
-                }`}>{step.label}</span>
-                {idx < steps.length - 1 && (
-                  <div className={`step-line ${idx < currentIdx ? 'step-line-active' : 'step-line-pending'}`}></div>
-                )}
-              </div>
-            ))}
-              </div>
-            )}
           </div>
         </div>
       </header>
@@ -406,346 +407,202 @@ function ToolPage() {
           <UsageLimitScreen userId={userId} usageLimit={usageLimit} unlockWithFeedback={unlockWithFeedback} unlockedByFeedback={unlockedByFeedback} />
         )}
 
-        {/* ─── STEP 1: UPLOAD ─── */}
+        {/* ─── HERO TOOL BLOCK ─── */}
         {currentStep === 'UPLOAD' && (
-          <div className="animate-fade-up space-y-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">Upload your CV</h2>
-              <p className="text-white/40 text-base font-medium">Upload a PDF, DOCX, or paste your CV text to get started.</p>
-            </div>
-
-            {/* Input mode toggle */}
-            <div className="flex justify-center mb-6">
-              <div className="flex p-1 bg-white/5 rounded-xl border border-white/10">
-                <button
-                  onClick={() => setInputMode('file')}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                    inputMode === 'file'
-                      ? 'bg-accent-500 text-white shadow-md'
-                      : 'text-white/40 hover:text-white/60'
-                  }`}
-                >
-                  <Icon name="upload_file" className="text-sm" />
-                  PDF / DOCX
-                </button>
-                <button
-                  onClick={() => setInputMode('paste')}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                    inputMode === 'paste'
-                      ? 'bg-accent-500 text-white shadow-md'
-                      : 'text-white/40 hover:text-white/60'
-                  }`}
-                >
-                  <Icon name="content_paste" className="text-sm" />
-                  Paste Text
-                </button>
+          <div className="animate-fade-up space-y-12 max-w-4xl mx-auto">
+            <div className="text-center mb-4">
+              <h2 className="text-4xl md:text-6xl font-black tracking-tight mb-6">Check your CV score in under 2 minutes</h2>
+              <div className="flex flex-wrap justify-center gap-4 text-[10px] md:text-xs font-bold uppercase tracking-widest text-white/40">
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                  <Icon name="lock" className="text-accent-500" /> Not stored
+                </span>
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                  <Icon name="bolt" className="text-amber-400" /> No signup
+                </span>
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                  <Icon name="public" className="text-blue-400" /> Built for Nigerian jobs
+                </span>
               </div>
             </div>
 
-            {inputMode === 'file' ? (
-              <div className="minimal-card p-8 md:p-12">
-                <div
-                  className={`relative transition-all duration-300 group overflow-hidden rounded-2xl ${
-                    isDragging ? 'ring-2 ring-accent-500/40 scale-[1.01]' : file ? 'ring-2 ring-accent-500/20' : ''
-                  }`}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                >
-                  <input
-                    type="file"
-                    accept=".pdf,.docx"
-                    title=""
-                    onChange={handleFileChange}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30"
-                  />
-                  <div className={`p-10 md:p-16 border-2 border-dashed rounded-2xl text-center relative overflow-hidden transition-all ${
-                    isDragging ? 'bg-accent-500/10 border-accent-500/40' :
-                    file ? 'bg-accent-500/5 border-accent-500/30' :
-                    'bg-white/[0.02] border-white/10 group-hover:bg-white/[0.04] group-hover:border-accent-500/30'
-                  }`}>
-                    {/* Upload Animation Overlay */}
-                    <div className={`absolute top-0 left-0 h-full bg-accent-500 z-10 transition-all duration-500 ease-out flex items-center justify-center overflow-hidden ${showUploadAnim ? 'w-full opacity-100' : 'w-0 opacity-0'}`}>
-                      <div className="w-full h-full absolute inset-0 flex items-center justify-center min-w-[300px]">
-                        <Icon name="check_circle" className="text-white text-6xl drop-shadow-md" />
-                      </div>
-                    </div>
-
-                    <div className="relative z-0">
-                      <Icon 
-                        name={file ? 'task_alt' : 'cloud_upload'} 
-                        className={`text-5xl md:text-6xl mb-4 block transition-transform group-hover:scale-110 ${file ? 'text-accent-500' : 'text-white/20'}`} 
-                      />
-                      <p className="text-base md:text-lg font-bold text-white mb-1 leading-tight px-2 truncate">
-                        {file ? file.name : 'Drop your CV here or click to browse'}
-                      </p>
-                      <p className="text-xs text-white/30 font-semibold uppercase tracking-widest mt-2">
-                        {file ? 'Click to replace' : 'PDF or DOCX format'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <p className="text-xs text-white/25 font-medium mt-4 text-center">🔒 Your CV file is not stored. Analysis results are cached temporarily and deleted within 24 hours.</p>
-              </div>
-            ) : (
-              <div className="minimal-card p-8 md:p-12">
+            <div className="space-y-6">
+              {/* Option A: Paste CV (Primary) */}
+              <div className="minimal-card p-6 md:p-8 bg-white/[0.03] border-white/10 focus-within:border-accent-500/50 transition-all">
+                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-4 block">Paste your CV here (fastest)</label>
                 <textarea
-                  rows={14}
-                  className="input-field text-sm font-medium leading-relaxed resize-none"
-                  placeholder="Paste your full CV text here...&#10;&#10;Include your name, contact info, work experience, education, and skills."
+                  rows={8}
+                  className="w-full bg-transparent border-none focus:ring-0 text-sm font-medium leading-relaxed resize-none p-0 placeholder:text-white/10"
+                  placeholder="Include your name, experience, education, and skills..."
                   value={pastedText}
-                  onChange={(e) => setPastedText(e.target.value)}
+                  onChange={(e) => {
+                    setPastedText(e.target.value);
+                    onCVInput();
+                  }}
                 />
-                <div className="flex justify-between items-center mt-3">
-                  <p className="text-xs text-white/25 font-medium">🔒 Your CV file is not stored. Results are cached temporarily.</p>
-                  <span className={`text-[10px] font-bold tracking-widest uppercase ${
+                <div className="flex justify-end mt-4">
+                  <span className={`text-[10px] font-black tracking-widest uppercase ${
                     pastedText.trim().length >= 100 ? 'text-accent-500' : 'text-white/20'
                   }`}>
-                    {pastedText.trim().length >= 100 ? '✓ Ready' : `${pastedText.length} chars (min 100)`}
+                    {pastedText.trim().length >= 100 ? '✓ CV Loaded' : `${pastedText.length} chars (min 100)`}
                   </span>
                 </div>
               </div>
-            )}
 
-            {/* Continue button */}
-            <div className="flex justify-center pt-4">
-              <button
-                onClick={handleContinueToRoleJD}
-                className="btn-primary text-base px-12 py-4 gap-3"
-              >
-                Continue
-                <Icon name="arrow_forward" className="text-lg" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {currentStep === 'ROLE_JD' && (
-          <div className="animate-fade-up space-y-10">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">
-                {showAdvanced ? 'Specific Job Optimization' : 'Ready for the Straight Talk?'}
-              </h2>
-              <p className="text-white/40 text-base font-medium">
-                {showAdvanced 
-                  ? "Select your target role and paste the job description below." 
-                  : "Get an honest analysis of your CV now, or optimize it for a specific role."}
-              </p>
-            </div>
-
-            {!showAdvanced ? (
-              <div className="space-y-12 animate-fade-up">
-                <div className="flex flex-col items-center gap-5">
-                  <button
-                    onClick={handleSubmit}
-                    className="btn-primary w-full py-6 text-lg gap-4 shadow-xl shadow-accent-500/10 hover:shadow-accent-500/20 active:scale-[0.98]"
+              {/* Option B: Upload File (Secondary) */}
+              <div className="flex flex-col md:flex-row gap-6 items-center">
+                <div className="flex-1 w-full">
+                  <div 
+                    className={`relative border-2 border-dashed rounded-2xl p-6 transition-all group ${
+                      file ? 'bg-accent-500/5 border-accent-500/30' : 'bg-white/[0.01] border-white/5 hover:border-white/20'
+                    }`}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
                   >
-                    <Icon name="bolt" className="text-2xl text-amber-400" />
-                    Get My Honest Take Now (Fast)
-                  </button>
-                  <span className="text-[10px] text-white/30 font-medium">
-                    By clicking, you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
-                  </span>
-                </div>
-                
-                <div className="text-center py-4">
-                  <button 
-                    onClick={() => setShowAdvanced(true)}
-                    className="text-white/40 hover:text-white/60 text-sm font-bold underline underline-offset-8 decoration-white/10 hover:decoration-accent-500/40 transition-all flex items-center justify-center gap-2 mx-auto min-h-[44px]"
-                  >
-                    <Icon name="tune" className="text-sm" />
-                    Optimize for a specific job (Recommended for 2x better results)
-                  </button>
-                </div>
-
-                <div className="flex justify-center pt-8">
-                  <button
-                    onClick={handleBackToUpload}
-                    className="btn-secondary gap-2 text-xs opacity-40 hover:opacity-100 py-2"
-                  >
-                    <Icon name="arrow_back" className="text-sm" />
-                    Back to Upload
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="animate-fade-in space-y-10">
-                {/* Role Grid */}
-                <div>
-                  <label className="text-xs font-bold text-white/50 uppercase tracking-widest block mb-4">Role Category</label>
-                  <div className="flex flex-wrap gap-3">
-                    {/* Popular */}
-                    <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mb-1">— Popular —</div>
-                    {ROLES_POPULAR.map((role) => (
-                      <button
-                        key={role.value}
-                        onClick={() => setTargetRole(role.value)}
-                        className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
-                      >
-                        <Icon name={role.icon} className="text-base" />
-                        {role.label}
-                      </button>
-                    ))}
-
-                    {/* All Roles */}
-                    <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— All Roles —</div>
-                    {ROLES_ALL.map((role) => (
-                      <button
-                        key={role.value}
-                        onClick={() => setTargetRole(role.value)}
-                        className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
-                      >
-                        <Icon name={role.icon} className="text-base" />
-                        {role.label}
-                      </button>
-                    ))}
-
-                    {/* Other */}
-                    <div className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-white/20 mt-2 mb-1">— Other —</div>
-                    {ROLES_OTHER.map((role) => (
-                      <button
-                        key={role.value || '__other'}
-                        onClick={() => setTargetRole(role.value)}
-                        className={`role-chip ${targetRole === role.value ? 'role-chip-active' : ''}`}
-                      >
-                        <Icon name={role.icon} className="text-base" />
-                        {role.label}
-                      </button>
-                    ))}
-                  </div>
-                  {/* Role Intelligence Nudge */}
-                  {targetRole === '' ? (
-                    <div className="mt-4 p-4 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-3">
-                      <Icon name="lightbulb" className="text-amber-400 text-lg mt-0.5 flex-shrink-0" />
-                      <div>
-                        <p className="text-sm font-bold text-amber-300/90 mb-1">You're using generic mode</p>
-                        <p className="text-xs text-white/40 font-medium leading-relaxed">
-                          Picking a specific role unlocks <span className="text-white/60 font-bold">industry-specific intelligence</span> — tailored keywords, recruiter insights, NYSC framing rules, and formatting standards for your sector.
-                        </p>
+                    <input
+                      type="file"
+                      accept=".pdf,.docx"
+                      onChange={(e) => {
+                        handleFileChange(e);
+                        onCVInput();
+                      }}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    />
+                    <div className="flex items-center gap-4">
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${file ? 'bg-accent-500/20 text-accent-500' : 'bg-white/5 text-white/20'}`}>
+                        <Icon name={file ? 'task_alt' : 'cloud_upload'} className="text-xl" />
+                      </div>
+                      <div className="flex-1 truncate">
+                        <p className="text-xs font-bold text-white mb-0.5 truncate">{file ? file.name : 'Or upload your CV'}</p>
+                        <p className="text-[10px] font-bold text-white/20 uppercase tracking-widest">{file ? 'Click to replace' : 'PDF / DOCX'}</p>
                       </div>
                     </div>
-                  ) : (
-                    <p className="mt-3 text-[10px] text-white/25 font-medium flex items-center gap-1.5">
-                      <Icon name="check_circle" className="text-accent-500 text-xs" />
-                      Role-specific intelligence will be applied to your analysis.
-                    </p>
-                  )}
+                  </div>
                 </div>
 
-                {/* JD Input */}
-                <div>
-                  <div className="flex justify-between items-center mb-4">
-                    <label className="text-xs font-bold text-white/50 uppercase tracking-widest block">Job Description</label>
-                    <span className={`text-[10px] font-bold tracking-widest uppercase ${
-                      jobDescription.length >= 5000 ? 'text-red-400' : 'text-white/20'
-                    }`}>
-                      {jobDescription.length} / 5000
-                    </span>
-                  </div>
-                  <textarea
-                    rows={6}
-                    maxLength={5000}
-                    className="input-field text-sm font-medium leading-relaxed resize-none"
-                    placeholder="Paste the job description for best results, or leave blank for a general optimization..."
-                    value={jobDescription}
-                    onChange={(e) => setJobDescription(e.target.value)}
-                  />
-                  {!jobDescription.trim() && (
-                    <div className="mt-3 p-3 bg-amber-500/5 border border-amber-500/15 rounded-xl flex items-start gap-2.5">
-                      <Icon name="info" className="text-amber-400 text-sm mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-white/40 font-medium leading-relaxed">
-                        <span className="text-amber-300/80 font-bold">Optional but recommended.</span> Adding a real job description produces significantly more accurate keyword matching and tailored bullet points.
-                      </p>
+                {/* Option C: Sample CV */}
+                <button 
+                  onClick={handleUseSample}
+                  className="w-full md:w-auto px-8 py-6 rounded-2xl bg-[#1A1D24] border border-white/5 hover:border-accent-500/30 text-white/60 hover:text-white transition-all flex flex-col items-center justify-center gap-1 group"
+                >
+                  <Icon name="history_edu" className="text-xl group-hover:scale-110 transition-transform" />
+                  <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">Try with sample CV</span>
+                </button>
+              </div>
+
+              {/* Inline Advanced Options (Progressive Disclosure) */}
+              {isFormStarted && (
+                <div id="advanced-options" className="animate-fade-in pt-8 border-t border-white/5 space-y-10">
+                  {/* Role Selection */}
+                  <div className="space-y-6">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-white/30 block text-center">Select your target role:</label>
+                    <div className="flex flex-wrap justify-center gap-3">
+                      {ROLES.map((role) => (
+                        <button
+                          key={role.value}
+                          onClick={() => setTargetRole(role.value)}
+                          className={`role-chip !px-6 !py-3 !text-xs ${targetRole === role.value ? 'role-chip-active scale-105' : 'bg-[#1A1D24]'}`}
+                        >
+                          <Icon name={role.icon} className="text-base" />
+                          {role.label}
+                        </button>
+                      ))}
                     </div>
-                  )}
-                </div>
-
-                {/* Error display */}
-                {error && error !== 'free_limit_reached' && error !== 'unreadable_cv' && (
-                  <div className="minimal-card p-5 border-red-500/30 bg-red-500/5 flex items-start gap-3">
-                    <Icon name="report" className="text-red-400 text-xl" />
-                    <div className="text-sm font-bold text-red-300">{error}</div>
                   </div>
-                )}
 
-                {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-4 justify-between pt-2">
-                  <button
-                    onClick={() => setShowAdvanced(false)}
-                    disabled={loading}
-                    className="btn-secondary gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Icon name="close" className="text-sm" />
-                    Cancel
-                  </button>
-                  <div className="flex flex-col items-center sm:items-end">
+                  {/* Optional JD */}
+                  <div className="max-w-2xl mx-auto space-y-4">
+                    <div className="flex justify-between items-center">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-white/30">Paste Job Description (Optional but recommended)</label>
+                      <span className="text-[9px] font-bold text-accent-500/50 uppercase tracking-widest">+ Accuracy boost</span>
+                    </div>
+                    <textarea
+                      rows={4}
+                      className="input-field text-sm font-medium leading-relaxed bg-[#1A1D24]/50 border-white/5"
+                      placeholder="Paste the job you're applying for..."
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Run Full Analysis CTA */}
+                  <div className="flex flex-col items-center gap-6 pt-4">
                     <button
                       onClick={handleSubmit}
-                      className="btn-primary text-base px-10 py-4 gap-3"
+                      disabled={loading}
+                      className="btn-primary w-full md:w-[400px] py-6 text-xl gap-4 shadow-2xl shadow-accent-500/20 active:scale-[0.98]"
                     >
-                      {loading ? (
-                        <>
-                          <Icon name="sync" className="text-lg animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          <Icon name="architecture" className="text-lg" />
-                          Tailor My CV for This Role
-                        </>
-                      )}
+                      <Icon name="architecture" className="text-2xl" />
+                      Run Full Analysis →
                     </button>
-                    <span className="text-[10px] text-white/30 font-medium mt-3">
-                      By clicking 'Tailor My CV for This Role', you agree to our <a href="/terms" target="_blank" className="underline hover:text-accent-500 transition-colors">Terms</a>.
+                    <span className="text-[10px] text-white/20 font-bold uppercase tracking-widest">
+                      Results ready in ~45 seconds
                     </span>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 
-        {/* ─── STEP 3: RESULTS ─── */}
+        {/* ─── STEP 3: RESULTS & LOADING ─── */}
         {currentStep === 'RESULTS' && (
           <div className="animate-fade-up">
             {loading ? (
-              <div className="flex flex-col items-center justify-center min-h-[60vh] max-w-xl mx-auto">
-                <div className="minimal-card p-10 md:p-16 text-center w-full relative overflow-hidden animate-scale-in">
-                  {/* Progress bar */}
-                  <div className="absolute top-0 left-0 w-full h-1 bg-white/5">
-                    <div
+              <div className="flex flex-col items-center justify-center min-h-[70vh] max-w-2xl mx-auto">
+                <div className="w-full text-center space-y-12">
+                  <div className="space-y-4">
+                    <h3 className="text-3xl md:text-5xl font-black text-white tracking-tight">Analyzing your CV...</h3>
+                    <p className="text-white/40 font-bold uppercase tracking-widest text-[10px] md:text-xs">
+                      This usually takes 30–60 seconds
+                    </p>
+                  </div>
+
+                  {/* Progressive Checklist */}
+                  <div className="max-w-md mx-auto space-y-6 text-left">
+                    {LOADING_STEPS.map((step, idx) => {
+                      const isActive = idx === loadingStepIdx;
+                      const isComplete = idx < loadingStepIdx;
+                      return (
+                        <div 
+                          key={step.id} 
+                          className={`flex items-center gap-4 transition-all duration-500 ${
+                            isComplete ? 'opacity-100' : isActive ? 'opacity-100 scale-105' : 'opacity-20'
+                          }`}
+                        >
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-all ${
+                            isComplete ? 'bg-accent-500/20 border-accent-500 text-accent-500' :
+                            isActive ? 'bg-white/5 border-accent-500 animate-pulse text-accent-500' :
+                            'bg-white/5 border-white/10 text-white/20'
+                          }`}>
+                            {isComplete ? <Icon name="check" className="text-lg" /> : <div className={`w-2 h-2 rounded-full ${isActive ? 'bg-accent-500 shadow-[0_0_10px_#14B8A6]' : 'bg-white/20'}`} />}
+                          </div>
+                          <span className={`text-base md:text-lg font-bold ${isActive ? 'text-white' : 'text-white/40'}`}>
+                            {step.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Progress Bar (Subtle) */}
+                  <div className="max-w-md mx-auto h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div 
                       className="h-full bg-accent-500 transition-all duration-700 ease-out shadow-[0_0_15px_rgba(20,184,166,0.4)]"
                       style={{ width: `${loadingProgress}%` }}
-                    ></div>
+                    />
                   </div>
 
-                  <div className="w-20 h-20 bg-accent-500/10 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-accent-500/20">
-                    <Icon name="refresh" className="text-accent-500 text-4xl animate-pulse" />
-                  </div>
-
-                  <h3 className="text-xl md:text-2xl font-bold text-white mb-3 tracking-tight">
-                    {LOADING_MESSAGES[loadingMessageIdx]}
-                  </h3>
-                  {loadingMessageIdx === LOADING_MESSAGES.length - 1 && (
-                    <p className="text-sm text-accent-500 font-semibold mb-6 animate-fade-up">
-                      This can take up to 2 minutes — your CV is being carefully tailored.
+                  {/* Psychological Nudge */}
+                  <div className="pt-8 animate-fade-up">
+                    <p className="text-sm font-bold text-accent-500/80 italic">
+                      "Most people drop here. Stay — your result is worth it."
                     </p>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-4 mt-8">
-                    <div className="p-4 bg-white/[0.03] rounded-xl border border-white/5 flex flex-col items-center">
-                      <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1">Status</span>
-                      <span className="text-xs font-bold text-accent-500 uppercase">Active</span>
-                    </div>
-                    <div className="p-4 bg-white/[0.03] rounded-xl border border-white/5 flex flex-col items-center">
-                      <span className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1">Progress</span>
-                      <span className="text-xs font-bold text-accent-500">{Math.round(loadingProgress)}%</span>
-                    </div>
                   </div>
 
                   <button 
                     onClick={handleCancel}
-                    className="mt-8 px-6 py-2 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 text-[10px] font-bold uppercase tracking-widest text-white/40 transition-all flex items-center gap-2 mx-auto"
+                    className="px-6 py-3 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 text-[10px] font-bold uppercase tracking-widest text-white/30 transition-all flex items-center gap-2 mx-auto"
                   >
                     <Icon name="close" className="text-sm" />
                     Cancel Analysis
