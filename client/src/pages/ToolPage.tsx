@@ -81,7 +81,7 @@ function ToolPage() {
     }
   }, [result]);
 
-  const hasCV = inputMode === 'file' ? !!file : pastedText.trim().length >= 100;
+  const hasCV = !!file || pastedText.trim().length >= 100;
 
   const { userId, usageLimit, hasReachedLimit, creditsLeft, incrementUsage, unlockWithFeedback, unlockedByFeedback, fetchUsage } = useUsageLimit()
 
@@ -162,6 +162,7 @@ function ToolPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0])
+      setInputMode('file')
       setShowUploadAnim(true)
       setTimeout(() => setShowUploadAnim(false), 500)
     }
@@ -185,6 +186,7 @@ function ToolPage() {
     setIsDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       setFile(e.dataTransfer.files[0]);
+      setInputMode('file')
       setShowUploadAnim(true);
       setTimeout(() => setShowUploadAnim(false), 500);
     }
@@ -234,9 +236,9 @@ function ToolPage() {
     setResult(null)
 
     const formData = new FormData()
-    if (inputMode === 'file' && file) {
+    if (file) {
       formData.append('file', file)
-    } else if (inputMode === 'paste') {
+    } else {
       formData.append('cv_text', pastedText)
     }
     formData.append('job_description', jobDescription)

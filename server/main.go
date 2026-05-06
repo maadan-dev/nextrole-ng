@@ -378,6 +378,7 @@ func (a *App) analyzeCV(
 		model.SystemInstruction = &genai.Content{
 			Parts: []genai.Part{genai.Text(SystemInstruction)},
 		}
+		model.SetTemperature(0.0)
 		if isJSON {
 			model.ResponseMIMEType = "application/json"
 		}
@@ -1776,20 +1777,27 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		mimeType = "application/pdf"
-		if strings.HasSuffix(strings.ToLower(header.Filename), ".docx") {
+		mimeType = "application/octet-stream"
+		filenameLower := strings.ToLower(header.Filename)
+		if strings.HasSuffix(filenameLower, ".pdf") {
+			mimeType = "application/pdf"
+		} else if strings.HasSuffix(filenameLower, ".docx") {
 			mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 		}
 
-		// Special Handling for DOCX: extract text locally if needed
-		if strings.HasSuffix(strings.ToLower(header.Filename), ".docx") {
+		// Special Handling for DOCX: extract text locally
+		if mimeType == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" {
 			log.Printf("[DOCX-PREPROCESS] Extracting text from DOCX locally")
 			extractedText, err = extractDocxText(buf)
 			if err == nil {
 				log.Printf("[DOCX-PREPROCESS] Local extraction successful (length: %d)", len(extractedText))
-				// We have the text, so we don't strictly need the Files API upload for DOCX
+				// CRITICAL: We clear the buffer for DOCX so analyzeCV uses the text-based path.
+				// Gemini does not officially support DOCX blobs for multimodal analysis.
+				buf = nil
 			} else {
-				log.Printf("[DOCX-PREPROCESS] Local extraction failed: %v — attempting Gemini upload anyway", err)
+				log.Printf("[DOCX-PREPROCESS] Local extraction failed: %v", err)
+				// If local extraction fails, we still have the buf, but Gemini will likely reject it.
+				// We'll let it proceed for now, but multimodal Gemini usually only likes PDFs.
 			}
 		}
 
