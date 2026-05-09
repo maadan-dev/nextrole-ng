@@ -1799,6 +1799,19 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 				// If local extraction fails, we still have the buf, but Gemini will likely reject it.
 				// We'll let it proceed for now, but multimodal Gemini usually only likes PDFs.
 			}
+		} else if mimeType == "application/pdf" {
+			// Special Handling for PDF: extract text locally to avoid 90s Vertex AI timeout
+			// on text-heavy or complex vector PDFs (like those from MS Word).
+			log.Printf("[PDF-PREPROCESS] Attempting to extract text from PDF locally")
+			extractedText, err = extractTextFallback(buf)
+			if err == nil && len(extractedText) > 200 {
+				log.Printf("[PDF-PREPROCESS] Local extraction successful (length: %d)", len(extractedText))
+				// Clear the buffer so analyzeCV uses the text-based path.
+				buf = nil
+			} else {
+				log.Printf("[PDF-PREPROCESS] Local extraction failed or insufficient text, falling back to multimodal: %v", err)
+				extractedText = "" // reset to ensure multimodal is used
+			}
 		}
 
 		if extractedText == "" {
