@@ -9,6 +9,7 @@ import RiskTab from './dashboard/RiskTab';
 import ApplyTab from './dashboard/ApplyTab';
 import Icon, { type IconName } from '../components/Icon';
 import { getReferralLink } from '../utils/referral';
+import SaveResultsPrompt from './SaveResultsPrompt';
 
 const CVPreview = lazy(() => import('./CVPreview'));
 
@@ -210,6 +211,13 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
           {referralCopied ? 'Link Copied!' : 'Copy Referral Link'}
         </button>
       </div>
+
+      {/* Save Results Prompt */}
+      <SaveResultsPrompt
+        analysisData={data}
+        role={data.strategy?.target_positioning || ''}
+        score={data.match_score}
+      />
 
       {/* Tab Navigation — scrollable pill bar on mobile */}
       <div className="relative">
