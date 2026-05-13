@@ -406,7 +406,7 @@ function ToolPage() {
               <div className="minimal-card p-4 md:p-5 border-accent-500/20 bg-accent-500/[0.03] flex flex-col sm:flex-row items-center justify-between gap-4 animate-fade-in">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-accent-500/10 rounded-xl flex items-center justify-center border border-accent-500/20 flex-shrink-0">
-                    <Icon name="history" className="text-accent-500 text-xl" />
+                    <Icon name="timeline" className="text-accent-500 text-xl" />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-white">Welcome back!</p>
@@ -426,7 +426,7 @@ function ToolPage() {
                     }}
                     className="flex-1 sm:flex-none btn-primary !py-2.5 !px-5 !text-xs flex items-center justify-center gap-2"
                   >
-                    <Icon name="visibility" className="text-sm" />
+                    <Icon name="verified" className="text-sm" />
                     View Results
                   </button>
                   <button
@@ -554,7 +554,7 @@ function ToolPage() {
                     <p className="text-xs text-white/35 font-medium">Add a role &amp; job description for 2× better results <span className="text-accent-500 font-bold">(optional)</span></p>
                   </div>
                 </div>
-                <Icon name={showAdvanced ? 'expand_less' : 'expand_more'} className="text-white/30 text-xl flex-shrink-0" />
+                <Icon name="more_horiz" className="text-white/30 text-xl flex-shrink-0" />
               </button>
 
               {showAdvanced && (
