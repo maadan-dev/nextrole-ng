@@ -97,7 +97,7 @@ const LandingPage = () => {
               
               <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
                 <Link to="/tool" className="btn-primary text-lg px-8 py-4 shadow-[0_0_40px_rgba(20,184,166,0.4)] hover:shadow-[0_0_50px_rgba(20,184,166,0.6)] w-full sm:w-auto text-center font-bold">
-                  Find Out Why I'm Not Getting Hired
+                  Check My CV Free →
                 </Link>
                 <div className="flex flex-col justify-center sm:h-[60px]">
                    <p className="text-xs font-bold text-white/50 text-center sm:text-left">No signup • No card • Takes 2 minutes</p>
@@ -329,33 +329,25 @@ const LandingPage = () => {
         <section id="how-it-works" className="py-32 px-4 md:px-6">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-4xl md:text-5xl font-black mb-4">3 steps. Under 2 minutes.</h2>
+              <h2 className="text-4xl md:text-5xl font-black mb-4">2 steps. Under 2 minutes.</h2>
             </div>
             
             <div className="relative">
               {/* Connecting Line */}
               <div className="hidden md:block absolute top-12 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-accent-500/30 to-transparent"></div>
               
-              <div className="grid md:grid-cols-3 gap-12 text-center relative z-10">
+              <div className="grid md:grid-cols-2 gap-12 text-center relative z-10 max-w-3xl mx-auto">
                 <div>
                   <div className="w-24 h-24 mx-auto bg-[#1A1D24] border-2 border-accent-500/30 rounded-full flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(20,184,166,0.15)] text-accent-400">
                     <span className="text-3xl font-black">1</span>
                   </div>
-                  <h3 className="text-2xl font-bold mb-3">Upload CV</h3>
-                  <p className="text-white/50 font-medium">PDF, DOCX, or paste it.</p>
-                </div>
-                
-                <div>
-                  <div className="w-24 h-24 mx-auto bg-[#1A1D24] border-2 border-accent-500/30 rounded-full flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(20,184,166,0.15)] text-accent-400">
-                    <span className="text-3xl font-black">2</span>
-                  </div>
-                  <h3 className="text-2xl font-bold mb-3">Choose role</h3>
-                  <p className="text-white/50 font-medium">Tech, Banking, Graduate Trainee, FMCG, etc.</p>
+                  <h3 className="text-2xl font-bold mb-3">Upload your CV</h3>
+                  <p className="text-white/50 font-medium">PDF, DOCX, or paste it. Optionally add a job description.</p>
                 </div>
                 
                 <div>
                   <div className="w-24 h-24 mx-auto bg-accent-500 border-2 border-accent-400 rounded-full flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(20,184,166,0.4)] text-white">
-                    <span className="text-3xl font-black">3</span>
+                    <span className="text-3xl font-black">2</span>
                   </div>
                   <h3 className="text-2xl font-bold mb-3">Get results</h3>
                   <p className="text-white/50 font-medium flex flex-col gap-1 items-center">
@@ -395,7 +387,7 @@ const LandingPage = () => {
             
             <div className="relative z-10">
               <p className="text-white/60 font-medium mb-4">Need more credits?</p>
-              <a href="https://wa.me/2347067801645?text=Hi,%20I'd%20like%20to%20get%20more%20credits%20on%20NextRole%20NG" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold py-4 px-8 rounded-xl transition-colors">
+              <a href="https://wa.me/2347067801635?text=Hi,%20I'd%20like%20to%20get%20more%20credits%20on%20NextRole%20NG" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold py-4 px-8 rounded-xl transition-colors">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp" className="w-6 h-6" />
                 Chat with us on WhatsApp →
               </a>
@@ -450,7 +442,7 @@ const LandingPage = () => {
             </p>
             <div className="flex flex-col items-center gap-6">
               <Link to="/tool" className="inline-flex items-center justify-center px-10 py-5 bg-accent-500 hover:bg-accent-400 text-charcoal-900 text-lg font-black rounded-2xl shadow-[0_0_40px_rgba(20,184,166,0.4)] hover:scale-105 transition-all">
-                Find Out Why I'm Not Getting Hired →
+                Check My CV Free →
               </Link>
               <p className="text-sm font-bold text-white/40 uppercase tracking-widest flex items-center gap-3">
                 <span>No signup</span> • <span>No card</span> • <span className="text-accent-500">Just clarity</span>

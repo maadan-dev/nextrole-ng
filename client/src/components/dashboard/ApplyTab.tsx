@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Icon, { type IconName } from '../Icon';
 
 const APPLY_ITEMS: { icon: IconName; label: string; desc: string }[] = [
@@ -9,10 +9,23 @@ const APPLY_ITEMS: { icon: IconName; label: string; desc: string }[] = [
   { icon: 'send', label: 'Submit your application', desc: 'Apply directly or track with a job board' },
 ];
 
-export default function ApplyTab() {
+export default function ApplyTab({ onRequestFeedback }: { onRequestFeedback?: () => void }) {
   const [checks, setChecks] = useState<boolean[]>([false, false, false, false, false]);
+  const feedbackTriggered = useRef(false);
 
   const done = checks.filter(Boolean).length;
+
+  const handleCheck = (i: number) => {
+    const n = [...checks];
+    n[i] = !n[i];
+    setChecks(n);
+    const newDone = n.filter(Boolean).length;
+    if (newDone >= 2 && !feedbackTriggered.current && onRequestFeedback) {
+      feedbackTriggered.current = true;
+      // Small delay so the check animation plays first
+      setTimeout(() => onRequestFeedback(), 600);
+    }
+  };
 
   return (
     <div className="space-y-5 animate-fade-up">
@@ -28,7 +41,7 @@ export default function ApplyTab() {
 
         <div className="space-y-2">
           {APPLY_ITEMS.map((item, i) => (
-            <button key={i} onClick={() => { const n = [...checks]; n[i] = !n[i]; setChecks(n); }}
+            <button key={i} onClick={() => handleCheck(i)}
               className={`w-full flex items-start gap-4 p-4 rounded-xl text-left transition-all ${
                 checks[i] ? 'bg-emerald-500/5 border border-emerald-500/20' : 'bg-white/[0.02] border border-white/5 hover:bg-white/[0.04]'
               }`}>

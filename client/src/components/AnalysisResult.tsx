@@ -219,11 +219,6 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
               key={tab.key}
               onClick={() => {
                 setActiveTab(tab.key);
-                // UI-1: Show feedback prompt when user reaches Apply tab (intent signal)
-                if (tab.key === 'apply' && !hasTriggeredFeedback) {
-                  setFeedbackOpen(true);
-                  setHasTriggeredFeedback(true);
-                }
               }}
               className={`dash-tab ${activeTab === tab.key ? 'dash-tab-active' : ''}`}
             >
@@ -279,7 +274,12 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
             </Suspense>
           </div>
         )}
-        {activeTab === 'apply' && <ApplyTab />}
+        {activeTab === 'apply' && <ApplyTab onRequestFeedback={() => {
+          if (!hasTriggeredFeedback) {
+            setFeedbackOpen(true);
+            setHasTriggeredFeedback(true);
+          }
+        }} />}
       </div>
 
       {/* Feedback Modal */}

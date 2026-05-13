@@ -22,7 +22,6 @@ export default function Footer() {
               <li><Link to="/tool" className="hover:text-accent-500 transition-colors">Analyzer</Link></li>
               <li><Link to="/faq" className="hover:text-accent-500 transition-colors">FAQ</Link></li>
               <li><Link to="/" className="hover:text-accent-500 transition-colors">Features</Link></li>
-              <li><Link to="/admin" className="hover:text-accent-500 transition-colors">Admin Panel</Link></li>
             </ul>
           </div>
 
@@ -38,8 +37,7 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-white/5 gap-4 text-[10px] font-bold uppercase tracking-widest text-white/20">
           <p>© {currentYear} NextRole NG. All rights reserved.</p>
           <div className="flex gap-6">
-            <span>Powered by Gemini AI</span>
-            <span>Made for Nigeria</span>
+            <span>Made for Nigeria 🇳🇬</span>
           </div>
         </div>
       </div>
