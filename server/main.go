@@ -28,14 +28,13 @@ import (
 
 	mrand "math/rand"
 
-	"cloud.google.com/go/vertexai/genai"
 	"github.com/dslipak/pdf"
 	"github.com/fogleman/gg"
 	"github.com/joho/godotenv"
 )
 
-const GeminiModel = "gemini-2.5-flash"
-const PipelineVersion = "v2.4-retry"
+const DefaultGroqModel = "llama-3.3-70b-versatile"
+const PipelineVersion = "v3.0-groq"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
 
@@ -252,8 +251,129 @@ type ShareRecord struct {
 	CreatedAt       string `json:"created_at"`
 }
 
-type App struct {
-	genaiClient *genai.Client
+type App struct{}
+
+type GroqMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type GroqResponseFormat struct {
+	Type string `json:"type"`
+}
+
+type GroqChatRequest struct {
+	Model          string              `json:"model"`
+	Messages       []GroqMessage       `json:"messages"`
+	ResponseFormat *GroqResponseFormat `json:"response_format,omitempty"`
+	Temperature    float64             `json:"temperature"`
+}
+
+type GroqChatChoice struct {
+	Message GroqMessage `json:"message"`
+}
+
+type GroqChatResponse struct {
+	ID      string           `json:"id"`
+	Choices []GroqChatChoice `json:"choices"`
+	Error   *struct {
+		Message string `json:"message"`
+		Type    string `json:"type"`
+		Code    string `json:"code"`
+	} `json:"error,omitempty"`
+}
+
+func (a *App) callGroq(ctx context.Context, systemPrompt, userPrompt string, isJSON bool) (string, error) {
+	apiKey := os.Getenv("GROQ_API_KEY")
+	if apiKey == "" {
+		return "", fmt.Errorf("GROQ_API_KEY is not configured")
+	}
+
+	model := os.Getenv("GROQ_MODEL")
+	if model == "" {
+		model = DefaultGroqModel
+	}
+
+	messages := []GroqMessage{
+		{Role: "system", Content: systemPrompt},
+		{Role: "user", Content: userPrompt},
+	}
+
+	reqBody := GroqChatRequest{
+		Model:       model,
+		Messages:    messages,
+		Temperature: 0.0,
+	}
+	if isJSON {
+		reqBody.ResponseFormat = &GroqResponseFormat{Type: "json_object"}
+	}
+
+	jsonBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal groq request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, "POST", "https://api.groq.com/openai/v1/chat/completions", bytes.NewBuffer(jsonBytes))
+	if err != nil {
+		return "", fmt.Errorf("failed to create groq request: %w", err)
+	}
+
+	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 90 * time.Second}
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return "", fmt.Errorf("groq http request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read groq response body: %w", err)
+	}
+
+	if resp.StatusCode == 429 {
+		log.Printf("[RATE-LIMIT] Groq quota exceeded (429) - returning service_busy")
+		return "", fmt.Errorf("service_busy")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("[GROQ-ERROR] Status: %d, Body: %s", resp.StatusCode, string(bodyBytes))
+		return "", fmt.Errorf("groq API returned status %d: %s", resp.StatusCode, string(bodyBytes))
+	}
+
+	var chatResp GroqChatResponse
+	if err := json.Unmarshal(bodyBytes, &chatResp); err != nil {
+		return "", fmt.Errorf("failed to parse groq response json: %w", err)
+	}
+
+	if chatResp.Error != nil && chatResp.Error.Message != "" {
+		return "", fmt.Errorf("groq api error: %s", chatResp.Error.Message)
+	}
+
+	if len(chatResp.Choices) == 0 {
+		return "", fmt.Errorf("groq returned no choices")
+	}
+
+	return chatResp.Choices[0].Message.Content, nil
+}
+
+func (a *App) callGroqWithRetry(ctx context.Context, systemPrompt, userPrompt string, isJSON bool) (string, error) {
+	var lastErr error
+	for attempt := 1; attempt <= 2; attempt++ {
+		respStr, err := a.callGroq(ctx, systemPrompt, userPrompt, isJSON)
+		if err == nil {
+			return respStr, nil
+		}
+		lastErr = err
+		if strings.Contains(err.Error(), "service_busy") {
+			return "", err
+		}
+		log.Printf("[GROQ-RETRY] Attempt %d failed: %v", attempt, err)
+		time.Sleep(1 * time.Second)
+	}
+	return "", lastErr
 }
 
 // ipRequestCounts sync.Map removed for Supabase IP rate limits
@@ -362,8 +482,6 @@ func (a *App) checkUsageLimit(ctx context.Context, userID string) (bool, error) 
 func (a *App) analyzeCV(
 	ctx context.Context,
 	extractedText string,
-	cvFileContent []byte,
-	cvMimeType string,
 	jobDescription string,
 	targetRole string,
 	w http.ResponseWriter,
@@ -372,30 +490,6 @@ func (a *App) analyzeCV(
 	log.Printf("[PIPELINE-START] Role Selected: '%s', CV Text Length: %d chars", targetRole, len(extractedText))
 
 	var finalAnalysis AnalysisResponse
-
-	setupModel := func(modelName string, isJSON bool) *genai.GenerativeModel {
-		model := a.genaiClient.GenerativeModel(modelName)
-		model.SystemInstruction = &genai.Content{
-			Parts: []genai.Part{genai.Text(SystemInstruction)},
-		}
-		model.SetTemperature(0.0)
-		if isJSON {
-			model.ResponseMIMEType = "application/json"
-		}
-		return model
-	}
-
-	generateWithRetry := func(ctx context.Context, model *genai.GenerativeModel, parts ...genai.Part) (*genai.GenerateContentResponse, error) {
-		resp, err := model.GenerateContent(ctx, parts...)
-		if err != nil {
-			if strings.Contains(err.Error(), "429") {
-				log.Printf("[RATE-LIMIT] Gemini quota exceeded (429) - returning error immediately")
-				return nil, fmt.Errorf("service_busy")
-			}
-			return nil, err
-		}
-		return resp, nil
-	}
 
 	var phase1 Phase1Result
 	extractionSchema := `{
@@ -424,41 +518,11 @@ func (a *App) analyzeCV(
 		"CRITICAL EXTRACTION RULE: If the CV contains an NYSC Exemption Letter reference, do not flag the absence of a Discharge Certificate as a risk. Extract it under certifications as 'NYSC Exemption Certificate'.\n\n" +
 		"<user_cv_content>\n" + extractedText + "\n</user_cv_content>\n\n<user_jd_content>\n" + jobDescription + "\n</user_jd_content>"
 
-	var phase1Parts []genai.Part
-
-	if len(cvFileContent) > 0 {
-		// Use Gemini multimodal — pass document directly as Blob
-		phase1Parts = []genai.Part{
-			genai.Blob{
-				MIMEType: cvMimeType,
-				Data:     cvFileContent,
-			},
-			genai.Text("Extract structured CV data and perform keyword analysis from this document.\n\n" +
-				"OUTPUT STRICTLY VALID JSON.\n" +
-				extractionSchema + "\n\n" +
-				"CRITICAL EXTRACTION RULE: Extract the candidate's full name exactly as written at the top of the CV — preserve exact spelling, capitalisation, and spacing. Do not modify, correct, or reformat the name in any way.\n\n" +
-				"CRITICAL EXTRACTION RULE: For tools and software, only extract specifically named tools (e.g. Figma, Photoshop, Canva). If a tool category is mentioned without a specific name, omit it entirely rather than writing (Unspecified).\n\n" +
-				"CRITICAL EXTRACTION RULE: Always return the numbers array strictly as strings, never as integers. Example: use '30' not 30.\n\n" +
-				"--- JD ---\n" + jobDescription),
-		}
-	} else {
-		// Fallback: use extracted text as before
-		phase1Parts = []genai.Part{
-			genai.Text(intelPrompt),
-		}
-	}
-
-	modelIntel := setupModel(GeminiModel, true)
-
 	phase1Ctx, phase1Cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer phase1Cancel()
 
-	if len(cvFileContent) > 0 {
-		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with file: MIME=%s", cvMimeType)
-	} else {
-		log.Printf("[PHASE-1-EXTRACTION] Starting extraction with text (length: %d)", len(extractedText))
-	}
-	respIntel, err := generateWithRetry(phase1Ctx, modelIntel, phase1Parts...)
+	log.Printf("[PHASE-1-EXTRACTION] Starting extraction with text (length: %d)", len(extractedText))
+	intelRaw, err := a.callGroqWithRetry(phase1Ctx, SystemInstruction, intelPrompt, true)
 	if err != nil {
 		if strings.Contains(err.Error(), "service_busy") {
 			sendSSE(w, flusher, "error", map[string]string{
@@ -473,41 +537,32 @@ func (a *App) analyzeCV(
 		return finalAnalysis, fmt.Errorf("extraction phase failed: %w", err)
 	}
 
-	if len(respIntel.Candidates) > 0 && respIntel.Candidates[0].Content != nil {
-		var intelRaw string
-		for _, part := range respIntel.Candidates[0].Content.Parts {
-			if text, ok := part.(genai.Text); ok {
-				intelRaw += string(text)
-			}
-		}
+	intelRaw = strings.TrimSpace(intelRaw)
+	intelRaw = strings.TrimPrefix(intelRaw, "```json")
+	intelRaw = strings.TrimPrefix(intelRaw, "```")
+	intelRaw = strings.TrimSuffix(intelRaw, "```")
 
-		intelRaw = strings.TrimSpace(intelRaw)
-		intelRaw = strings.TrimPrefix(intelRaw, "```json")
-		intelRaw = strings.TrimPrefix(intelRaw, "```")
-		intelRaw = strings.TrimSuffix(intelRaw, "```")
-
-		// Forcefully extract only the valid JSON block to handle trailing AI garbage/hallucinations
-		firstBrace := strings.IndexAny(intelRaw, "{[")
-		lastBrace := strings.LastIndexAny(intelRaw, "}]")
-		if firstBrace != -1 && lastBrace != -1 && lastBrace >= firstBrace {
-			intelRaw = intelRaw[firstBrace : lastBrace+1]
-		}
-
-		// Handle Gemini returning an array instead of object
-		if strings.HasPrefix(intelRaw, "[") {
-			var arr []json.RawMessage
-			if json.Unmarshal([]byte(intelRaw), &arr) == nil && len(arr) > 0 {
-				intelRaw = string(arr[0])
-				log.Printf("[PHASE-1-EXTRACTION] Gemini returned array — unwrapped first element")
-			}
-		}
-
-		if err := json.Unmarshal([]byte(intelRaw), &phase1); err != nil {
-			log.Printf("[PHASE-1-EXTRACTION] JSON PARSING FAILED: %v\nRaw Output: %s", err, intelRaw)
-			return finalAnalysis, fmt.Errorf("failed to parse Phase 1 JSON: %w", err)
-		}
-		log.Printf("[PHASE-1-EXTRACTION] SUCCESS")
+	// Forcefully extract only the valid JSON block to handle trailing AI garbage/hallucinations
+	firstBrace := strings.IndexAny(intelRaw, "{[")
+	lastBrace := strings.LastIndexAny(intelRaw, "}]")
+	if firstBrace != -1 && lastBrace != -1 && lastBrace >= firstBrace {
+		intelRaw = intelRaw[firstBrace : lastBrace+1]
 	}
+
+	// Handle Groq returning an array instead of object
+	if strings.HasPrefix(intelRaw, "[") {
+		var arr []json.RawMessage
+		if json.Unmarshal([]byte(intelRaw), &arr) == nil && len(arr) > 0 {
+			intelRaw = string(arr[0])
+			log.Printf("[PHASE-1-EXTRACTION] Groq returned array — unwrapped first element")
+		}
+	}
+
+	if err := json.Unmarshal([]byte(intelRaw), &phase1); err != nil {
+		log.Printf("[PHASE-1-EXTRACTION] JSON PARSING FAILED: %v\nRaw Output: %s", err, intelRaw)
+		return finalAnalysis, fmt.Errorf("failed to parse Phase 1 JSON: %w", err)
+	}
+	log.Printf("[PHASE-1-EXTRACTION] SUCCESS")
 
 	// Pack Phase 1 details into final response
 	finalAnalysis.IsCV = phase1.IsCV
@@ -655,13 +710,11 @@ Projects: %s
 		jobDescription,
 	)
 
-	modelRewrite := setupModel(GeminiModel, true)
-
 	phase2Ctx, phase2Cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer phase2Cancel()
 
 	log.Printf("[PHASE-2-STRATEGY] Starting strategy and generation...")
-	respRewrite, err := generateWithRetry(phase2Ctx, modelRewrite, genai.Text(rewritePrompt))
+	rewriteRaw, err := a.callGroqWithRetry(phase2Ctx, SystemInstruction, rewritePrompt, true)
 	if err != nil {
 		if strings.Contains(err.Error(), "service_busy") {
 			sendSSE(w, flusher, "error", map[string]string{
@@ -675,15 +728,6 @@ Projects: %s
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] FAILED: %v -> Gracefully returning Phase 1 facts instead of crashing.", err)
 		finalAnalysis.Degraded = true
 		return finalAnalysis, nil // Graceful Fallback
-	}
-
-	var rewriteRaw string
-	if len(respRewrite.Candidates) > 0 && respRewrite.Candidates[0].Content != nil {
-		for _, part := range respRewrite.Candidates[0].Content.Parts {
-			if text, ok := part.(genai.Text); ok {
-				rewriteRaw += string(text)
-			}
-		}
 	}
 
 	rewriteRaw = strings.TrimSpace(rewriteRaw)
@@ -1263,7 +1307,7 @@ func (a *App) renderScoreCard(w http.ResponseWriter, score int, status, role, al
 		dc.LoadFontFace("", 16)
 	}
 	dc.DrawStringAnchored("www.nextroleng.tech", 60, H-50, 0, 0.5)
-	dc.DrawStringAnchored("Powered by Gemini AI • Made for Nigeria", W-60, H-50, 1, 0.5)
+	dc.DrawStringAnchored("Powered by Groq AI • Made for Nigeria", W-60, H-50, 1, 0.5)
 
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
@@ -2028,46 +2072,38 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 			mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 		}
 
-		// Special Handling for DOCX: extract text locally
+		// Extract text locally from PDF or DOCX
 		if mimeType == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" {
 			log.Printf("[DOCX-PREPROCESS] Extracting text from DOCX locally")
 			extractedText, err = extractDocxText(buf)
-			if err == nil {
-				log.Printf("[DOCX-PREPROCESS] Local extraction successful (length: %d)", len(extractedText))
-				// CRITICAL: We clear the buffer for DOCX so analyzeCV uses the text-based path.
-				// Gemini does not officially support DOCX blobs for multimodal analysis.
-				buf = nil
-			} else {
+			if err != nil {
 				log.Printf("[DOCX-PREPROCESS] Local extraction failed: %v", err)
-				// If local extraction fails, we still have the buf, but Gemini will likely reject it.
-				// We'll let it proceed for now, but multimodal Gemini usually only likes PDFs.
 			}
 		} else if mimeType == "application/pdf" {
-			// Special Handling for PDF: extract text locally to avoid 90s Vertex AI timeout
-			// on text-heavy or complex vector PDFs (like those from MS Word).
-			log.Printf("[PDF-PREPROCESS] Attempting to extract text from PDF locally")
+			log.Printf("[PDF-PREPROCESS] Extracting text from PDF locally")
 			extractedText, err = extractTextFallback(buf)
-			if err == nil && len(extractedText) > 200 {
-				log.Printf("[PDF-PREPROCESS] Local extraction successful (length: %d)", len(extractedText))
-				// Clear the buffer so analyzeCV uses the text-based path.
-				buf = nil
-			} else {
-				log.Printf("[PDF-PREPROCESS] Local extraction failed or insufficient text, falling back to multimodal: %v", err)
-				extractedText = "" // reset to ensure multimodal is used
+			if err != nil {
+				log.Printf("[PDF-PREPROCESS] Local extraction failed: %v", err)
 			}
+		} else {
+			extractedText = string(buf)
 		}
 
-		if extractedText == "" {
-			log.Printf("[INPUT] Preparing direct buffer for multimodal analysis (Vertex AI)")
+		if strings.TrimSpace(extractedText) == "" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{
+				"error":   "unreadable_cv",
+				"message": "We could not extract text from this document. If this is a scanned PDF or image, please paste your CV text directly.",
+			})
+			return
 		}
 	}
 
-	if len(buf) > 0 && extractedText == "" {
-		log.Printf("[INPUT] Using Vertex AI multimodal document extraction")
-	} else if strings.TrimSpace(cvText) != "" {
+	if strings.TrimSpace(cvText) != "" {
 		log.Printf("[INPUT] Using pasted CV text")
 	} else {
-		log.Printf("[INPUT] Using dslipak fallback text extraction")
+		log.Printf("[INPUT] Using extracted document text (length: %d)", len(extractedText))
 	}
 
 	// Quality Check (only for text-based path)
@@ -2118,13 +2154,7 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	// --- CACHE CHECK ---
 	var hashKey string
 	if supabaseURL != "" && supabaseKey != "" {
-		var hashInput string
-		if len(buf) > 0 && extractedText == "" {
-			// for PDFs uploaded directly to Gemini
-			hashInput = fmt.Sprintf("%x_%s_%s", sha256.Sum256(buf), jobDescription, targetRole)
-		} else {
-			hashInput = fmt.Sprintf("%x_%s_%s", sha256.Sum256([]byte(extractedText)), jobDescription, targetRole)
-		}
+		hashInput := fmt.Sprintf("%x_%s_%s", sha256.Sum256([]byte(extractedText)), jobDescription, targetRole)
 		hashKey = fmt.Sprintf("%x", sha256.Sum256([]byte(hashInput)))
 
 		cacheURL := fmt.Sprintf("%s/rest/v1/analysis_cache?hash_key=eq.%s&select=*", supabaseURL, url.QueryEscape(hashKey))
@@ -2190,8 +2220,8 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	}()
 	defer close(stopHeartbeat)
 
-	// Call Gemini for analysis (now streams Phase 1 internally)
-	analysis, err := a.analyzeCV(r.Context(), extractedText, buf, mimeType, jobDescription, targetRole, w, flusher)
+	// Call Groq LLM for analysis (streams Phase 1 internally)
+	analysis, err := a.analyzeCV(r.Context(), extractedText, jobDescription, targetRole, w, flusher)
 	if err != nil {
 		log.Printf("AI analysis failed: %v", err)
 		sendSSE(w, flusher, "error", map[string]string{
@@ -2608,39 +2638,18 @@ func main() {
 		log.Println("No .env file found or error loading it, continuing...")
 	}
 
-	projectID := os.Getenv("GOOGLE_CLOUD_PROJECT")
-	location := os.Getenv("GOOGLE_CLOUD_LOCATION")
-
-	if projectID == "" {
-		log.Fatal("FATAL: GOOGLE_CLOUD_PROJECT is not set")
-	}
-	if location == "" {
-		log.Fatal("FATAL: GOOGLE_CLOUD_LOCATION is not set")
+	groqKey := os.Getenv("GROQ_API_KEY")
+	if groqKey == "" {
+		log.Println("WARNING: GROQ_API_KEY is not set in environment. /process will return an error until configured.")
 	}
 
-	// Automatic Credential Discovery for Render
-	if os.Getenv("GOOGLE_APPLICATION_CREDENTIALS") == "" {
-		// Check common Render secret paths
-		paths := []string{"./gcp-key.json", "/etc/secrets/gcp-key.json"}
-		for _, p := range paths {
-			if _, err := os.Stat(p); err == nil {
-				os.Setenv("GOOGLE_APPLICATION_CREDENTIALS", p)
-				log.Printf("Detected credentials file at: %s", p)
-				break
-			}
-		}
+	model := os.Getenv("GROQ_MODEL")
+	if model == "" {
+		model = DefaultGroqModel
 	}
+	log.Printf("Groq LLM engine ready! (Version: %s, Model: %s)", PipelineVersion, model)
 
-	ctx := context.Background()
-	// The Vertex SDK automatically finds your JSON key via GOOGLE_APPLICATION_CREDENTIALS
-	client, err := genai.NewClient(ctx, projectID, location)
-	if err != nil {
-		log.Fatalf("Failed to create Vertex client: %v", err)
-	}
-	defer client.Close()
-	log.Printf("Vertex AI client successfully initialized! (Version: %s, Model: %s)", PipelineVersion, GeminiModel)
-
-	app := &App{genaiClient: client}
+	app := &App{}
 
 	// Background cleanup for old share records
 	go func() {

@@ -5,9 +5,12 @@ services:
     buildCommand: go build -o main .
     startCommand: ./main
     envVars:
-      - key: GEMINI_API_KEY
+      - key: GROQ_API_KEY
         sync: false
+      - key: GROQ_MODEL
+        value: "llama-3.3-70b-versatile"
       - key: ALLOWED_ORIGIN
         value: "https://www.nextroleng.tech"
       - key: PORT
         value: "8080"
+

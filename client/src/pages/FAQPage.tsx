@@ -12,7 +12,7 @@ const FAQS = [
   },
   {
     q: "Is my CV data stored or shared?",
-    a: "No. Your CV content is processed in memory to generate your analysis and is not stored in our database. We use Google Gemini AI to power the analysis — by using NextRole NG you agree to Google's data handling policies for their AI services. Your usage ID and score are stored to manage your credits."
+    a: "No. Your CV content is processed in memory to generate your analysis and is not stored in our database. We use Groq AI to power high-speed analysis — by using NextRole NG you agree to standard data handling policies for AI services. Your usage ID and score are stored to manage your credits."
   },
   {
     q: "Why is my score low?",

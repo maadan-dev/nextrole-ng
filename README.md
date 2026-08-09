@@ -18,7 +18,7 @@ NextRole NG is a high-precision career tool designed to solve the "generic CV" p
 ## 🛠️ Tech Stack
 - **Frontend**: React 18, Vite, TypeScript, Vanilla CSS (with premium dark-mode tokens).
 - **Backend**: Go (Golang), Fiber/Net-Http, context-aware AI pipeline.
-- **AI Engine**: Google Gemini 2.0 Flash (latest dual-phase extraction & rewriting architecture).
+- **AI Engine**: Groq (Llama 3.3 Versatile / SpecDec ultra-fast dual-phase extraction & rewriting architecture).
 - **Icons**: Material Symbols (Sharp/Outlined).
 - **Fonts**: Public Sans & Inter.
 
@@ -27,13 +27,13 @@ NextRole NG is a high-precision career tool designed to solve the "generic CV" p
 ### Prerequisites
 - Node.js 18+
 - Go 1.21+
-- [Gemini API Key](https://aistudio.google.com/)
+- [Groq API Key](https://console.groq.com/)
 
 ### 1. Setup Backend
 ```bash
 cd server
 cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY
+# Edit .env and add your GROQ_API_KEY
 go run main.go
 ```
 

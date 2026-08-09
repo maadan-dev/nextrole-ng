@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-bold text-white mb-4">3. Data Sharing</h2>
             <p>
-              We do not sell or trade your data. Your CV text is sent to Google Gemini AI for processing via their API. By using this tool, you agree to Google's data handling policies regarding their generative AI services.
+              We do not sell or trade your data. Your CV text is sent to Groq AI for fast inference processing via their secure API. By using this tool, you agree to standard data handling policies regarding AI processing services.
             </p>
           </section>
 
