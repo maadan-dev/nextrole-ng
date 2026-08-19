@@ -18,7 +18,7 @@ NextRole NG is a high-precision career tool designed to solve the "generic CV" p
 ## 🛠️ Tech Stack
 - **Frontend**: React 18, Vite, TypeScript, Vanilla CSS (with premium dark-mode tokens).
 - **Backend**: Go (Golang), Fiber/Net-Http, context-aware AI pipeline.
-- **AI Engine**: Groq (Llama 3.3 Versatile / SpecDec ultra-fast dual-phase extraction & rewriting architecture).
+- **AI Engine**: Groq (GPT OSS 120B / SpecDec ultra-fast dual-phase extraction & rewriting architecture).
 - **Icons**: Material Symbols (Sharp/Outlined).
 - **Fonts**: Public Sans & Inter.
 

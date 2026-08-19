@@ -33,7 +33,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const DefaultGroqModel = "llama-3.3-70b-versatile"
+const DefaultGroqModel = "openai/gpt-oss-120b"
 const PipelineVersion = "v3.0-groq"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
