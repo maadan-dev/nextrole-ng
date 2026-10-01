@@ -34,7 +34,7 @@ NextRole NG is a high-precision career tool designed to solve the "generic CV" p
 cd server
 cp .env.example .env
 # Edit .env and add your GROQ_API_KEY
-go run main.go
+go run .
 ```
 
 ### 2. Setup Frontend
