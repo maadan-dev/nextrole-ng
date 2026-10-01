@@ -38,7 +38,7 @@ func (a *App) callGroq(ctx context.Context, systemPrompt, userPrompt string, isJ
 		Model:       model,
 		Messages:    messages,
 		Temperature: 0.0,
-		MaxTokens:   4096,
+		MaxTokens:   8192,
 	}
 	if isJSON {
 		reqBody.ResponseFormat = &GroqResponseFormat{Type: "json_object"}

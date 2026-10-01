@@ -32,12 +32,7 @@ METRICS THAT MATTER:
 - Number of clients acquired
 - Revenue generated in naira
 
-PATTERN: "[Metric-driven action verb] + [specific volume or scope from CVFacts] + [result as percentage or count] + [context from candidate's actual experience]"
-
-BLOCKLISTED PHRASES:
-Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.
-
-ACADEMIC FILTER RULE: In Nigeria, HND Upper Credit or Distinction is equivalent to B.Sc. 2:1. Do not flag HND Upper Credit as a missing 2:1 unless the JD explicitly bans HNDs. OND is below both — flag as high risk for any role requiring a degree.`
+PATTERN: "[Metric-driven action verb] + [specific volume or scope from CVFacts] + [result as percentage or count] + [context from candidate's actual experience]"`
 
 	case "tech":
 		return `[TECHNOLOGY & ENGINEERING ROLE CONTEXT]
@@ -84,13 +79,10 @@ Microsoft Office Suite (advanced Excel), ERP tools, bookkeeping, vendor manageme
 
 METRICS THAT MATTER:
 - Time saved on workflows (e.g., "improved retrieval time by [Percentage]%")
-- Budgets managed (e.g., "managed [Currency][Value] annual office supply budget")
+- Budgets managed (e.g., "managed [Currency][Value] annual office supply budget") — If no currency/value present, omit the placeholder.
 - Volumes processed ("digitized [Number]+ physical records")
 
-PATTERN: "[Action verb] + [resource managed] + [budget/volume from CVFacts] + [efficiency gain from CVFacts]"
-
-BLOCKLISTED PHRASES:
-Replace "Responsible for" -> Drove, Spearheaded, Converted. Replace "Assisted in" -> Executed, Managed.`
+PATTERN: "[Action verb] + [resource managed] + [budget/volume from CVFacts] + [efficiency gain from CVFacts]"`
 
 	case "graduate-trainee":
 		return `[GRADUATE TRAINEE ROLE CONTEXT]
@@ -168,9 +160,7 @@ Rather than listing "Teamwork" or "Communication" in a skills section, demonstra
 - "Team player" → Remove. Demonstrate through specific team-based achievements.
 - "Career Objective" → Replace with "Professional Statement".
 
-PATTERN: "[Leadership/action verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]
-
-ACADEMIC FILTER RULE: In Nigeria, HND Upper Credit or Distinction is equivalent to B.Sc. 2:1. Do not flag HND Upper Credit as a missing 2:1 unless the JD explicitly bans HNDs. OND is below both — flag as high risk for any role requiring a degree.`
+PATTERN: "[Leadership/action verb] + [team size/scope from CVFacts] + [project goal from CVFacts] + [measurable outcome from CVFacts]"`
 
 	case "customer-service":
 		return `[CUSTOMER SERVICE & CLIENT SUCCESS ROLE CONTEXT]
@@ -184,6 +174,10 @@ METRICS THAT MATTER:
 - Number of daily/weekly tickets or inquiries resolved
 - Satisfaction rates maintained (e.g., "maintained a [Percentage]% positive feedback score")
 
+NYSC FRAMING:
+- If the candidate's NYSC PPA was already a customer-facing, call-centre, or service role: treat it as a full corporate role with (NYSC) appended to the title.
+- If the candidate's NYSC PPA was a teaching role: translate classroom management into client handling, de-escalation, and daily inquiry volume. Example: "Addressed concerns and managed communication for a cohort of [Number] students daily, demonstrating patience and stakeholder communication skills." CRITICAL: only include a specific number if it is explicitly present in CVFacts. Never invent a satisfaction percentage.
+
 PATTERN: "[Resolution verb] + [volume of inquiries from CVFacts] + [customer segment from CVFacts] + [satisfaction metric from CVFacts]"`
 
 	case "marketing":
@@ -196,6 +190,10 @@ Creativity backed by raw data. Proven ROI, lead generation, and metric-driven ca
 
 HIGH-VALUE KEYWORDS:
 SEO, SEM, social media management, lead conversion, digital prospecting, campaign management, Google Analytics, content strategy.
+
+NYSC FRAMING:
+- If the candidate's NYSC PPA was already a marketing, communications, PR, or media role: treat it as a full corporate role with (NYSC) appended to the title.
+- If the candidate's NYSC PPA was a teaching role: translate curriculum delivery and student engagement into content creation, audience communication, and stakeholder management skills. Do NOT invent campaign metrics, follower counts, or ROI figures that are not in CVFacts.
 
 PATTERN: "[Strategic verb] + [campaign/asset from CVFacts] + [growth metric from CVFacts] + [location/sector impact from CVFacts]"`
 
@@ -212,9 +210,7 @@ Reconciliation, ERP tools, financial reporting, budget management, tax complianc
 
 NYSC FRAMING:
 - If PPA was finance/accounting: treat as full corporate role.
-- If PPA was teaching/other: Frame as administrative accuracy, data integrity, and trust. Example: "Maintained accurate daily records of student performance and school inventory, ensuring strict compliance and zero discrepancies in termly reporting."
-
-ACADEMIC FILTER RULE: In Nigeria, HND Upper Credit or Distinction is equivalent to B.Sc. 2:1. Do not flag HND Upper Credit as a missing 2:1 unless the JD explicitly bans HNDs. OND is below both — flag as high risk for any role requiring a degree.`
+- If PPA was teaching/other: Frame as administrative accuracy, data integrity, and trust. Example: "Maintained accurate daily records of student performance and school inventory, ensuring strict compliance and zero discrepancies in termly reporting."`
 
 	case "hr":
 		return `[HUMAN RESOURCES ROLE CONTEXT]
