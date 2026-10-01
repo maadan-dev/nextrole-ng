@@ -348,7 +348,7 @@ function ToolPage() {
     <div className="min-h-screen bg-charcoal-900 text-white font-sans">
       {/* Top Bar */}
       <header className="sticky top-0 z-50 bg-charcoal-900/90 backdrop-blur-md border-b border-white/5">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between">
+        <div className={`mx-auto px-4 md:px-6 py-4 flex items-center justify-between ${currentStep === 'RESULTS' ? 'max-w-7xl' : 'max-w-5xl'}`}>
           <div className="flex items-center gap-4">
             <Link to="/" className="w-9 h-9 bg-white/5 hover:bg-white/10 rounded-xl flex items-center justify-center transition-all border border-white/10 active:scale-90">
               <Icon name="arrow_back" className="text-white/60 text-sm" />
@@ -395,7 +395,7 @@ function ToolPage() {
       </header>
 
       {/* Main Content */}
-      <main className={`mx-auto px-4 md:px-6 py-8 md:py-16 ${currentStep === 'RESULTS' ? 'max-w-6xl' : 'max-w-3xl'}`}>
+      <main className={`mx-auto px-4 md:px-6 ${currentStep === 'RESULTS' ? 'max-w-7xl py-4 md:py-6' : 'max-w-3xl py-8 md:py-16'}`}>
         {/* ─── LIMIT SCREEN OVERLAY ─── */}
         {currentStep === 'LIMIT' && (
           <UsageLimitScreen userId={userId} usageLimit={usageLimit} unlockWithFeedback={unlockWithFeedback} unlockedByFeedback={unlockedByFeedback} />
