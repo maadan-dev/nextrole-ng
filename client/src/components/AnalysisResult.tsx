@@ -197,14 +197,14 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
       <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
         
         {/* ═══ LEFT SIDEBAR ═══ */}
-        <aside className="w-full lg:w-72 lg:shrink-0 space-y-3 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+        <aside className="w-full lg:w-72 lg:shrink-0 space-y-4 lg:sticky lg:top-20">
           
           {/* Score Snapshot Card */}
-          <div className="minimal-card p-4 border-white/10 bg-charcoal-800/80 backdrop-blur-xl relative overflow-hidden shadow-2xl">
-            <div className="flex items-center gap-3.5">
+          <div className="minimal-card p-5 border-white/10 bg-charcoal-800/80 backdrop-blur-xl relative overflow-hidden shadow-2xl">
+            <div className="flex items-center gap-4">
               {/* Circular Gauge */}
               <div className="relative flex items-center justify-center shrink-0">
-                <svg className="w-14 h-14 transform -rotate-90" viewBox="0 0 96 96">
+                <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 96 96">
                   <circle className="text-white/5" strokeWidth="8" stroke="currentColor" fill="transparent" r="40" cx="48" cy="48" />
                   <circle
                     className={`transition-all duration-1000 ease-out ${data.match_score >= 70 ? 'text-emerald-500' : 'text-accent-500'}`}
@@ -220,21 +220,21 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center">
-                  <span className={`text-base font-black leading-none ${scoreColor}`}>{data.match_score}%</span>
+                  <span className={`text-lg font-black leading-none ${scoreColor}`}>{data.match_score}%</span>
                 </div>
               </div>
 
               {/* Status info */}
               <div className="min-w-0 flex-1">
                 <p className={`text-xs font-black uppercase tracking-wider ${scoreColor}`}>{status}</p>
-                <p className="text-xs font-semibold text-white/80 truncate mt-0.5" title={targetRole || 'Target Role'}>
+                <p className="text-xs font-semibold text-white/70 truncate mt-0.5" title={targetRole || 'Target Role'}>
                   {targetRole || 'Role Fit'}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1.5">
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/60 font-bold uppercase tracking-wider">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/50 font-bold uppercase tracking-wider">
                     {data.strategy?.alignment || 'Fit'}
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/60 font-bold uppercase tracking-wider">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/50 font-bold uppercase tracking-wider">
                     {data.strategy?.market_tier?.replace('_', ' ') || 'Tier 2'}
                   </span>
                 </div>
@@ -242,12 +242,12 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
             </div>
 
             {/* Quick Metrics Bar */}
-            <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/5">
-              <div className="px-2 py-1 rounded-lg bg-white/[0.03] border border-white/5">
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-white/5">
+              <div className="px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/5">
                 <p className="text-[9px] font-bold text-white/30 uppercase tracking-widest">ATS Score</p>
                 <p className="text-xs font-black text-white/80 mt-0.5">{data.ats_readability_score}%</p>
               </div>
-              <div className="px-2 py-1 rounded-lg bg-white/[0.03] border border-white/5">
+              <div className="px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/5">
                 <p className="text-[9px] font-bold text-white/30 uppercase tracking-widest">Keywords</p>
                 <p className="text-xs font-black text-white/80 mt-0.5">
                   {data.matched_keywords?.length || 0}/{kwTotal} <span className="text-[10px] text-accent-400 font-semibold">({kwPct}%)</span>
@@ -257,27 +257,27 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
           </div>
 
           {/* Navigation Links (Vertical Rail) */}
-          <nav className="minimal-card p-1.5 border-white/10 bg-charcoal-800/60 space-y-0.5">
+          <nav className="minimal-card p-2 border-white/10 bg-charcoal-800/60 space-y-1">
             {TABS.map(tab => {
               const isActive = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left group ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left group ${
                     isActive
-                      ? 'bg-accent-500/15 text-accent-300 border border-accent-500/40 shadow-lg shadow-accent-500/10 font-extrabold'
-                      : 'text-slate-300 hover:text-white hover:bg-white/[0.08] border border-transparent'
+                      ? 'bg-accent-500/15 text-accent-400 border border-accent-500/30 shadow-lg shadow-accent-500/10'
+                      : 'text-white/60 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-3">
                     <Icon
                       name={tab.icon}
-                      className={`text-sm transition-colors ${isActive ? 'text-accent-400' : 'text-slate-400 group-hover:text-white'}`}
+                      className={`text-base transition-colors ${isActive ? 'text-accent-400' : 'text-white/40 group-hover:text-white/80'}`}
                     />
                     <div>
                       <p className="leading-tight">{tab.label}</p>
-                      <p className={`text-[10px] font-medium hidden lg:block leading-none mt-0.5 ${isActive ? 'text-accent-400/80' : 'text-slate-500 group-hover:text-slate-400'}`}>{tab.desc}</p>
+                      <p className="text-[10px] text-white/30 font-medium hidden lg:block leading-none mt-0.5">{tab.desc}</p>
                     </div>
                   </div>
                   {tab.key === 'cv' && (
@@ -291,60 +291,53 @@ const AnalysisResult = ({ data, targetRole, onStartNew }: { data: AnalysisRespon
           </nav>
 
           {/* Sidebar Utilities / Actions */}
-          <div className="space-y-2 pt-0.5">
-            {/* Referral Compact Pill Card */}
-            <div className="minimal-card p-2.5 border-accent-500/20 bg-accent-500/[0.04] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+          <div className="space-y-2">
+            {/* Referral Mini-Card */}
+            <div className="minimal-card p-3 border-accent-500/20 bg-accent-500/[0.04] space-y-2">
+              <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-accent-500/20 flex items-center justify-center shrink-0">
                   <Icon name="card_giftcard" className="text-accent-400 text-xs" />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-white leading-tight">Get 2 Free Credits</p>
-                  <p className="text-[9px] text-white/40 truncate">Refer a colleague</p>
-                </div>
+                <p className="text-[11px] font-bold text-white/90">Get 2 Free Credits</p>
               </div>
+              <p className="text-[10px] text-white/40 leading-relaxed font-medium">Share your referral link with a friend to unlock more CV optimizations.</p>
               <button
                 onClick={handleCopyReferral}
-                className="py-1 px-2.5 bg-accent-500 hover:bg-accent-400 text-white rounded-lg text-[10px] font-black shrink-0 flex items-center gap-1 transition-all active:scale-95 shadow-sm shadow-accent-500/20"
+                className="w-full py-1.5 px-3 bg-accent-500 hover:bg-accent-400 text-white rounded-lg text-[10px] font-black tracking-wide flex items-center justify-center gap-1.5 transition-all active:scale-[0.98]"
               >
-                <Icon name={referralCopied ? 'check' : 'content_copy'} className="text-[10px]" />
-                {referralCopied ? 'Copied' : 'Share'}
+                <Icon name={referralCopied ? 'check' : 'content_copy'} className="text-xs font-bold" />
+                {referralCopied ? 'Link Copied!' : 'Copy Referral Link'}
               </button>
             </div>
 
-            {/* Quick Actions Row */}
-            <div className="grid grid-cols-3 gap-1.5">
+            {/* Quick Share Buttons */}
+            <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={shareToWhatsApp}
                 disabled={sharing}
-                title="Share to WhatsApp"
-                className="flex items-center justify-center gap-1 py-1.5 px-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 rounded-lg text-[10px] font-bold transition-all active:scale-[0.98]"
+                className="flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 rounded-xl text-[11px] font-bold transition-all active:scale-[0.98]"
               >
                 <Icon name="chat" className="text-xs" />
-                <span>WhatsApp</span>
+                WhatsApp
               </button>
               <button
                 onClick={copyShareLink}
                 disabled={sharing}
-                title="Copy share link"
-                className="flex items-center justify-center gap-1 py-1.5 px-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white rounded-lg text-[10px] font-bold transition-all active:scale-[0.98]"
+                className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 rounded-xl text-[11px] font-bold transition-all active:scale-[0.98]"
               >
                 <Icon name={copied ? 'check' : 'link'} className="text-xs" />
-                <span>{copied ? 'Copied' : 'Share'}</span>
-              </button>
-              <button
-                onClick={() => setShowSaveModal(!showSaveModal)}
-                title="Save results to email"
-                className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[10px] font-bold transition-all active:scale-[0.98] ${
-                  showSaveModal
-                    ? 'bg-accent-500/20 text-accent-300 border border-accent-500/40'
-                    : 'bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white'
-                }`}
-              >
-                <Icon name="download" className="text-xs" />
-                <span>Save</span>
+                {copied ? 'Copied' : 'Share Link'}
               </button>
             </div>
+
+            {/* Save Results Toggle */}
+            <button
+              onClick={() => setShowSaveModal(!showSaveModal)}
+              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 text-white/50 hover:text-white/80 rounded-xl text-[11px] font-bold transition-all"
+            >
+              <Icon name="download" className="text-xs" />
+              {showSaveModal ? 'Hide Email Save' : 'Save Results to Email'}
+            </button>
 
             {showSaveModal && (
               <div className="pt-2 animate-fade-up">
