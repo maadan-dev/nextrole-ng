@@ -345,13 +345,16 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 						jsonBytes, _ := json.Marshal(responseJSON)
 						var cachedAnalysis AnalysisResponse
 						if json.Unmarshal(jsonBytes, &cachedAnalysis) == nil {
-							log.Printf("[CACHE HIT] Found valid cached analysis for hash %s", hashKey)
-							sendSSE(w, flusher, "phase1_complete", map[string]interface{}{
-								"cv_facts": cachedAnalysis.CVFacts,
-							})
-							sendSSE(w, flusher, "phase2_complete", cachedAnalysis)
-							sendSSE(w, flusher, "done", map[string]bool{"complete": true})
-							return
+							if !cachedAnalysis.Degraded && cachedAnalysis.MatchScore > 0 && len(cachedAnalysis.ImprovedBulletPoints) > 0 {
+								log.Printf("[CACHE HIT] Found valid cached analysis for hash %s", hashKey)
+								sendSSE(w, flusher, "phase1_complete", map[string]interface{}{
+									"cv_facts": cachedAnalysis.CVFacts,
+								})
+								sendSSE(w, flusher, "phase2_complete", cachedAnalysis)
+								sendSSE(w, flusher, "done", map[string]bool{"complete": true})
+								return
+							}
+							log.Printf("[CACHE BYPASS] Found degraded/incomplete cached analysis for hash %s — running fresh pipeline", hashKey)
 						}
 					}
 				}
@@ -400,8 +403,8 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	// SSE: Stream Final Phase 2 Results
 	sendSSE(w, flusher, "phase2_complete", analysis)
 
-	// Save to cache
-	if supabaseURL != "" && supabaseKey != "" && hashKey != "" {
+	// Save to cache (ONLY IF VALID AND NOT DEGRADED)
+	if supabaseURL != "" && supabaseKey != "" && hashKey != "" && !analysis.Degraded && analysis.MatchScore > 0 && len(analysis.ImprovedBulletPoints) > 0 {
 		upsertURL := fmt.Sprintf("%s/rest/v1/analysis_cache", supabaseURL)
 		data := map[string]interface{}{
 			"hash_key":      hashKey,
@@ -419,8 +422,8 @@ func (a *App) processHandler(w http.ResponseWriter, r *http.Request) {
 	// SSE: Signal Completion
 	sendSSE(w, flusher, "done", map[string]bool{"complete": true})
 
-	// Save results to Supabase usage record
-	if userID != "" {
+	// Save results to Supabase usage record (only if non-degraded)
+	if userID != "" && !analysis.Degraded && analysis.MatchScore > 0 {
 		supabaseURL := os.Getenv("SUPABASE_URL")
 		supabaseKey := os.Getenv("SUPABASE_KEY")
 		if supabaseURL != "" && supabaseKey != "" {

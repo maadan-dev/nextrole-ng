@@ -362,15 +362,6 @@ JD CONTEXT (condensed — full keyword analysis already embedded above):
 	log.Printf("[PHASE-2-STRATEGY] Starting strategy and generation...")
 	rewriteRaw, err := a.callGroqWithRetry(phase2Ctx, SystemInstruction, rewritePrompt, true)
 	if err != nil {
-		if strings.Contains(err.Error(), "service_busy") {
-			sendSSE(w, flusher, "error", map[string]string{
-				"message": "We're experiencing high demand right now. Please try again in a minute.",
-			})
-		} else {
-			sendSSE(w, flusher, "error", map[string]string{
-				"message": "Failed to process CV. Please try again.",
-			})
-		}
 		log.Printf("[PHASE-2-STRATEGY-GENERATE] FAILED: %v -> Gracefully returning Phase 1 facts instead of crashing.", err)
 		finalAnalysis.Degraded = true
 		finalAnalysis.TailoredSummary = generateFallbackSummary(phase1.CVFacts, targetRole, finalAnalysis.Strategy)

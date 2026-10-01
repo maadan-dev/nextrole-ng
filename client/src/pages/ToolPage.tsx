@@ -307,9 +307,12 @@ function ToolPage() {
               // Strategy & Generation complete
               setResult(data);
               setHasCompletedAnalysis(true);
-              incrementUsage();
-              // Re-fetch usage state slightly after to ensure DB is updated
-              setTimeout(() => fetchUsage(), 1500);
+              // Only charge credit if the analysis was complete and successful
+              if (!data.degraded && (data.match_score || 0) > 0) {
+                incrementUsage();
+                // Re-fetch usage state slightly after to ensure DB is updated
+                setTimeout(() => fetchUsage(), 1500);
+              }
               setLoadingProgress(100);
             } else if (currentEvent === "error") {
               if (data.error === "free_limit_reached") {
