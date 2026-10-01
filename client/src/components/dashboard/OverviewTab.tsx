@@ -60,7 +60,7 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
       {/* Strategy Grid */}
       {data.strategy && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <StratCard label="Target Positioning" value={data.strategy.target_positioning} icon="my_location" />
+          <StratCard label="Target Positioning" value={data.strategy.target_positioning} icon="my_location" span={!data.strategy.narrative_angle || data.strategy.narrative_angle.toLowerCase() === 'n/a'} />
           <StratCard label="Seniority Detected" value={data.strategy.seniority_level?.replace('_', ' ')} icon="badge" />
           <StratCard label="Narrative Angle" value={data.strategy.narrative_angle} icon="edit_note" span />
           <StratCard label="Rewrite Focus" value={data.strategy.bullet_focus} icon="center_focus_strong" />
@@ -135,14 +135,18 @@ export default function OverviewTab({ data, onNavigateToCV }: { data: AnalysisRe
 function StratCard({ label, value, icon, span, highlight }: {
   label: string; value?: string; icon: IconName; span?: boolean; highlight?: boolean;
 }) {
+  const clean = value?.trim();
+  if (!clean || clean.toLowerCase() === 'n/a' || clean.toLowerCase() === 'none') {
+    return null;
+  }
   return (
-    <div className={`metric-card ${span ? 'md:col-span-2 lg:col-span-1' : ''} ${highlight ? 'border-amber-500/30' : ''}`}>
+    <div className={`metric-card ${span ? 'md:col-span-2' : ''} ${highlight ? 'border-amber-500/30' : ''}`}>
       <div className="flex items-center gap-1.5 mb-1">
         <Icon name={icon} className="text-accent-500 text-sm" />
         <span className="metric-label !mb-0">{label}</span>
       </div>
       <p className={`text-sm font-semibold capitalize ${highlight ? 'text-amber-400' : 'text-white/70'}`}>
-        {value || 'N/A'}
+        {clean}
       </p>
     </div>
   );
