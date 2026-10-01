@@ -82,10 +82,21 @@ func (a *App) setCORS(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 	} else {
 		allowedOrigins := strings.Split(allowedOrigin, ",")
+		matched := false
 		for _, o := range allowedOrigins {
 			if strings.TrimSpace(o) == origin {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
+				matched = true
 				break
+			}
+		}
+		// In local development, also allow any localhost port if origin is localhost or 127.0.0.1
+		if !matched && (strings.HasPrefix(origin, "http://localhost:") || strings.HasPrefix(origin, "http://127.0.0.1:")) {
+			for _, o := range allowedOrigins {
+				if strings.Contains(o, "localhost") || strings.Contains(o, "127.0.0.1") {
+					w.Header().Set("Access-Control-Allow-Origin", origin)
+					break
+				}
 			}
 		}
 	}
