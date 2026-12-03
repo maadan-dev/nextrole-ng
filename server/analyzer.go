@@ -26,8 +26,12 @@ func formatEducation(education []Education) string {
 		if edu.Grade != "" {
 			sb.WriteString(fmt.Sprintf(" (Grade: %s)", edu.Grade))
 		}
-		if edu.StartDate != "" || edu.EndDate != "" {
+		if edu.StartDate != "" && edu.EndDate != "" {
 			sb.WriteString(fmt.Sprintf(" [%s - %s]", edu.StartDate, edu.EndDate))
+		} else if edu.StartDate != "" {
+			sb.WriteString(fmt.Sprintf(" [%s]", edu.StartDate))
+		} else if edu.EndDate != "" {
+			sb.WriteString(fmt.Sprintf(" [%s]", edu.EndDate))
 		}
 		if len(edu.Coursework) > 0 {
 			sb.WriteString(fmt.Sprintf("\n  Relevant Coursework: %s", strings.Join(edu.Coursework, ", ")))
@@ -61,6 +65,33 @@ func formatProjects(projects []Project) string {
 	return sb.String()
 }
 
+func stripBScPrefix(degree string) (string, bool) {
+	trimmed := strings.TrimSpace(degree)
+	lower := strings.ToLower(trimmed)
+	for _, prefix := range []string{"b.sc.", "b.sc", "bsc.", "bsc"} {
+		if strings.HasPrefix(lower, prefix) {
+			rest := trimmed[len(prefix):]
+			if rest == "" || rest[0] == ' ' || rest[0] == '\t' || strings.HasSuffix(prefix, ".") {
+				return strings.TrimSpace(rest), true
+			}
+		}
+	}
+	return trimmed, false
+}
+
+func indefiniteArticle(word string) string {
+	trimmed := strings.TrimSpace(word)
+	if trimmed == "" {
+		return "a"
+	}
+	switch strings.ToLower(trimmed[:1]) {
+	case "a", "e", "i", "o", "u":
+		return "an"
+	default:
+		return "a"
+	}
+}
+
 func generateFallbackSummary(facts CVFacts, targetRole string, strategy Strategy) string {
 	roleTitle := targetRole
 	if roleTitle == "" && len(facts.Roles) > 0 {
@@ -71,10 +102,9 @@ func generateFallbackSummary(facts CVFacts, targetRole string, strategy Strategy
 	}
 
 	identity := fmt.Sprintf("Dedicated and results-driven %s", roleTitle)
-	if len(facts.Education) > 0 && facts.Education[0].Degree != "" {
-		degree := facts.Education[0].Degree
-		if strings.HasPrefix(strings.ToLower(degree), "b.sc") || strings.HasPrefix(strings.ToLower(degree), "bsc") {
-			cleanDegree := strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(degree, "B.Sc."), "BSc"))
+	if len(facts.Education) > 0 && strings.TrimSpace(facts.Education[0].Degree) != "" {
+		degree := strings.TrimSpace(facts.Education[0].Degree)
+		if cleanDegree, hadPrefix := stripBScPrefix(degree); hadPrefix {
 			if cleanDegree != "" {
 				identity = fmt.Sprintf("Goal-driven %s graduate and aspiring %s", cleanDegree, roleTitle)
 			}
@@ -99,7 +129,7 @@ func generateFallbackSummary(facts CVFacts, targetRole string, strategy Strategy
 		achievementClause = fmt.Sprintf(" with practical experience delivering value at %s", facts.Roles[0].Company)
 	}
 
-	targetClause := fmt.Sprintf(" Seeking to leverage proven capabilities to drive measurable impact as a %s.", roleTitle)
+	targetClause := fmt.Sprintf(" Seeking to leverage proven capabilities to drive measurable impact as %s %s.", indefiniteArticle(roleTitle), roleTitle)
 
 	return strings.TrimSpace(identity + experienceClause + achievementClause + "." + targetClause)
 }

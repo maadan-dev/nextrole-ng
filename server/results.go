@@ -16,6 +16,7 @@ import (
 )
 
 var saveRateLimiter sync.Map // user_id → *saveRateEntry
+var saveRateLimiterMu sync.Mutex
 
 var emailRegex = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 
@@ -120,22 +121,30 @@ func (a *App) saveResultsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Rate limit: max 3 saves per user per hour
+	// Rate limit: max 3 saves per user per hour (atomic check-and-increment)
+	saveRateLimiterMu.Lock()
 	now := time.Now()
+	rateLimited := false
 	if val, ok := saveRateLimiter.Load(req.UserID); ok {
 		entry := val.(*saveRateEntry)
 		if now.Sub(entry.windowStart) < time.Hour {
 			if entry.count >= 3 {
-				http.Error(w, "Too many save requests. Try again later.", http.StatusTooManyRequests)
-				return
+				rateLimited = true
+			} else {
+				entry.count++
 			}
-			entry.count++
 		} else {
 			entry.count = 1
 			entry.windowStart = now
 		}
 	} else {
 		saveRateLimiter.Store(req.UserID, &saveRateEntry{count: 1, windowStart: now})
+	}
+	saveRateLimiterMu.Unlock()
+
+	if rateLimited {
+		http.Error(w, "Too many save requests. Try again later.", http.StatusTooManyRequests)
+		return
 	}
 
 	// Generate token

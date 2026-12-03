@@ -18,8 +18,33 @@ import (
 var adminSessions sync.Map // token → expiry time.Time
 
 // adminLoginAttempts tracks failed login attempts per IP for rate limiting.
-// Maps IP string → *loginAttempt
+// Maps IP string → *loginAttempt. All reads/mutations of entries are guarded by adminLoginAttemptsMu.
 var adminLoginAttempts sync.Map
+var adminLoginAttemptsMu sync.Mutex
+
+func writeAdminRateLimited(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusTooManyRequests)
+	json.NewEncoder(w).Encode(map[string]string{
+		"error":   "rate_limited",
+		"message": "Too many login attempts. Try again in 1 hour.",
+	})
+}
+
+// isAdminIPLockedOutLocked checks whether clientIP is currently locked out.
+// Caller must hold adminLoginAttemptsMu.
+func isAdminIPLockedOutLocked(clientIP string, now time.Time) bool {
+	if val, ok := adminLoginAttempts.Load(clientIP); ok {
+		attempt := val.(*loginAttempt)
+		if now.Sub(attempt.windowStart) > time.Hour {
+			attempt.count = 0
+			attempt.windowStart = now
+			return false
+		}
+		return attempt.count >= 5
+	}
+	return false
+}
 
 func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
 	if a.setCORS(w, r) {
@@ -31,23 +56,15 @@ func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// SEC-4: Rate limit admin login to 5 attempts per IP per hour
+	// SEC-4: Fast lockout check before reading/decoding the request body so
+	// already locked-out IPs always receive 429 even with malformed JSON.
 	clientIP := getClientIP(r)
-	if val, ok := adminLoginAttempts.Load(clientIP); ok {
-		attempt := val.(*loginAttempt)
-		if time.Since(attempt.windowStart) > time.Hour {
-			// Window expired, reset
-			attempt.count = 0
-			attempt.windowStart = time.Now()
-		} else if attempt.count >= 5 {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusTooManyRequests)
-			json.NewEncoder(w).Encode(map[string]string{
-				"error":   "rate_limited",
-				"message": "Too many login attempts. Try again in 1 hour.",
-			})
-			return
-		}
+	adminLoginAttemptsMu.Lock()
+	lockedOut := isAdminIPLockedOutLocked(clientIP, time.Now())
+	adminLoginAttemptsMu.Unlock()
+	if lockedOut {
+		writeAdminRateLimited(w)
+		return
 	}
 
 	var body struct {
@@ -58,13 +75,23 @@ func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// SEC-4: Constant-time comparison to prevent timing attacks
+	// SEC-4: Atomic lockout re-check, constant-time password verification, and attempt state update.
+	// Mutex is never held across request body reading or response writing.
 	adminKey := os.Getenv("ADMIN_KEY")
+
+	adminLoginAttemptsMu.Lock()
+	now := time.Now()
+	if isAdminIPLockedOutLocked(clientIP, now) {
+		adminLoginAttemptsMu.Unlock()
+		writeAdminRateLimited(w)
+		return
+	}
+
 	if adminKey == "" || subtle.ConstantTimeCompare([]byte(body.Password), []byte(adminKey)) != 1 {
-		// Track failed attempt
-		val, _ := adminLoginAttempts.LoadOrStore(clientIP, &loginAttempt{windowStart: time.Now()})
+		val, _ := adminLoginAttempts.LoadOrStore(clientIP, &loginAttempt{windowStart: now})
 		attempt := val.(*loginAttempt)
 		attempt.count++
+		adminLoginAttemptsMu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
@@ -74,6 +101,7 @@ func (a *App) adminLoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Success — clear any failed attempts for this IP
 	adminLoginAttempts.Delete(clientIP)
+	adminLoginAttemptsMu.Unlock()
 
 	// Generate session token
 	token := make([]byte, 32)

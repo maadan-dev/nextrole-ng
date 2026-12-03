@@ -451,9 +451,11 @@ func cleanupOldShares() {
 
 	// Calculate 7 days ago in RFC3339
 	cutoff := time.Now().AddDate(0, 0, -7).Format(time.RFC3339)
-	url := supabaseURL + "/rest/v1/share_records?created_at=lt." + cutoff
+	params := url.Values{}
+	params.Set("created_at", "lt."+cutoff)
+	deleteURL := supabaseURL + "/rest/v1/share_records?" + params.Encode()
 
-	req, err := http.NewRequest("DELETE", url, nil)
+	req, err := http.NewRequest("DELETE", deleteURL, nil)
 	if err != nil {
 		return
 	}

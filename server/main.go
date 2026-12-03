@@ -14,7 +14,11 @@ import (
 	"github.com/joho/godotenv"
 )
 
-type App struct{}
+type App struct {
+	groqEndpoint   string
+	groqHTTPClient *http.Client
+	groqRetryDelay time.Duration
+}
 
 func main() {
 	multiWriter := io.MultiWriter(os.Stdout, appLogBuffer)
@@ -56,12 +60,14 @@ func main() {
 				return true
 			})
 			// Also clean up stale login attempt records
+			adminLoginAttemptsMu.Lock()
 			adminLoginAttempts.Range(func(key, val any) bool {
 				if a, ok := val.(*loginAttempt); ok && time.Since(a.windowStart) > 2*time.Hour {
 					adminLoginAttempts.Delete(key)
 				}
 				return true
 			})
+			adminLoginAttemptsMu.Unlock()
 		}
 	}()
 

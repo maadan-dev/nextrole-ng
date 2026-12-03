@@ -14,6 +14,7 @@ import (
 )
 
 const DefaultGroqModel = "openai/gpt-oss-120b"
+const DefaultGroqEndpoint = "https://api.groq.com/openai/v1/chat/completions"
 const PipelineVersion = "v3.0-groq"
 
 const SystemInstruction = `You are a Senior Nigerian HR Consultant and Executive Career Coach.`
@@ -49,7 +50,12 @@ func (a *App) callGroq(ctx context.Context, systemPrompt, userPrompt string, isJ
 		return "", fmt.Errorf("failed to marshal groq request: %w", err)
 	}
 
-	httpReq, err := http.NewRequestWithContext(ctx, "POST", "https://api.groq.com/openai/v1/chat/completions", bytes.NewBuffer(jsonBytes))
+	endpoint := a.groqEndpoint
+	if endpoint == "" {
+		endpoint = DefaultGroqEndpoint
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewBuffer(jsonBytes))
 	if err != nil {
 		return "", fmt.Errorf("failed to create groq request: %w", err)
 	}
@@ -57,7 +63,10 @@ func (a *App) callGroq(ctx context.Context, systemPrompt, userPrompt string, isJ
 	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
 	httpReq.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 90 * time.Second}
+	client := a.groqHTTPClient
+	if client == nil {
+		client = &http.Client{Timeout: 90 * time.Second}
+	}
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return "", fmt.Errorf("groq http request failed: %w", err)
@@ -96,8 +105,18 @@ func (a *App) callGroq(ctx context.Context, systemPrompt, userPrompt string, isJ
 }
 
 func (a *App) callGroqWithRetry(ctx context.Context, systemPrompt, userPrompt string, isJSON bool) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+
+	retryDelay := a.groqRetryDelay
+	if retryDelay <= 0 {
+		retryDelay = 1 * time.Second
+	}
+
+	const maxAttempts = 2
 	var lastErr error
-	for attempt := 1; attempt <= 2; attempt++ {
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		respStr, err := a.callGroq(ctx, systemPrompt, userPrompt, isJSON)
 		if err == nil {
 			return respStr, nil
@@ -107,7 +126,16 @@ func (a *App) callGroqWithRetry(ctx context.Context, systemPrompt, userPrompt st
 			return "", err
 		}
 		log.Printf("[GROQ-RETRY] Attempt %d failed: %v", attempt, err)
-		time.Sleep(1 * time.Second)
+		if attempt == maxAttempts {
+			break
+		}
+		timer := time.NewTimer(retryDelay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return "", ctx.Err()
+		case <-timer.C:
+		}
 	}
 	return "", lastErr
 }
