@@ -9,8 +9,8 @@ Engineered for Nigerian Excellence. Built for graduates, professionals, and ambi
 NextRole NG is an AI-powered CV optimization platform designed to solve the "generic CV" problem. It tailors your existing experience to specific job descriptions—especially across Banking, Tech, and FMCG roles—ensuring you pass ATS filters and stand out to human recruiters in the Nigerian corporate market.
 
 ## ✨ Core Features
-- **Multi-Format CV Extraction**: Upload a **PDF**, **DOCX**, or paste plain text. Native Go extractors parse document text and recover embedded LinkedIn/GitHub hyperlinks automatically.
-- **Groq-Powered AI Pipeline**: Deterministic (`temperature: 0.0`), context-aware analysis and rewriting powered by **Groq** (`openai/gpt-oss-120b` by default).
+- **Multi-Format CV Extraction**: Upload a **PDF**, **DOCX**, or paste plain text. Native Go extractors validate document readability and recover embedded LinkedIn/GitHub hyperlinks (including standard OOXML `word/_rels/document.xml.rels` relationships).
+- **Groq-Powered AI Pipeline**: Deterministic (`temperature: 0.0`), context-aware two-stage analysis and rewriting powered by **Groq** (`openai/gpt-oss-120b` by default), with context-aware retry backoff and graceful Phase 2 degradation.
 - **Nigerian HR Standards**: Tailored logic for NYSC positioning, local institution mapping, role-specific modules, and corporate certification alignment (ICAN, ACCA, etc.).
 - **Modern Results Dashboard**: Sidebar-driven analysis view covering **Overview**, **APR Bullet Rewrites** (**Action + Project + Result**), **Risk Audit**, and **Apply** (live CV preview and downloadable ATS-friendly PDF via `@react-pdf/renderer`).
 - **Saved Results & Email Delivery**: Persist analysis reports to shareable links (`/results/:token`) with optional email delivery via Resend.
@@ -28,6 +28,8 @@ NextRole NG is an AI-powered CV optimization platform designed to solve the "gen
 ## 📁 Project Structure
 ```text
 nextrole-ng/
+├── .github/workflows/
+│   └── go-ci.yml           # GitHub Actions CI (gofmt, tests, race detector, vet, coverage)
 ├── client/                 # React 19 + Vite + TypeScript frontend
 │   ├── public/             # Static assets, fonts, favicons, OG image
 │   ├── src/
@@ -49,6 +51,7 @@ nextrole-ng/
     ├── admin.go            # Authenticated admin API & analytics
     ├── models.go           # Shared request/response structs
     ├── utils.go            # CORS, Supabase helpers & logging utilities
+    ├── *_test.go           # Offline Go unit, handler, rendering & concurrency tests (~88% coverage)
     └── render.yaml         # Render deployment blueprint
 ```
 
@@ -93,13 +96,25 @@ cp .env.example .env
 npm run dev
 ```
 
+## 🧪 Testing & CI
+The Go backend includes an offline automated test suite built purely with Go's standard `testing` and `net/http/httptest` packages (~88% package statement coverage across extraction, Groq client/retry, two-stage `analyzeCV`, `/process` SSE & caching, usage/waitlist, saved results, share/OG rendering, and admin auth/endpoints). No external API calls or credentials are required.
+
+```bash
+cd server
+gofmt -l .
+go vet ./...
+go test -count=1 ./...
+```
+
+- **GitHub Actions CI** (`.github/workflows/go-ci.yml`): Automatically runs `gofmt`, `go test -count=1 ./...`, `CGO_ENABLED=1 go test -race -count=1 ./...`, `go vet ./...`, and coverage reporting on every push and pull request.
+
 ## 🌐 Deployment
 - **Frontend**: Deployed on **Vercel** (`client/vercel.json` handles SPA routing and forwards social crawler requests for `/share/:id` to the backend OG handler).
 - **Backend**: Configured for **Render** via `server/render.yaml` (or deployable to Railway, Fly.io, or any Go-compatible host).
 
 ## 🔒 Security & Privacy
 - **CORS Whitelisting**: Restricted to trusted origins in production, with automatic dynamic `localhost` support during local development.
-- **Admin Protection**: Session-based authentication with automatic session expiration and login attempt tracking.
+- **Admin & Rate-Limit Protection**: Constant-time password verification, 24h session tokens, and mutex-protected atomic rate limiting for both admin login lockouts (5 attempts/hr/IP) and saved-results throttling (3 saves/hr/user).
 - **Privacy-First**: No user accounts required. Uploaded CV files are parsed in memory and are not permanently stored; only anonymized usage records, optional user-saved results, and temporary share links are persisted.
 
 ---
